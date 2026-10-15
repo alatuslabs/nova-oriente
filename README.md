@@ -1,0 +1,80 @@
+# Nova Gare do Oriente
+
+An interactive 3D model of Santiago Calatrava's expansion of Lisbon's Gare do Oriente for high-speed rail, built with three.js from the drawings and renders in `assets/`. The expansion adds two rows of steel trees and two 420 m platforms on the west side of the 1998 station, extends those rows 85 m north and south, and spans them with a 220.61 m twin arch.
+
+This is an unofficial model. Every dimension comes from the published drawings or from OpenStreetMap, and the table below names the source of each one.
+
+## Running it
+
+```bash
+bun install
+```
+
+```bash
+bun run dev
+```
+
+The dev server prints its address (port 3000 unless you pass `--port`). `bun run build` writes a single self-contained page to `dist/index.html`. It loads three.js 0.186.1 from jsDelivr through the import map in `index.html`, so it needs a network connection. Keep that version equal to the one in `package.json`.
+
+Checks: `bun run typecheck`, `bun run lint` and `bun test`.
+
+## What you can do in the viewer
+
+- Fly between six viewpoints: aerial, arriving by train, on the platform, and three orthographic drawings (east elevation, cross-section, long section). The orthographic views use a parallel projection, so lengths on screen are to scale, as on the drawings.
+- Move the cut in the two section views with the slider. The cross-section opens at axis 00, matching "Corte eixo 00". The long section opens at axis M, 3.28 m east of row O, matching "Corte longitudinal eixo M".
+- Show the new structure in yellow, and toggle the dimension lines, trains and people, and the surrounding buildings.
+
+## How the model was measured
+
+The drawings in `assets/` carry axis grids with labelled spacings and level marks. Lengths and heights in the model come from pixel measurements of the drawings, scaled by those labels and marks. At the resolution of the images that gives roughly ±0.3 m at 1:250 and ±0.6 m at 1:500. OpenStreetMap maps the existing rails, island platforms and roof outline of the station, and it agrees with the drawings to within half a metre. All values live in `src/model/dimensions.ts`, each with its source.
+
+| Element | Value | Source |
+| --- | --- | --- |
+| Tree grid | 16.97 m square, aligned with the tracks | Axis spacings (16.97, 25.46, 33.94, 42.43 m are all multiples of 8.485 m); OSM island spacing 17.0, 16.95, 16.95 m |
+| Track bearing | 4.05° east of north | OSM, Linha do Norte |
+| Platform level | +20.25 | Level marks on every drawing |
+| Roof corners | +43.80 | Level marks |
+| Roof low point at each trunk | +36.9 | Section 00; the long section's cut 3.28 m off the tree row lands at +38.2, as this predicts |
+| Branches leave the trunk | about +28 | Section 00 |
+| Branch apex at the module edge | +39.8, arriving at 42° | Section 00 |
+| Roof overhang past the outer trunks | 9.5 m across, 8.5 m along | OSM roof outline (69.9 × 254.7 m); section 00 shows 9.6 to 9.8 m |
+| 1998 roof | 4 rows (Q to T) of 15 trees, 254.55 m | OSM outline; press reports of "about 60 trees" |
+| New rows O and P | 23 trees each, 390.31 m | Elevations: the canopy runs 84.8 m past axis 01 and 85.1 m past axis 08 |
+| Arch span | 220.61 m, springing at platform level on axes 08 and 01 | Long section, elevations |
+| Arch crown | +74.0 | Long section 74.0 to 74.3, east elevation 73.8, west elevation 74.0 |
+| Arch shape | Parabola through both springings | Traced rib in the long section; a parabola fits within about 1 m, a circle misses by 2 m |
+| Arch ribs | Over rows O and P, 2.3 m deep, 4.9 m wide at the crown narrowing to about 3.0 m | Section 00, long section |
+| Hangers | 7 per rib, at trunks −3 to +3 | Long section |
+| X bracing | Between the ribs from +51.2 to +43.8, near each end | Section 00 |
+| Island platforms | 9.0 m wide, tracks 6.29 m either side of centre | OSM |
+| Tracks | 8 existing, 3 new (two between rows O and P, one east of P) | Section 00, IP brief |
+| Platform lengths | 309 m existing, 420 m new | OSM, IP brief |
+| Ground | +9.2 | Level marks |
+| Wind screens | 5.6 m tall, leaning out about 15° | Section 00 |
+| Zone ends | Axes R0s and R0n, 155.11 m and 127.26 m beyond axes 01 and 08 | Elevations |
+
+### Roof module shape
+
+Each roof module is a 16.97 m square centred on its trunk, made of four planar glass facets. The surface is lowest at the trunk (+36.9), rises along valleys running out along and across the tracks to the middle of each edge (+40.35), and is highest at the four corners (+43.8). This shape matches three things in the drawings. The cut and the outline beyond it in section 00 form two zigzags 3.45 m apart. The silhouette in the elevations is a zigzag with its low points over the trunks. The renders show nested diamond patterns, because the glazing fins follow the level lines of the surface.
+
+## Assumptions and simplifications
+
+- The drawings do not show how the ribs pass the trees near the springings. The two trees on each new row that the rib runs through stand on the rib, and branches, fins and valley beams that would cut through a rib are left out.
+- The extensions north and south carry only the two new rows. The axonometric and the aerial render both show the narrower canopy there.
+- The concrete structure under the 1998 deck is simplified to five rows of twin arches between pier nodes on axes 01, 02, 04, 05, 07 and 08, as the east elevation shows. The new deck strip and the approach viaducts sit on plain columns.
+- The deck is drawn at full width for the whole length of zones B and C. The real approaches narrow and the tracks converge, but the drawings in hand do not show that.
+- Trains, people and overhead wires are generic, for scale.
+- Surrounding buildings come from OpenStreetMap. 160 of the 646 footprints carry a height or level count. The rest are drawn 12 m tall and see-through, so nobody mistakes them for measured. Their ground is the station's ground level, +9.2.
+
+## Code
+
+- `src/model/dimensions.ts` holds every measured value with its source.
+- `src/model/layout.ts` derives the plan layout, the roof surface and the arch curve. `src/model/layout.test.ts` pins them to the drawing levels.
+- `src/scene/` builds the geometry: canopy, arch, deck, trains and people, surroundings, sky and a fixed afternoon sun, dimension lines.
+- `src/views.ts` defines the viewpoints and the camera flights between them.
+
+The surroundings in `src/data/context.json` were converted from OpenStreetMap with `bun run context <buildings.json> <shore.json>`. The script's header lists the Overpass query and the OSM API call that produce the two inputs.
+
+## Credits
+
+Map data © OpenStreetMap contributors, under the ODbL. The drawings and renders in `assets/` belong to their authors. The viewer does not include them.

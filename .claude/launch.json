@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nova-oriente",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["--port=4173", "./index.html"],
+      "port": 4173
+    },
+    {
+      "name": "nova-oriente-dist",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["--port=4174", "./dist/index.html"],
+      "port": 4174
+    }
+  ]
+}

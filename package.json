@@ -1,0 +1,25 @@
+{
+  "name": "nova-oriente",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun ./index.html",
+    "build": "bun build --compile --target=browser --minify --external three --external \"three/*\" ./index.html --outdir=dist",
+    "context": "bun scripts/build-context.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check --error-on-warnings .",
+    "format": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/bun": "latest",
+    "@types/three": "0.186.0"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "three": "0.186.1"
+  }
+}

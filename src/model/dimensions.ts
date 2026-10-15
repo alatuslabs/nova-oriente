@@ -1,0 +1,152 @@
+// Every measured dimension of the model lives here, with where it came from.
+//
+// Sources, referred to below by short name:
+//   cross-sections  the 1:250 sheet "Corte eixo 08 / 00 / 01" (assets/HUrMnWcXQAAQQNS.jpeg,
+//                   enlarged crop of section 00 in assets/HUsuawuXwAA-8Qy.png)
+//   long-section    "Corte longitudinal eixo M zona A" 1:500 with the level -4 plan
+//                   (assets/HUrMnAdWoAAHk86.jpeg)
+//   elevations      "Alçado este / Alçado oeste" 1:1000 (assets/HUrMmpsWAAA8jHQ.jpeg)
+//   OSM             OpenStreetMap ways of the existing station (rails, platforms, roof outline)
+//
+// Levels are the absolute levels ("cotas", metres) written on the drawings. Lengths read off
+// the drawings by pixel measurement carry roughly ±0.3 m of error at 1:250 and ±0.6 m at 1:500.
+
+/**
+ * Plan grid of the canopy trees, square and aligned with the tracks. Every axis spacing on
+ * the drawings is a whole multiple of half this value (16.97, 25.46, 33.94, 42.43 m). The
+ * existing islands in OSM are 17.0, 16.95 and 16.95 m apart.
+ */
+export const MODULE = 16.97
+export const HALF_MODULE = MODULE / 2
+
+/** Bearing of the tracks, degrees east of true north (OSM, Linha do Norte through the station). */
+export const TRACK_BEARING_DEG = 4.05
+
+/** Geographic origin of the plan frame: the point the OSM data was projected around. */
+export const ORIGIN_LAT = 38.7678
+export const ORIGIN_LON = -9.0992
+
+/**
+ * Across-track position (metres east of the origin) of island platform Q, the westernmost
+ * existing island (OSM platforms 1 and 2 span -19.1 to -10.1).
+ */
+export const ISLAND_Q_X = -14.6
+
+/**
+ * Along-track position of axis 00 (metres north of the origin). It is the middle tree of the
+ * existing 15-module roof, whose OSM outline runs from -124.3 to 130.4.
+ */
+export const AXIS_00_NORTH = 3.05
+
+/** Rows of trees from west to east. O and P are new; Q to T are the 1998 rows. */
+export const ROWS = ['O', 'P', 'Q', 'R', 'S', 'T'] as const
+export type RowName = (typeof ROWS)[number]
+export const NEW_ROWS: readonly RowName[] = ['O', 'P']
+
+/**
+ * Tree index range along the tracks, as multiples of MODULE from axis 00. The 1998 roof is 15
+ * modules long (OSM outline 254.7 m, "about 60 trees" in 4 rows). The new rows run 13 modules
+ * between axes 08 and 01 plus 5 modules into zones B and C each (elevations: the canopy ends
+ * 84.8 m beyond axis 01 and 85.1 m beyond axis 08).
+ */
+export const EXISTING_TREE_RANGE = 7
+export const NEW_TREE_RANGE = 11
+
+/** Canopy overhang past the last trunk across the tracks: OSM roof 69.9 m = 3 × 16.97 + 2 × 9.5. */
+export const OVERHANG_ACROSS = 9.5
+/** Overhang past the last trunk along the tracks: OSM roof ends 8.56 m beyond it. */
+export const OVERHANG_ALONG = HALF_MODULE
+
+// Levels (cotas)
+export const GROUND = 9.2
+export const PLATFORM = 20.25
+/** New platforms are 760 mm above rail (IP brief, 2024). */
+export const RAIL = PLATFORM - 0.76
+/** Deck thickness read off the long-section (11 px at 1:500). */
+export const DECK_SOFFIT = PLATFORM - 3.2
+
+/**
+ * Each roof module is four planar glass facets meeting in valleys along the two axes through
+ * the trunk: lowest at the trunk, higher at the middle of each module edge, highest at the four
+ * corners. Read off the cut and the outline beyond it in section 00 and checked against the
+ * long-section, whose cut 3.28 m off the tree row lands at +38.2 as this shape predicts.
+ */
+export const ROOF_LOW = 36.9
+export const ROOF_TOP = 43.8
+/** Rise per metre of the roof facets in each axis direction. */
+export const ROOF_SLOPE = (ROOF_TOP - ROOF_LOW) / MODULE
+
+/**
+ * The four branches of each tree are circular arcs that leave the trunk vertically and meet the
+ * neighbouring tree's branch under the middle of the module edge, forming a pointed arch.
+ * Section 00: they arrive at +39.8 at about 42° from horizontal.
+ */
+export const BRANCH_APEX = 39.8
+export const BRANCH_APEX_ANGLE_DEG = 42
+/** Height where the four branches visibly part from the trunk (section 00). */
+export const TRUNK_FORK = 28
+
+/**
+ * Twin arch over the new rows O and P. The ribs stand in vertical planes over the two rows and
+ * spring from the deck at axes 08 and 01, which are 220.61 m apart. The crown reaches +74.0
+ * (long-section 74.0 to 74.3, east elevation 73.8, west elevation 74.0). A parabola through
+ * the springings fits the traced rib within about 1 m; a circle misses by 2 m at the quarter
+ * points.
+ */
+export const ARCH_HALF_SPAN = 110.305
+export const ARCH_SPRING = PLATFORM
+export const ARCH_CROWN_TOP = 74
+/** Rib depth in the arch plane (long-section and elevations, 2.0 to 2.3 m). */
+export const ARCH_RIB_DEPTH = 2.3
+/** Rib width seen end-on in section 00: 4.9 m at the crown, about 3.2 m at canopy level. */
+export const ARCH_RIB_WIDTH_CROWN = 4.9
+export const ARCH_RIB_WIDTH_SPRING = 3
+/** Hangers from the ribs to the tree heads, at trunks k = -3 … 3 (long-section). */
+export const ARCH_HANGER_RANGE = 3
+/** X bracing between the ribs runs from +51.2 to +43.8 on the rib (section 00). */
+export const ARCH_BRACE_TOP = 51.2
+export const ARCH_BRACE_BOTTOM = 43.8
+
+/** Island platforms: 9.0 m wide with track centres 6.29 m either side (OSM). */
+export const PLATFORM_WIDTH = 9
+export const TRACK_OFFSET = 6.29
+/** Existing platforms are 309 m long (OSM, Wikipedia); the new ones 420 m (IP brief). */
+export const EXISTING_PLATFORM_LENGTH = 309
+export const NEW_PLATFORM_LENGTH = 420
+export const TRACK_GAUGE = 1.668
+
+/**
+ * Deck edges. The 1998 deck is about 80 m wide (OSM outline -29.1 to 50.8) and 260 m long
+ * (Calatrava: 853 ft). The new deck reaches 4.5 m past row O (section 00). Zones B and C end at
+ * axes R0n and R0s, 127.26 m and 155.11 m beyond axes 08 and 01 (elevations).
+ */
+export const EXISTING_DECK_WEST = -29.1
+export const EXISTING_DECK_EAST = 50.8
+export const EXISTING_DECK_HALF_LENGTH = 130
+export const NEW_DECK_EDGE_PAST_O = 4.5
+export const ZONE_B_END = ARCH_HALF_SPAN + 127.26
+export const ZONE_C_END = -(ARCH_HALF_SPAN + 155.11)
+
+/** Inclined wind screens along both deck edges: 5.6 m tall, leaning out (section 00). */
+export const WIND_SCREEN_HEIGHT = 5.6
+export const WIND_SCREEN_LEAN_DEG = 15
+
+/**
+ * Concrete substructure of the 1998 station: five rows of twin arches under the track pairs,
+ * between pier nodes at axes 01, 02, 04, 05, 07 and 08 (east elevation).
+ */
+export const PIER_AXES = [
+  -110.31, -67.88, -16.97, 16.97, 67.89, 110.31
+] as const
+
+/** Viaduct pier axes in zones B and C, metres from axis 00 (elevations). */
+export const VIADUCT_AXES = [
+  ZONE_C_END,
+  ZONE_C_END + 38.78,
+  ZONE_C_END + 77.56,
+  ZONE_C_END + 116.34,
+  ARCH_HALF_SPAN + 25.44,
+  ARCH_HALF_SPAN + 59.38,
+  ARCH_HALF_SPAN + 93.32,
+  ZONE_B_END
+] as const

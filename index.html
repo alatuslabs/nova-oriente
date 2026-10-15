@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    >
+    <meta name="color-scheme" content="light dark">
+    <title>Nova Gare do Oriente</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap"
+    >
+    <link rel="stylesheet" href="./src/styles.css">
+    <!-- The production build leaves three.js out of the bundle and loads it from here.
+         Keep the version equal to the one in package.json. -->
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+        "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <canvas
+      id="scene"
+      aria-label="Interactive 3D model of the expanded Gare do Oriente"
+    ></canvas>
+    <div id="labels" class="labels" aria-hidden="true"></div>
+
+    <header class="title-block">
+      <h1>Gare do Oriente</h1>
+      <p>
+        Santiago Calatrava's expansion for high-speed rail: two new rows of
+        trees, platforms 420 m long and a 220 m twin arch. Modelled to the
+        dimensions on the first published drawings.
+      </p>
+    </header>
+
+    <nav class="views" aria-label="Viewpoints">
+      <button type="button" data-view="aerial" aria-pressed="true">
+        Aerial
+      </button>
+      <button type="button" data-view="tracks" aria-pressed="false">
+        Arriving by train
+      </button>
+      <button type="button" data-view="platform" aria-pressed="false">
+        On the platform
+      </button>
+      <button type="button" data-view="elevation" aria-pressed="false">
+        East elevation
+      </button>
+      <button type="button" data-view="cross" aria-pressed="false">
+        Cross-section
+      </button>
+      <button type="button" data-view="long" aria-pressed="false">
+        Long section
+      </button>
+    </nav>
+
+    <details class="panel" id="panel" open>
+      <summary>Model settings</summary>
+      <fieldset>
+        <legend>Show</legend>
+        <label
+          ><input type="checkbox" id="show-dimensions" checked>
+          Dimensions</label
+        >
+        <label
+          ><input type="checkbox" id="show-new">
+          New structure in yellow</label
+        >
+        <label
+          ><input type="checkbox" id="show-life" checked>
+          Trains and people</label
+        >
+        <label
+          ><input type="checkbox" id="show-context" checked>
+          Surrounding buildings</label
+        >
+      </fieldset>
+      <fieldset id="section-controls" hidden>
+        <legend>Section cut</legend>
+        <div class="field">
+          <label for="cut">Position</label>
+          <output id="cut-value" for="cut"></output>
+        </div>
+        <input type="range" id="cut" step="0.5">
+      </fieldset>
+      <button type="button" class="about-button" id="about-open">
+        About this model
+      </button>
+    </details>
+
+    <div class="compass" id="compass" role="img" aria-label="North">
+      <svg viewBox="-20 -20 40 40" aria-hidden="true">
+        <circle r="18" />
+        <path d="M0 -14 L5 4 L0 1 L-5 4 Z" />
+        <text y="15">N</text>
+      </svg>
+    </div>
+
+    <p class="loading" id="loading">Building the model</p>
+
+    <dialog id="about" class="about" aria-labelledby="about-title">
+      <h2 id="about-title">About this model</h2>
+      <p>
+        This is an unofficial model. The geometry comes from the drawings shown
+        with the first images of the project: three cross-sections at 1:250, a
+        long section at 1:500 and both elevations at 1:1000. Lengths read off
+        them carry an error of roughly 0.3 m at 1:250 and 0.6 m at 1:500.
+        OpenStreetMap supplied the track bearing and the positions of the
+        existing rails, platforms and roof outline, and they agree with the
+        drawings to within half a metre.
+      </p>
+      <table>
+        <caption>
+          Main dimensions
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Element</th>
+            <th scope="col">Value</th>
+            <th scope="col">Source</th>
+          </tr>
+        </thead>
+        <tbody id="dimension-rows"></tbody>
+      </table>
+      <p>
+        The drawings do not show how the ribs pass the trees near the
+        springings, so branches and fins that would cut through a rib are left
+        out there. The concrete structure under the 1998 deck, the overhead
+        wires, the trains and the people are simplified. Buildings around the
+        station come from OpenStreetMap. The ones without a height in the data
+        are drawn 12 m tall and see-through.
+      </p>
+      <p class="attribution" id="attribution"></p>
+      <button type="button" class="about-close" id="about-close">Close</button>
+    </dialog>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
