@@ -1,24 +1,34 @@
 // Converts OpenStreetMap extracts into the compact context file the viewer loads.
 //
-// Usage: bun scripts/build-context.ts <buildings.json> <shore.json>
+// Usage: bun scripts/build-context.ts <buildings.json> <osm-map.json>...
 //
 // buildings.json is an Overpass API answer ("out geom") to:
 //   [out:json];(way["building"](38.7610,-9.1075,38.7745,-9.0905);
 //   relation["building"](38.7610,-9.1075,38.7745,-9.0905);
 //   way["building:part"](38.7610,-9.1075,38.7745,-9.0905););out geom;
-// shore.json is the OSM API map call for bbox -9.0930,38.7600,-9.0880,38.7760 (map.json),
-// which contains the Tagus coastline and the Doca dos Olivais basin.
+// Each osm-map.json is an OSM API map call (api/0.6/map.json?bbox=...). The viewer uses:
+//   -9.0930,38.7600,-9.0880,38.7760 for the Tagus coastline and the Doca dos Olivais basin;
+//   -9.1050,38.7450,-9.0930,38.7565 and three more strips of the same width up to latitude
+//   38.7910 (38.7565, 38.7680, 38.7795) for the railway north and south of the station.
 //
 // Data © OpenStreetMap contributors, ODbL.
 
 import {
   AXIS_00_NORTH,
+  NEW_DECK_EDGE_PAST_O,
   ORIGIN_LAT,
   ORIGIN_LON,
+  OSM_BUS_TERMINAL_ROOF,
+  OSM_EAST_LENS_ROOFS,
+  OSM_ENTRANCE_ROOF,
+  RAILWAY_REACH,
   TRACK_BEARING_DEG,
+  TRACK_JOIN,
+  TRACK_OFFSET,
   ZONE_B_END,
   ZONE_C_END
 } from '../src/model/dimensions'
+import { rowX } from '../src/model/layout'
 
 type LatLon = { lat: number; lon: number }
 type Tags = Record<string, string>
@@ -151,28 +161,32 @@ const heightOf = (tags: Tags) => {
 const onStation = ([x, s]: Point) =>
   x > -55 && x < 53 && s > ZONE_C_END && s < ZONE_B_END
 
-const [buildingsPath, shorePath] = Bun.argv.slice(2)
-if (!buildingsPath || !shorePath) {
+const [buildingsPath, ...mapPaths] = Bun.argv.slice(2)
+if (!buildingsPath || mapPaths.length === 0) {
   throw new Error(
-    'usage: bun scripts/build-context.ts <buildings.json> <shore.json>'
+    'usage: bun scripts/build-context.ts <buildings.json> <osm-map.json>...'
   )
 }
 
-const raw = (await readElements<OverpassElement>(buildingsPath)).flatMap(
-  (el) => {
-    const tags = el.tags ?? {}
-    const kind = tags.building ?? tags['building:part']
-    if (!kind || kind === 'roof' || kind === 'train_station') return []
-    const ring =
-      el.type === 'way' && el.geometry
-        ? openRing(el.geometry.map(project))
-        : el.type === 'relation' && el.members
-          ? stitchOuter(el.members)
-          : null
-    if (!ring || ring.length < 3 || Math.abs(area(ring)) < 4) return []
-    return [{ ring, tags, isPart: !tags.building && !!tags['building:part'] }]
-  }
-)
+const buildingElements = await readElements<OverpassElement>(buildingsPath)
+
+const raw = buildingElements.flatMap((el) => {
+  const tags = el.tags ?? {}
+  const kind = tags.building ?? tags['building:part']
+  if (!kind || kind === 'roof' || kind === 'train_station') return []
+  const ring =
+    el.type === 'way' && el.geometry
+      ? openRing(el.geometry.map(project))
+      : el.type === 'relation' && el.members
+        ? stitchOuter(el.members)
+        : null
+  if (!ring || ring.length < 3 || Math.abs(area(ring)) < 4) return []
+  return [{ ring, tags, isPart: !tags.building && !!tags['building:part'] }]
+})
+
+/** Counter-clockwise rings extrude and triangulate with upward, outward faces. */
+const counterClockwise = (ring: Point[]): Point[] =>
+  area(ring) > 0 ? ring : [...ring].reverse()
 
 const partCentres = raw.filter((b) => b.isPart).map((b) => centroid(b.ring))
 const buildings = raw
@@ -181,29 +195,64 @@ const buildings = raw
   .filter((b) => b.isPart || !partCentres.some((c) => contains(b.ring, c)))
   .map(({ ring, tags }) => {
     const { top, base, known } = heightOf(tags)
-    // Counter-clockwise rings extrude with outward faces.
-    const ccw = area(ring) > 0 ? ring : [...ring].reverse()
-    return { footprint: ccw, base, top, known }
+    return { footprint: counterClockwise(ring), base, top, known }
   })
 
-// Water: closed water areas, plus the river east of the coastline closed off far out.
-const shore = await readElements<ApiElement>(shorePath)
+// Existing canopies of the station, picked by OSM way id.
+const wayRing = (id: number): Point[] => {
+  const el = buildingElements.find((e) => e.type === 'way' && e.id === id)
+  if (!el?.geometry)
+    throw new Error(`OSM way ${id} is missing from ${buildingsPath}`)
+  return counterClockwise(openRing(el.geometry.map(project)))
+}
+
+/** The part of a ring west of x = limit (Sutherland–Hodgman against one edge). */
+const clipWest = (ring: Point[], limit: number): Point[] =>
+  ring.flatMap((a, i): Point[] => {
+    const b = ring[(i + 1) % ring.length] as Point
+    const aIn = a[0] <= limit
+    const cut: Point[] =
+      aIn !== b[0] <= limit
+        ? [[limit, a[1] + ((b[1] - a[1]) * (limit - a[0])) / (b[0] - a[0])]]
+        : []
+    return aIn ? [a, ...cut] : cut
+  })
+
+const stationRoofs = {
+  busTerminal: clipWest(
+    wayRing(OSM_BUS_TERMINAL_ROOF),
+    rowX('O') - NEW_DECK_EDGE_PAST_O - 1
+  ),
+  entrance: wayRing(OSM_ENTRANCE_ROOF),
+  eastLenses: OSM_EAST_LENS_ROOFS.map(wayRing)
+}
+
+// OSM API map extracts: nodes and ways merged across files, each way once.
 const nodes = new Map<number, LatLon>()
-for (const el of shore) {
-  if (el.type === 'node' && el.lat !== undefined && el.lon !== undefined) {
-    nodes.set(el.id, { lat: el.lat, lon: el.lon })
+const ways = new Map<number, ApiElement>()
+for (const path of mapPaths) {
+  for (const el of await readElements<ApiElement>(path)) {
+    if (el.type === 'node' && el.lat !== undefined && el.lon !== undefined) {
+      nodes.set(el.id, { lat: el.lat, lon: el.lon })
+    } else if (el.type === 'way') {
+      ways.set(el.id, el)
+    }
   }
+}
+const nodePoint = (id: number): Point | null => {
+  const node = nodes.get(id)
+  return node ? project(node) : null
 }
 const wayPoints = (el: ApiElement): Point[] =>
   (el.nodes ?? []).flatMap((id) => {
-    const node = nodes.get(id)
-    return node ? [project(node)] : []
+    const p = nodePoint(id)
+    return p ? [p] : []
   })
 
+// Water: closed water areas, plus the river east of the coastline closed off far out.
 const REACH = 2500
 const water: Point[][] = []
-for (const el of shore) {
-  if (el.type !== 'way') continue
+for (const el of ways.values()) {
   const tags = el.tags ?? {}
   const points = wayPoints(el)
   if (tags.natural === 'coastline') {
@@ -221,13 +270,149 @@ for (const el of shore) {
   }
 }
 
+// Railway: every rail way, without the part within TRACK_JOIN of axis 00, which the model
+// draws on the station grid.
+const railWays = [...ways.values()].filter(
+  (w) => w.tags?.railway === 'rail' && !w.tags.tunnel
+)
+
+/** Splits a polyline at s = ±TRACK_JOIN and keeps the pieces outside the station. */
+const outsideStation = (line: Point[]): Point[][] => {
+  const pieces: Point[][] = []
+  let piece: Point[] = []
+  const flush = () => {
+    if (piece.length > 1) pieces.push(piece)
+    piece = []
+  }
+  line.forEach((b, i) => {
+    const a = line[i - 1]
+    if (!a) {
+      if (Math.abs(b[1]) >= TRACK_JOIN) piece.push(b)
+      return
+    }
+    // Cut points where the segment crosses either join line, in order along the segment.
+    const cuts = [-TRACK_JOIN, TRACK_JOIN]
+      .filter((j) => (a[1] - j) * (b[1] - j) < 0)
+      .map((j) => (j - a[1]) / (b[1] - a[1]))
+      .sort((p, q) => p - q)
+    let from = a
+    for (const t of [...cuts, 1]) {
+      const to: Point =
+        t === 1 ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+      const outside = Math.abs((from[1] + to[1]) / 2) >= TRACK_JOIN
+      if (outside) {
+        if (piece.length === 0) piece.push(from)
+        piece.push(to)
+      } else {
+        flush()
+      }
+      from = to
+    }
+  })
+  flush()
+  return pieces
+}
+const rails = railWays.flatMap((w) => outsideStation(wayPoints(w)))
+
+/**
+ * The route a train takes from the station grid at s = ±TRACK_JOIN outward along connected
+ * rail ways, keeping as straight as it can at each junction.
+ */
+const followRoute = (startX: number, direction: 1 | -1): Point[] => {
+  const join = direction * TRACK_JOIN
+  let best: {
+    way: ApiElement
+    next: number
+    point: Point
+    gap: number
+  } | null = null
+  for (const way of railWays) {
+    const ids = way.nodes ?? []
+    for (let i = 1; i < ids.length; i++) {
+      const a = nodePoint(ids[i - 1] as number)
+      const b = nodePoint(ids[i] as number)
+      if (!a || !b || (a[1] - join) * (b[1] - join) > 0 || a[1] === b[1])
+        continue
+      const x = a[0] + ((b[0] - a[0]) * (join - a[1])) / (b[1] - a[1])
+      const gap = Math.abs(x - startX)
+      const next = (b[1] - a[1]) * direction > 0 ? i : i - 1
+      if (!best || gap < best.gap) best = { way, next, point: [x, join], gap }
+    }
+  }
+  if (!best) throw new Error(`no rail crosses s = ${join}`)
+  const route: Point[] = [best.point]
+  const visited = new Set<number>()
+  let way = best.way
+  let index = best.next
+  // Walk the way in the direction that heads outward from the station.
+  const ids0 = way.nodes ?? []
+  const first = nodePoint(ids0[index] as number)
+  const prev = nodePoint(ids0[index - 1] as number)
+  let step: 1 | -1 =
+    first && prev && (first[1] - prev[1]) * direction > 0 ? 1 : -1
+  while (true) {
+    visited.add(way.id)
+    const ids = way.nodes ?? []
+    for (; index >= 0 && index < ids.length; index += step) {
+      const p = nodePoint(ids[index] as number)
+      if (!p) return route
+      route.push(p)
+      if (Math.abs(p[1]) > RAILWAY_REACH) return route
+    }
+    const end = ids[index - step] as number
+    const last = route[route.length - 1] as Point
+    const before = route[route.length - 2] as Point
+    const heading = Math.atan2(last[0] - before[0], last[1] - before[1])
+    let choice: {
+      way: ApiElement
+      index: number
+      step: 1 | -1
+      turn: number
+    } | null = null
+    for (const candidate of railWays) {
+      if (visited.has(candidate.id)) continue
+      const cids = candidate.nodes ?? []
+      const at = cids.indexOf(end)
+      if (at < 0) continue
+      for (const s of [1, -1] as const) {
+        const p = nodePoint(cids[at + s] as number)
+        if (!p) continue
+        const turn = Math.abs(
+          Math.atan2(
+            Math.sin(Math.atan2(p[0] - last[0], p[1] - last[1]) - heading),
+            Math.cos(Math.atan2(p[0] - last[0], p[1] - last[1]) - heading)
+          )
+        )
+        if (turn < 0.5 && (!choice || turn < choice.turn)) {
+          choice = { way: candidate, index: at + s, step: s, turn }
+        }
+      }
+    }
+    if (!choice) return route
+    way = choice.way
+    index = choice.index
+    step = choice.step
+  }
+}
+
+const trainTrack = rowX('R') + TRACK_OFFSET
+const trainRoute = {
+  south: followRoute(trainTrack, -1),
+  north: followRoute(trainTrack, 1)
+}
+
 const out = {
   attribution: '© OpenStreetMap contributors (ODbL)',
   buildings,
-  water
+  water,
+  stationRoofs,
+  rails,
+  trainRoute
 }
 await Bun.write('src/data/context.json', JSON.stringify(out))
 console.log(
   `wrote src/data/context.json: ${buildings.length} buildings ` +
-    `(${buildings.filter((b) => b.known).length} with a height tag), ${water.length} water areas`
+    `(${buildings.filter((b) => b.known).length} with a height tag), ` +
+    `${water.length} water areas, ${rails.length} rail lines, train route ` +
+    `${trainRoute.south.length} + ${trainRoute.north.length} points`
 )

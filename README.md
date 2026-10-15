@@ -1,6 +1,8 @@
 # Nova Gare do Oriente
 
-An interactive 3D model of Santiago Calatrava's expansion of Lisbon's Gare do Oriente for high-speed rail, built with three.js from the drawings and renders in `assets/`. The expansion adds two rows of steel trees and two 420 m platforms on the west side of the 1998 station, extends those rows 85 m north and south, and spans them with a 220.61 m twin arch.
+An interactive 3D model of the planned high-speed rail expansion of Lisbon's Gare do Oriente, built with three.js from the drawings and renders in `assets/`. The expansion adds two rows of steel trees and two 420 m platforms on the west side of the 1998 station, extends those rows 85 m north and south, and spans them with a 220.61 m twin arch.
+
+Infraestruturas de Portugal awarded the design of the expansion to Santiago Calatrava's office in February 2024 ([ECO, 16 February 2024](https://eco.sapo.pt/2024/02/16/projeto-de-renovacao-da-gare-do-oriente-para-a-alta-velocidade-vai-custar-85-milhoes/)). The images in `assets/` carry no author credit, so the model does not attribute them.
 
 This is an unofficial model. Every dimension comes from the published drawings or from OpenStreetMap, and the table below names the source of each one.
 
@@ -52,6 +54,10 @@ The drawings in `assets/` carry axis grids with labelled spacings and level mark
 | Ground | +9.2 | Level marks |
 | Wind screens | 5.6 m tall, leaning out about 15° | Section 00 |
 | Zone ends | Axes R0s and R0n, 155.11 m and 127.26 m beyond axes 01 and 08 | Elevations |
+| Bus terminal leaves | +17.3 at the edges, +19.9 along the middle | OSM outline; section 00 |
+| East entrance canopy | Vault springing at +12.8, crown +17.65 | OSM outline; east elevation, axes 04 to 05 |
+| East façade lenses | 43 m long, bulging 2.4 m, from +11.7 to +16.9 | OSM outlines; east elevation |
+| Tracks beyond the station | OSM alignment from 150 m out to 2.5 km each way | OSM; within 150 m the 8 existing tracks lie on the station grid to within 0.05 m |
 
 ### Roof module shape
 
@@ -63,6 +69,8 @@ Each roof module is a 16.97 m square centred on its trunk, made of four planar g
 - The extensions north and south carry only the two new rows. The axonometric and the aerial render both show the narrower canopy there.
 - The concrete structure under the 1998 deck is simplified to five rows of twin arches between pier nodes on axes 01, 02, 04, 05, 07 and 08, as the east elevation shows. The new deck strip and the approach viaducts sit on plain columns.
 - The deck is drawn at full width for the whole length of zones B and C. The real approaches narrow and the tracks converge, but the drawings in hand do not show that.
+- The new deck strip covers the eastern part of the bus terminal, so the model keeps the terminal only west of the new deck edge. The glass lenses on the west façade sit where the new deck goes and are left out; the two on the east façade stay.
+- Beyond 150 m from axis 00 the tracks follow their OSM alignment on an embankment at platform track level. The drawings do not show the line's levels there. The three new tracks end where the deck ends, because the drawings do not show where they join the line.
 - Trains, people and overhead wires are generic, for scale.
 - Surrounding buildings come from OpenStreetMap. 160 of the 646 footprints carry a height or level count. The rest are drawn 12 m tall and see-through, so nobody mistakes them for measured. Their ground is the station's ground level, +9.2.
 
@@ -70,10 +78,10 @@ Each roof module is a 16.97 m square centred on its trunk, made of four planar g
 
 - `src/model/dimensions.ts` holds every measured value with its source.
 - `src/model/layout.ts` derives the plan layout, the roof surface and the arch curve. `src/model/layout.test.ts` pins them to the drawing levels.
-- `src/scene/` builds the geometry: canopy, arch, deck, trains and people, surroundings, sky and a fixed afternoon sun, dimension lines.
+- `src/scene/` builds the geometry: canopy, arch, deck, the line beyond the station, the existing canopies, trains and people, surroundings, sky and a fixed afternoon sun, dimension lines.
 - `src/views.ts` defines the viewpoints and the camera flights between them.
 
-The surroundings in `src/data/context.json` were converted from OpenStreetMap with `bun run context <buildings.json> <shore.json>`. The script's header lists the Overpass query and the OSM API call that produce the two inputs.
+The surroundings, the canopy outlines, the railway beyond the station and the suburban train's route in `src/data/context.json` were converted from OpenStreetMap with `bun run context <buildings.json> <osm-map.json>...`. The script's header lists the Overpass query and the OSM API calls that produce the inputs.
 
 ## Credits
 

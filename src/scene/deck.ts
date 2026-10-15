@@ -20,6 +20,7 @@ import {
   ROWS,
   type RowName,
   TRACK_GAUGE,
+  TRACK_JOIN,
   TRACK_OFFSET,
   VIADUCT_AXES,
   WIND_SCREEN_HEIGHT,
@@ -52,16 +53,29 @@ const box = (
   return mesh
 }
 
-/** Track centre lines: 8 existing tracks either side of islands Q to T, 3 new ones. */
-export const tracks = (): { x: number; isNew: boolean }[] => [
-  { x: rowX('O') + TRACK_OFFSET, isNew: true },
-  { x: rowX('P') - TRACK_OFFSET, isNew: true },
-  { x: rowX('P') + TRACK_OFFSET, isNew: true },
-  ...ROWS.filter((r) => !isNewRow(r)).flatMap((r) => [
-    { x: rowX(r) - TRACK_OFFSET, isNew: false },
-    { x: rowX(r) + TRACK_OFFSET, isNew: false }
-  ])
-]
+/**
+ * Track centre lines: 8 existing tracks either side of islands Q to T and 3 new ones, with the
+ * stretch each runs on the station grid. The existing tracks leave the grid at TRACK_JOIN, where
+ * the railway takes over with the OSM alignment; the new ones run the length of the deck.
+ */
+export const tracks = (): {
+  x: number
+  isNew: boolean
+  from: number
+  to: number
+}[] => {
+  const fresh = { isNew: true, from: ZONE_C_END, to: ZONE_B_END }
+  const existing = { isNew: false, from: -TRACK_JOIN, to: TRACK_JOIN }
+  return [
+    { x: rowX('O') + TRACK_OFFSET, ...fresh },
+    { x: rowX('P') - TRACK_OFFSET, ...fresh },
+    { x: rowX('P') + TRACK_OFFSET, ...fresh },
+    ...ROWS.filter((r) => !isNewRow(r)).flatMap((r) => [
+      { x: rowX(r) - TRACK_OFFSET, ...existing },
+      { x: rowX(r) + TRACK_OFFSET, ...existing }
+    ])
+  ]
+}
 
 const platformLength = (row: RowName) =>
   isNewRow(row) ? NEW_PLATFORM_LENGTH : EXISTING_PLATFORM_LENGTH
@@ -144,12 +158,12 @@ const buildTrackLevel = (group: THREE.Group) => {
 
   // Track beds and rails.
   const rails = new InstanceBatch(unitBox, materials.rail)
-  for (const { x } of tracks()) {
+  for (const { x, from, to } of tracks()) {
     const bed = box(
       x - 1.6,
       x + 1.6,
-      ZONE_C_END,
-      ZONE_B_END,
+      from,
+      to,
       DECK_TOP,
       RAIL - 0.17,
       materials.trackBed
@@ -160,8 +174,8 @@ const buildTrackLevel = (group: THREE.Group) => {
       const rx = x + (side * (TRACK_GAUGE + 0.07)) / 2
       rails.add(
         new THREE.Matrix4()
-          .makeScale(0.07, 0.17, ZONE_B_END - ZONE_C_END)
-          .setPosition(world(rx, (ZONE_B_END + ZONE_C_END) / 2, RAIL - 0.085))
+          .makeScale(0.07, 0.17, to - from)
+          .setPosition(world(rx, (from + to) / 2, RAIL - 0.085))
       )
     }
   }
@@ -208,10 +222,10 @@ const buildWindScreens = (group: THREE.Group) => {
 /** Overhead line: contact and messenger wires over every track. */
 const buildWires = (group: THREE.Group) => {
   const points: number[] = []
-  for (const { x } of tracks()) {
+  for (const { x, from, to } of tracks()) {
     for (const h of [5.5, 6.7]) {
-      const a = world(x, ZONE_C_END, RAIL + h)
-      const b = world(x, ZONE_B_END, RAIL + h)
+      const a = world(x, from, RAIL + h)
+      const b = world(x, to, RAIL + h)
       points.push(a.x, a.y, a.z, b.x, b.y, b.z)
     }
   }

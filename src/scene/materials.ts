@@ -61,6 +61,11 @@ export const materials = {
     depthWrite: false
   }),
   ground: new THREE.MeshStandardMaterial({ color: '#aea89c', roughness: 1 }),
+  embankment: new THREE.MeshStandardMaterial({
+    color: '#a39e86',
+    roughness: 1,
+    side: THREE.DoubleSide
+  }),
   water: new THREE.MeshStandardMaterial({
     color: '#5f8ea3',
     roughness: 0.18,

@@ -116,9 +116,37 @@ export const NEW_PLATFORM_LENGTH = 420
 export const TRACK_GAUGE = 1.668
 
 /**
+ * Distance either side of axis 00 within which the eight existing OSM tracks still lie on the
+ * station grid (within 0.05 m). Beyond it the model follows the OSM alignment, which fans in
+ * to the four tracks of the Linha do Norte about 500 m out.
+ */
+export const TRACK_JOIN = 150
+/** How far along the line the OSM extract reaches either side of the station. */
+export const RAILWAY_REACH = 2500
+
+/**
+ * Existing canopies outside the trees, by OpenStreetMap way id, with levels from the drawings.
+ * The bus terminal and the façade lenses on the west side partly stand where the new deck strip
+ * goes, so the model keeps the bus terminal only west of the new deck edge and the lenses only on
+ * the east façade.
+ */
+export const OSM_BUS_TERMINAL_ROOF = 884552859
+export const OSM_ENTRANCE_ROOF = 1318924211
+export const OSM_EAST_LENS_ROOFS = [1015870545, 1015870546] as const
+/** Bus terminal leaves: +17.3 at their edges, +19.9 along their middles (section 00). */
+export const BUS_ROOF_EDGE = 17.3
+export const BUS_ROOF_CROWN = 19.9
+/** East entrance vault: springs at +12.8, crown +17.65 (east elevation, axes 04 to 05). */
+export const ENTRANCE_SPRING = 12.8
+export const ENTRANCE_CROWN = 17.65
+/** Glass lenses on the east façade, seen in the east elevation between +11.7 and +16.9. */
+export const LENS_BOTTOM = 11.7
+export const LENS_TOP = 16.9
+
+/**
  * Deck edges. The 1998 deck is about 80 m wide (OSM outline -29.1 to 50.8) and 260 m long
- * (Calatrava: 853 ft). The new deck reaches 4.5 m past row O (section 00). Zones B and C end at
- * axes R0n and R0s, 127.26 m and 155.11 m beyond axes 08 and 01 (elevations).
+ * (calatrava.com, on the 1998 station: 853 ft). The new deck reaches 4.5 m past row O
+ * (section 00). Zones B and C end at axes R0n and R0s, 127.26 m and 155.11 m beyond axes 08 and 01 (elevations).
  */
 export const EXISTING_DECK_WEST = -29.1
 export const EXISTING_DECK_EAST = 50.8

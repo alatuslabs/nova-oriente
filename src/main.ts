@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { fillDimensionTable } from './about'
+import context from './data/context.json'
 import {
   EXISTING_DECK_EAST,
   TRACK_BEARING_DEG,
@@ -11,13 +12,21 @@ import {
 import { rowX } from './model/layout'
 import { Annotations } from './scene/annotations'
 import { buildArch } from './scene/arch'
+import { buildCanopies } from './scene/canopies'
 import { buildCanopy } from './scene/canopy'
 import { buildContext, buildGround, OSM_ATTRIBUTION } from './scene/context'
 import { buildDeck } from './scene/deck'
 import { addEnvironment } from './scene/environment'
 import { world } from './scene/frame'
-import { arrivalCycle, buildPeople, buildTrain, placeTrain } from './scene/life'
+import {
+  arrivalCycle,
+  buildPeople,
+  Route,
+  straightRoute,
+  Train
+} from './scene/life'
 import { highlightNew } from './scene/materials'
+import { buildRailway } from './scene/railway'
 import {
   CameraRig,
   type Section,
@@ -57,33 +66,43 @@ controls.zoomToCursor = true
 
 // Station: everything a section cut slices through.
 const station = new THREE.Group()
-station.add(buildDeck(), buildCanopy(), buildArch())
+station.add(buildDeck(), buildCanopy(), buildArch(), buildCanopies())
 
 const life = new THREE.Group()
-const highSpeed = buildTrain(8, 25, {
+const highSpeed = new Train(8, 25, {
   body: '#f4f4f2',
   band: '#22313b',
   stripe: '#2c6e8f'
 })
-placeTrain(highSpeed, rowX('O') + TRACK_OFFSET, -104)
-const alfa = buildTrain(6, 26, {
+highSpeed.place(straightRoute(rowX('O') + TRACK_OFFSET), 1000 - 104)
+const alfa = new Train(6, 26, {
   body: '#eef0ee',
   band: '#2a2d33',
   stripe: '#c8102e'
 })
-placeTrain(alfa, rowX('S') - TRACK_OFFSET, -78)
-const suburban = buildTrain(4, 24, {
+alfa.place(straightRoute(rowX('S') - TRACK_OFFSET), 1000 - 78)
+const suburban = new Train(4, 24, {
   body: '#e8ebe7',
   band: '#20262c',
   stripe: '#3d8a5a'
 })
-const suburbanTrack = rowX('R') + TRACK_OFFSET
-const suburbanRun = arrivalCycle(-48)
-life.add(highSpeed, alfa, suburban, buildPeople(42))
+// It runs in from the south along the real alignment, stops with its rear 48 m south of axis
+// 00 and carries on north.
+const suburbanRoute = new Route(
+  [...[...context.trainRoute.south].reverse(), ...context.trainRoute.north].map(
+    ([x = 0, s = 0]): [number, number] => [x, s]
+  )
+)
+const suburbanRun = arrivalCycle(
+  suburbanRoute.distanceAtS(-48),
+  0,
+  suburbanRoute.length - 4 * 24.6
+)
+life.add(highSpeed.group, alfa.group, suburban.group, buildPeople(42))
 station.add(life)
 
-const context = buildContext()
-scene.add(buildGround(), context, station)
+const surroundings = buildContext()
+scene.add(buildGround(), surroundings, buildRailway(), station)
 
 const annotations = new Annotations(byId('labels', HTMLDivElement))
 scene.add(annotations.group)
@@ -124,7 +143,7 @@ let activeSection: Section | null = null
 const contextInput = byId('show-context', HTMLInputElement)
 let viewHidesContext = false
 const updateContext = () => {
-  context.visible = contextInput.checked && !viewHidesContext
+  surroundings.visible = contextInput.checked && !viewHidesContext
 }
 contextInput.addEventListener('change', updateContext)
 
@@ -215,7 +234,7 @@ renderer.setAnimationLoop((now) => {
   rig.update(performance.now())
   if (!rig.flying) controls.update()
 
-  placeTrain(suburban, suburbanTrack, suburbanRun(t))
+  suburban.place(suburbanRoute, suburbanRun(t))
 
   rig.camera.getWorldDirection(forward)
   const heading =
