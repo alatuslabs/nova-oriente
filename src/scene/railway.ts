@@ -10,6 +10,7 @@ import {
   ZONE_B_END,
   ZONE_C_END
 } from '../model/dimensions'
+import { DIORAMA } from '../model/diorama'
 import { InstanceBatch, memberMatrix, unitBox, world } from './frame'
 import { materials } from './materials'
 
@@ -20,6 +21,49 @@ const BALLAST_TOP = RAIL - 0.17
 const EMBANKMENT_TOP = RAIL - 0.5
 
 const onDeck = (s: number) => s > ZONE_C_END && s < ZONE_B_END
+const FOOT = BALLAST_HALF_WIDTH + SLOPE * (EMBANKMENT_TOP - GROUND)
+
+type Point = [number, number]
+const EDGES: [axis: 0 | 1, value: number][] = [
+  [0, DIORAMA.west],
+  [0, DIORAMA.east],
+  [1, DIORAMA.south],
+  [1, DIORAMA.north]
+]
+
+/**
+ * Closes the embankment where a line leaves the diorama: its section, cut along the edge of the
+ * square, from the end point of the line and the point before it.
+ */
+const cutFace = (end: Point, before: Point, out: number[]) => {
+  const edge = EDGES.find(([axis, value]) => Math.abs(end[axis] - value) < 0.2)
+  if (!edge || onDeck(end[1])) return
+  const [axis, value] = edge
+  const length = Math.hypot(end[0] - before[0], end[1] - before[1])
+  if (length === 0) return
+  const d: Point = [
+    (end[0] - before[0]) / length,
+    (end[1] - before[1]) / length
+  ]
+  const n: Point = [-d[1], d[0]]
+  // A point beside the track, carried along the track to the cut.
+  const onCut = (offset: number, z: number) => {
+    const p: Point = [end[0] + n[0] * offset, end[1] + n[1] * offset]
+    const t = Math.abs(d[axis]) > 1e-6 ? (value - p[axis]) / d[axis] : 0
+    return world(p[0] + d[0] * t, p[1] + d[1] * t, z)
+  }
+  const w = BALLAST_HALF_WIDTH
+  const face = [
+    onCut(-FOOT, GROUND),
+    onCut(-w, EMBANKMENT_TOP),
+    onCut(w, EMBANKMENT_TOP),
+    onCut(FOOT, GROUND)
+  ]
+  for (const k of [0, 1, 2, 0, 2, 3]) {
+    const v = face[k] as THREE.Vector3
+    out.push(v.x, v.y, v.z)
+  }
+}
 
 export const buildRailway = (): THREE.Group => {
   const group = new THREE.Group()
@@ -36,9 +80,17 @@ export const buildRailway = (): THREE.Group => {
   ) => {
     for (const v of [a, b, c, a, c, d]) target.push(v.x, v.y, v.z)
   }
-  const foot = BALLAST_HALF_WIDTH + SLOPE * (EMBANKMENT_TOP - GROUND)
 
+  const cuts: number[] = []
   context.rails.forEach((line, index) => {
+    const points = line.map(([x = 0, s = 0]): Point => [x, s])
+    const [first, second] = points
+    const [last, beforeLast] = [
+      points[points.length - 1],
+      points[points.length - 2]
+    ]
+    if (first && second) cutFace(first, second, cuts)
+    if (last && beforeLast) cutFace(last, beforeLast, cuts)
     // A hair of height per line keeps overlapping ballast at junctions from flickering.
     const lift = (index % 7) * 0.003
     for (let i = 1; i < line.length; i++) {
@@ -76,8 +128,8 @@ export const buildRailway = (): THREE.Group => {
           quad(
             earth,
             at(ax, as, side * w, EMBANKMENT_TOP),
-            at(ax, as, side * foot, GROUND),
-            at(bx, bs, side * foot, GROUND),
+            at(ax, as, side * FOOT, GROUND),
+            at(bx, bs, side * FOOT, GROUND),
             at(bx, bs, side * w, EMBANKMENT_TOP)
           )
         }
@@ -87,7 +139,8 @@ export const buildRailway = (): THREE.Group => {
 
   for (const [positions, material] of [
     [ballast, materials.trackBed],
-    [earth, materials.embankment]
+    [earth, materials.embankment],
+    [cuts, materials.embankmentCut]
   ] as const) {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute(

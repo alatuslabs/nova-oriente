@@ -29,9 +29,10 @@ type View = {
 
 export const VIEWS = {
   aerial: {
-    position: [-300, -250, 150],
-    target: [-8, -5, 30],
-    lens: { kind: 'perspective', fov: 34 }
+    // The whole diorama from its south-west corner.
+    position: [-1060, -1290, 990],
+    target: [90, -10, -15],
+    lens: { kind: 'perspective', fov: 28 }
   },
   platform: {
     position: [rowX('P') + 3.3, -76.4, PLATFORM + 1.65],

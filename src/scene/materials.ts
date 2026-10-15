@@ -60,16 +60,36 @@ export const materials = {
     side: THREE.DoubleSide,
     depthWrite: false
   }),
-  ground: new THREE.MeshStandardMaterial({ color: '#aea89c', roughness: 1 }),
+  ground: new THREE.MeshStandardMaterial({ color: '#cbc4b4', roughness: 1 }),
   embankment: new THREE.MeshStandardMaterial({
     color: '#a39e86',
+    roughness: 1,
+    side: THREE.DoubleSide
+  }),
+  embankmentCut: new THREE.MeshStandardMaterial({
+    color: '#86745a',
     roughness: 1,
     side: THREE.DoubleSide
   }),
   water: new THREE.MeshStandardMaterial({
     color: '#5f8ea3',
     roughness: 0.18,
-    metalness: 0.1
+    metalness: 0.1,
+    // Lies on the slab like the street layers, above the lawns.
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -4
+  }),
+  waterSection: new THREE.MeshStandardMaterial({
+    color: '#3f6f87',
+    roughness: 0.3,
+    transparent: true,
+    opacity: 0.85
+  }),
+  treeCrown: new THREE.MeshStandardMaterial({ roughness: 0.9 }),
+  treeTrunk: new THREE.MeshStandardMaterial({
+    color: '#7d6a55',
+    roughness: 0.9
   }),
   building: new THREE.MeshStandardMaterial({
     color: '#dcd8d0',
@@ -79,7 +99,7 @@ export const materials = {
     color: '#efede8',
     roughness: 0.9,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.55,
     depthWrite: false
   }),
   wire: new THREE.LineBasicMaterial({

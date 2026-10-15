@@ -24,7 +24,7 @@ Checks: `bun run typecheck`, `bun run lint` and `bun test`.
 
 - Fly between six viewpoints: aerial, arriving by train, on the platform, and three orthographic drawings (east elevation, cross-section, long section). The orthographic views use a parallel projection, so lengths on screen are to scale, as on the drawings.
 - Move the cut in the two section views with the slider. The cross-section opens at axis 00, matching "Corte eixo 00". The long section opens at axis M, 3.28 m east of row O, matching "Corte longitudinal eixo M".
-- Show the new structure in yellow, and toggle the dimension lines, trains and people, and the surrounding buildings.
+- Show the new structure in yellow, and toggle the dimension lines, trains and people, and the buildings and trees.
 
 ## How the model was measured
 
@@ -57,7 +57,7 @@ The drawings in `assets/` carry axis grids with labelled spacings and level mark
 | Bus terminal leaves | +17.3 at the edges, +19.9 along the middle | OSM outline; section 00 |
 | East entrance canopy | Vault springing at +12.8, crown +17.65 | OSM outline; east elevation, axes 04 to 05 |
 | East façade lenses | 43 m long, bulging 2.4 m, from +11.7 to +16.9 | OSM outlines; east elevation |
-| Tracks beyond the station | OSM alignment from 150 m out to 2.5 km each way | OSM; within 150 m the 8 existing tracks lie on the station grid to within 0.05 m |
+| Tracks beyond the station | OSM alignment from 150 m out to the edges of the model | OSM; within 150 m the 8 existing tracks lie on the station grid to within 0.05 m |
 
 ### Roof module shape
 
@@ -72,13 +72,15 @@ Each roof module is a 16.97 m square centred on its trunk, made of four planar g
 - The new deck strip covers the eastern part of the bus terminal, so the model keeps the terminal only west of the new deck edge. The glass lenses on the west façade sit where the new deck goes and are left out; the two on the east façade stay.
 - Beyond 150 m from axis 00 the tracks follow their OSM alignment on an embankment at platform track level. The drawings do not show the line's levels there. The three new tracks end where the deck ends, because the drawings do not show where they join the line.
 - Trains, people and overhead wires are generic, for scale.
-- Surrounding buildings come from OpenStreetMap. 160 of the 646 footprints carry a height or level count. The rest are drawn 12 m tall and see-through, so nobody mistakes them for measured. Their ground is the station's ground level, +9.2.
+- The model is a diorama: a square 940 m across (from 380 m west to 560 m east of the OSM origin, and from 480 m south to 460 m north of axis 00), cut out on all four sides. The square and its depth are set in `src/model/diorama.ts`. The earth layers on its sides are decorative, not a survey of the ground.
+- Streets, paths, lawns, plazas, street trees and buildings come from OpenStreetMap, clipped to the square. Buildings that cross its edge are left out rather than drawn cut open. 67 of the 200 buildings inside carry a height or level count. The rest are drawn 12 m tall and see-through, so nobody mistakes them for measured. Everything stands on the station's ground level, +9.2.
 
 ## Code
 
 - `src/model/dimensions.ts` holds every measured value with its source.
 - `src/model/layout.ts` derives the plan layout, the roof surface and the arch curve. `src/model/layout.test.ts` pins them to the drawing levels.
-- `src/scene/` builds the geometry: canopy, arch, deck, the line beyond the station, the existing canopies, trains and people, surroundings, sky and a fixed afternoon sun, dimension lines.
+- `src/model/diorama.ts` sets the square of the city the model shows.
+- `src/scene/` builds the geometry: the slab with its street plan, canopy, arch, deck, the line beyond the station, the existing canopies, trains and people, surroundings, sky and a fixed afternoon sun, dimension lines.
 - `src/views.ts` defines the viewpoints and the camera flights between them.
 
 The surroundings, the canopy outlines, the railway beyond the station and the suburban train's route in `src/data/context.json` were converted from OpenStreetMap with `bun run context <buildings.json> <osm-map.json>...`. The script's header lists the Overpass query and the OSM API calls that produce the inputs.

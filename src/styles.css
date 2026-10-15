@@ -22,7 +22,14 @@
   --rule: color-mix(in oklch, var(--ink) 16%, transparent);
   --accent: oklch(81% 0.16 82);
   --accent-ink: oklch(25% 0.04 70);
-  --sky: oklch(88% 0.025 230);
+  /* The studio the diorama stands in: lighter above, falling off to the edges. */
+  --studio-light: light-dark(oklch(97% 0.012 230), oklch(34% 0.025 245));
+  --studio-dark: light-dark(oklch(83% 0.028 235), oklch(16% 0.018 250));
+  --studio: radial-gradient(
+    120% 95% at 50% 30%,
+    var(--studio-light),
+    var(--studio-dark)
+  );
 
   --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --step--1: clamp(0.78rem, 0.75rem + 0.1vw, 0.84rem);
@@ -50,7 +57,7 @@ body {
 body {
   margin: 0;
   overflow: clip;
-  background: var(--sky);
+  background: var(--studio);
   color: var(--ink);
   font-family: var(--font);
   font-size: var(--step-0);
@@ -340,7 +347,7 @@ button:active {
   display: grid;
   place-items: center;
   margin: 0;
-  background: var(--sky);
+  background: var(--studio);
   font-stretch: 118%;
   font-weight: 600;
   font-size: var(--step-0);

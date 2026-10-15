@@ -2,20 +2,16 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { fillDimensionTable } from './about'
 import context from './data/context.json'
-import {
-  EXISTING_DECK_EAST,
-  TRACK_BEARING_DEG,
-  TRACK_OFFSET,
-  ZONE_B_END,
-  ZONE_C_END
-} from './model/dimensions'
+import { TRACK_BEARING_DEG, TRACK_OFFSET } from './model/dimensions'
+import { DIORAMA } from './model/diorama'
 import { rowX } from './model/layout'
 import { Annotations } from './scene/annotations'
 import { buildArch } from './scene/arch'
 import { buildCanopies } from './scene/canopies'
 import { buildCanopy } from './scene/canopy'
-import { buildContext, buildGround, OSM_ATTRIBUTION } from './scene/context'
+import { buildContext, OSM_ATTRIBUTION } from './scene/context'
 import { buildDeck } from './scene/deck'
+import { buildDiorama, dioramaPlanes } from './scene/diorama'
 import { addEnvironment } from './scene/environment'
 import { world } from './scene/frame'
 import {
@@ -46,6 +42,7 @@ const canvas = byId('scene', HTMLCanvasElement)
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: true,
+  alpha: true,
   powerPreference: 'high-performance'
 })
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -81,50 +78,67 @@ const alfa = new Train(6, 26, {
   stripe: '#c8102e'
 })
 alfa.place(straightRoute(rowX('S') - TRACK_OFFSET), 1000 - 78)
-const suburban = new Train(4, 24, {
+const SUBURBAN_CARS = 4
+const SUBURBAN_CAR = 24
+const suburban = new Train(SUBURBAN_CARS, SUBURBAN_CAR, {
   body: '#e8ebe7',
   band: '#20262c',
   stripe: '#3d8a5a'
 })
-// It runs in from the south along the real alignment, stops with its rear 48 m south of axis
-// 00 and carries on north.
+// It runs in from the south edge of the diorama along the real alignment, stops with its rear
+// 48 m south of axis 00 and carries on out over the north edge.
 const suburbanRoute = new Route(
   [...[...context.trainRoute.south].reverse(), ...context.trainRoute.north].map(
     ([x = 0, s = 0]): [number, number] => [x, s]
   )
 )
+const suburbanLength = SUBURBAN_CARS * (SUBURBAN_CAR + 0.6)
 const suburbanRun = arrivalCycle(
   suburbanRoute.distanceAtS(-48),
-  0,
-  suburbanRoute.length - 4 * 24.6
+  suburbanRoute.distanceAtS(DIORAMA.south) - suburbanLength - 5,
+  suburbanRoute.distanceAtS(DIORAMA.north) + 5
 )
 life.add(highSpeed.group, alfa.group, suburban.group, buildPeople(42))
 station.add(life)
 
+const { slab, ground } = buildDiorama()
 const surroundings = buildContext()
-scene.add(buildGround(), surroundings, buildRailway(), station)
+const railway = buildRailway()
+scene.add(slab, ground, surroundings, railway, station)
 
 const annotations = new Annotations(byId('labels', HTMLDivElement))
 scene.add(annotations.group)
 
-// The shadow map covers the station and its trains, not the whole city.
+// The shadow map covers the whole diorama.
 const shadowBounds = new THREE.Box3().setFromPoints([
-  world(rowX('O') - 25, ZONE_C_END, 9),
-  world(EXISTING_DECK_EAST + 15, ZONE_B_END, 76)
+  world(DIORAMA.west, DIORAMA.south, DIORAMA.base),
+  world(DIORAMA.east, DIORAMA.north, 80)
 ])
 addEnvironment(renderer, scene, shadowBounds)
 
-// Every material in the station takes the section plane.
-const clippable = new Set<THREE.Material>()
-station.traverse((o) => {
-  if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
-    for (const m of Array.isArray(o.material) ? o.material : [o.material])
-      clippable.add(m)
-  }
-})
+// Everything but the slab is cut at the edges of the square. A section cut also slices through
+// the station, the railway and the surroundings, but leaves the street plan on the slab.
+const materialsOf = (group: THREE.Object3D) => {
+  const found = new Set<THREE.Material>()
+  group.traverse((o) => {
+    if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
+      for (const m of Array.isArray(o.material) ? o.material : [o.material])
+        found.add(m)
+    }
+  })
+  return found
+}
+const groundMaterials = materialsOf(ground)
+const sectioned = new Set(
+  [station, railway, surroundings].flatMap((g) => [...materialsOf(g)])
+)
 const setClip = (plane: THREE.Plane | null) => {
-  for (const m of clippable) {
-    m.clippingPlanes = plane ? [plane] : null
+  for (const m of groundMaterials) {
+    m.clippingPlanes = dioramaPlanes
+    m.needsUpdate = true
+  }
+  for (const m of sectioned) {
+    m.clippingPlanes = plane ? [...dioramaPlanes, plane] : dioramaPlanes
     m.clipShadows = true
     m.needsUpdate = true
   }
