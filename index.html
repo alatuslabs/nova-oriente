@@ -67,13 +67,6 @@
               New structure in yellow</label
             >
           </div>
-          <div class="section-cut" id="section-controls" hidden>
-            <div class="field">
-              <label for="cut">Section cut</label>
-              <output id="cut-value" for="cut"></output>
-            </div>
-            <input type="range" id="cut" step="0.5">
-          </div>
           <button type="button" class="about-link" id="about-open">
             About this model
           </button>
@@ -95,6 +88,14 @@
         Long section
       </button>
     </nav>
+    <!-- After the bar, so it can be placed against the pressed button. -->
+    <div class="section-cut glass" id="section-controls" hidden>
+      <div class="field">
+        <label for="cut">Section cut</label>
+        <output id="cut-value" for="cut"></output>
+      </div>
+      <input type="range" id="cut" step="0.5">
+    </div>
 
     <div class="compass glass" id="compass" role="img" aria-label="North">
       <svg viewBox="-20 -20 40 40" aria-hidden="true">

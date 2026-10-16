@@ -265,17 +265,6 @@ button {
   accent-color: var(--ink);
 }
 
-.section-cut {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.section-cut input[type='range'] {
-  inline-size: 100%;
-  margin: 0;
-  accent-color: var(--ink);
-}
-
 .field {
   display: flex;
   justify-content: space-between;
@@ -335,6 +324,74 @@ button {
 
 .views button[aria-pressed='true']:focus-visible {
   outline-color: var(--ink);
+}
+
+/*
+ * The section cut grows out of the pressed section button. Without anchor positioning it sits
+ * centred above the bar, which is 3.6rem tall with its gutter.
+ */
+.section-cut {
+  position: fixed;
+  inset-inline: var(--gutter);
+  inset-block-end: calc(
+    var(--gutter) +
+    3.6rem +
+    env(safe-area-inset-bottom, 0px)
+  );
+  inline-size: min(19rem, calc(100vw - 2 * var(--gutter)));
+  margin-inline: auto;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem 0.95rem 0.8rem;
+  border-radius: var(--radius);
+  transform-origin: 50% 100%;
+}
+
+.section-cut[hidden] {
+  display: none;
+  opacity: 0;
+}
+
+.section-cut input[type='range'] {
+  inline-size: 100%;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+@supports (position-area: top) {
+  .views button[aria-pressed='true'] {
+    anchor-name: --pressed-view;
+  }
+
+  .section-cut {
+    position-anchor: --pressed-view;
+    position-area: top;
+    inset: auto;
+    margin: 0 0 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .section-cut {
+    transition:
+      opacity 220ms var(--ease-out),
+      scale 220ms var(--ease-out),
+      translate 220ms var(--ease-out),
+      display 220ms allow-discrete;
+  }
+
+  .section-cut[hidden] {
+    scale: 0.92;
+    translate: 0 0.6rem;
+  }
+
+  @starting-style {
+    .section-cut {
+      opacity: 0;
+      scale: 0.92;
+      translate: 0 0.6rem;
+    }
+  }
 }
 
 button:active {
@@ -403,8 +460,7 @@ button:active {
   font-size: var(--step-0);
 }
 
-.loading[hidden],
-.section-cut[hidden] {
+.loading[hidden] {
   display: none;
 }
 
@@ -464,8 +520,9 @@ button:active {
   font-size: var(--step--1);
 }
 
-/* On narrow screens the title block keeps its heading, settings and the About link, and the
-   view bar tightens so all four views fit on a phone. */
+/* On narrow screens the title block keeps its heading, settings and the About link, the view
+   bar tightens so all four views fit on a phone, and the compass rises above the section cut,
+   which spans most of the width there. */
 @media (width < 40rem) {
   .summary {
     display: none;
@@ -474,5 +531,13 @@ button:active {
   .views button {
     padding-inline: 0.55rem;
     font-size: var(--step--1);
+  }
+
+  body:has(.section-cut:not([hidden])) .compass {
+    inset-block-end: calc(
+      var(--gutter) +
+      9.4rem +
+      env(safe-area-inset-bottom, 0px)
+    );
   }
 }
