@@ -258,20 +258,22 @@ for (const b of viewButtons) {
 const newInput = byId('show-new', HTMLInputElement)
 newInput.addEventListener('change', () => highlightNew(newInput.checked))
 
-// The stylesheet folds the panel away from the button's state.
+// The stylesheet folds the panel from these buttons' states.
 const minimize = byId('minimize', HTMLButtonElement)
-minimize.addEventListener('click', () => {
-  const expanded = minimize.getAttribute('aria-expanded') === 'true'
-  minimize.setAttribute('aria-expanded', String(!expanded))
+const aboutToggle = byId('about-toggle', HTMLButtonElement)
+const expanded = (button: HTMLButtonElement) =>
+  button.getAttribute('aria-expanded') === 'true'
+for (const button of [minimize, aboutToggle]) {
+  button.addEventListener('click', () =>
+    button.setAttribute('aria-expanded', String(!expanded(button)))
+  )
+}
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !expanded(aboutToggle)) return
+  aboutToggle.setAttribute('aria-expanded', 'false')
+  aboutToggle.focus()
 })
 
-const about = byId('about', HTMLDialogElement)
-byId('about-open', HTMLButtonElement).addEventListener('click', () =>
-  about.showModal()
-)
-byId('about-close', HTMLButtonElement).addEventListener('click', () =>
-  about.close()
-)
 fillDimensionTable(byId('dimension-rows', HTMLTableSectionElement))
 byId('attribution', HTMLParagraphElement).textContent =
   `Map data ${OSM_ATTRIBUTION}.`

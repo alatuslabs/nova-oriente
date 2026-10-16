@@ -163,6 +163,11 @@ button {
   border-radius: var(--radius);
 }
 
+/* Reading about the model needs room for the dimension table. */
+.title-block:has(.about-toggle[aria-expanded='true']) {
+  inline-size: min(44rem, calc(100vw - 2 * var(--gutter)));
+}
+
 .title-row {
   display: flex;
   align-items: center;
@@ -170,7 +175,6 @@ button {
   gap: 0.75rem;
 }
 
-/* height: auto cannot animate, so the panel body folds by animating its grid row to 0fr. */
 .minimize {
   flex: none;
   display: grid;
@@ -185,7 +189,8 @@ button {
   cursor: pointer;
 }
 
-.minimize-icon {
+.chevron {
+  flex: none;
   inline-size: 1.1rem;
   block-size: 1.1rem;
   fill: none;
@@ -195,41 +200,62 @@ button {
   stroke-linejoin: round;
 }
 
-.minimize[aria-expanded='false'] .minimize-icon {
+[aria-expanded='false'] > .chevron {
   rotate: 180deg;
 }
 
-.title-body {
+/* height: auto cannot animate, so a fold animates its grid row between 1fr and 0fr. */
+.fold {
   display: grid;
   grid-template-rows: 1fr;
 }
 
-.title-block:has(.minimize[aria-expanded='false']) .title-body {
+.title-block:has(.minimize[aria-expanded='false']) .fold-body,
+.title-block:has(.about-toggle[aria-expanded='true']) .fold-main,
+.title-block:has(.about-toggle[aria-expanded='false']) .fold-about {
   grid-template-rows: 0fr;
   opacity: 0;
   visibility: hidden;
 }
 
 /* Clips the content while the row is short. The padding keeps focus rings clear of the clip. */
-.title-body-inner {
+.fold-inner {
   min-block-size: 0;
   overflow: clip;
+  margin: 0 -0.35rem;
+  padding: 0 0.35rem;
+}
+
+.fold-body > .fold-inner {
+  display: grid;
+  padding-block: 0.75rem 0.35rem;
+  margin-block-end: -0.35rem;
+}
+
+.stack {
   display: grid;
   gap: 0.75rem;
-  margin: 0 -0.35rem -0.35rem;
-  padding: 0.75rem 0.35rem 0.35rem;
+  padding-block-end: 0.75rem;
+}
+
+.fold-about > .fold-inner {
+  padding-block-start: 0.75rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .title-body {
-    transition:
-      grid-template-rows 320ms var(--ease-out),
-      opacity 220ms var(--ease-out),
-      visibility 320ms;
+  .title-block {
+    transition: inline-size 360ms var(--ease-out);
   }
 
-  .minimize-icon {
-    transition: rotate 320ms var(--ease-out);
+  .fold {
+    transition:
+      grid-template-rows 360ms var(--ease-out),
+      opacity 240ms var(--ease-out),
+      visibility 360ms;
+  }
+
+  .chevron {
+    transition: rotate 360ms var(--ease-out);
   }
 }
 
@@ -282,17 +308,58 @@ button {
   font-weight: 600;
 }
 
-.about-link {
+.about-toggle {
   justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0;
   border: 0;
   background: none;
   font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--rule);
-  text-decoration-thickness: 0.08em;
-  text-underline-offset: 0.25em;
   cursor: pointer;
+}
+
+/* Below the title, the toggle and the bars, the rest of the screen height is left for reading. */
+.about {
+  display: grid;
+  gap: 0.75rem;
+  max-block-size: calc(100dvh - 19rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.about p {
+  margin: 0;
+  max-inline-size: 70ch;
+}
+
+.about table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.about caption {
+  text-align: start;
+  font-weight: 650;
+  padding-block-end: 0.4rem;
+}
+
+.about th,
+.about td {
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  border-block-end: 1px solid var(--rule);
+  text-align: start;
+  vertical-align: top;
+}
+
+.about thead th {
+  font-weight: 650;
+}
+
+.about tbody th {
+  font-weight: 500;
 }
 
 .views {
@@ -411,8 +478,8 @@ button:active {
     background: var(--glass-hover);
   }
 
-  .about-link:hover {
-    text-decoration-color: currentColor;
+  .about-toggle:hover {
+    color: var(--ink-soft);
   }
 }
 
@@ -455,56 +522,6 @@ button:active {
 
 .loading[hidden] {
   display: none;
-}
-
-.about {
-  max-inline-size: min(42rem, calc(100vw - 2 * var(--gutter)));
-  max-block-size: calc(100dvh - 2 * var(--gutter));
-  padding: 1.25rem 1.5rem;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.about::backdrop {
-  background: oklch(20% 0.02 245 / 0.4);
-}
-
-.about h2 {
-  margin: 0 0 0.6rem;
-}
-
-.about p {
-  max-inline-size: 70ch;
-}
-
-.about table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.about caption {
-  text-align: start;
-  font-weight: 650;
-  padding-block-end: 0.4rem;
-}
-
-.about th,
-.about td {
-  padding: 0.3rem 0.5rem 0.3rem 0;
-  border-block-end: 1px solid var(--rule);
-  text-align: start;
-  vertical-align: top;
-}
-
-.about thead th {
-  font-weight: 650;
-}
-
-.about tbody th {
-  font-weight: 500;
 }
 
 .attribution {

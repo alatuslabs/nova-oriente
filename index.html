@@ -28,32 +28,89 @@
           aria-controls="title-body"
           aria-label="Description and settings"
         >
-          <svg class="minimize-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M4 10 8 6l4 4" />
           </svg>
         </button>
       </div>
-      <div class="title-body" id="title-body">
-        <div class="title-body-inner">
-          <p class="summary">
-            The planned expansion for high-speed rail: two new rows of trees,
-            platforms 420 m long and a 220 m twin arch. Modelled to the
-            dimensions on the first published drawings. Drag to turn the model,
-            and turn it under the street to see the Metro.
-          </p>
-          <div class="settings">
-            <label
-              ><input type="checkbox" id="show-dimensions">
-              Dimensions</label
-            >
-            <label
-              ><input type="checkbox" id="show-new">
-              New structure in yellow</label
-            >
+      <div class="fold fold-body" id="title-body">
+        <div class="fold-inner">
+          <div class="fold fold-main">
+            <div class="fold-inner stack">
+              <p class="summary">
+                The planned expansion for high-speed rail: two new rows of
+                trees, platforms 420 m long and a 220 m twin arch. Modelled to
+                the dimensions on the first published drawings. Drag to turn the
+                model, and turn it under the street to see the Metro.
+              </p>
+              <div class="settings">
+                <label
+                  ><input type="checkbox" id="show-dimensions">
+                  Dimensions</label
+                >
+                <label
+                  ><input type="checkbox" id="show-new">
+                  New structure in yellow</label
+                >
+              </div>
+            </div>
           </div>
-          <button type="button" class="about-link" id="about-open">
+          <button
+            type="button"
+            class="about-toggle"
+            id="about-toggle"
+            aria-expanded="false"
+            aria-controls="about"
+          >
             About this model
+            <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 10 8 6l4 4" />
+            </svg>
           </button>
+          <div class="fold fold-about">
+            <div class="fold-inner">
+              <section class="about" id="about" aria-labelledby="about-toggle">
+                <p>
+                  An unofficial model. Infraestruturas de Portugal awarded the
+                  design of the expansion to Santiago Calatrava&apos;s office in
+                  February 2024.
+                </p>
+                <p>
+                  The dimensions come from the drawings published with the first
+                  images: three cross-sections at 1:250, a long section at 1:500
+                  and both elevations at 1:1000, read to within about half a
+                  metre. The existing station, the streets and the buildings
+                  come from OpenStreetMap.
+                </p>
+                <table>
+                  <caption>
+                    Main dimensions
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Element</th>
+                      <th scope="col">Value</th>
+                      <th scope="col">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dimension-rows"></tbody>
+                </table>
+                <p>
+                  Below ground: the Metro station on floors −3 and −4, the Red
+                  Line tunnels and the gallery on floor −2 out to the bus bays,
+                  after the TML wayfinding guide, the level −4 plan and
+                  OpenStreetMap.
+                </p>
+                <p>
+                  The model&apos;s own guesses: where the new tracks join the
+                  line, the track levels beyond the station, the escalator runs,
+                  the earth layers, and the heights of buildings missing from
+                  OpenStreetMap, drawn see-through.
+                </p>
+                <p class="attribution" id="attribution"></p>
+              </section>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -89,74 +146,6 @@
     </div>
 
     <p class="loading" id="loading">Building the model</p>
-
-    <dialog id="about" class="about" aria-labelledby="about-title">
-      <h2 id="about-title">About this model</h2>
-      <p>
-        This is an unofficial model. The geometry comes from the drawings shown
-        with the first images of the project: three cross-sections at 1:250, a
-        long section at 1:500 and both elevations at 1:1000. Lengths read off
-        them carry an error of roughly 0.3 m at 1:250 and 0.6 m at 1:500.
-        OpenStreetMap supplied the track bearing and the positions of the
-        existing rails, platforms and roof outline, and they agree with the
-        drawings to within half a metre.
-      </p>
-      <p>
-        Infraestruturas de Portugal awarded the design of the expansion to
-        Santiago Calatrava's office in February 2024. The published images carry
-        no author credit, so this page does not attribute them.
-      </p>
-      <table>
-        <caption>
-          Main dimensions
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Element</th>
-            <th scope="col">Value</th>
-            <th scope="col">Source</th>
-          </tr>
-        </thead>
-        <tbody id="dimension-rows"></tbody>
-      </table>
-      <p>
-        The drawings do not show how the ribs pass the trees near the
-        springings, so branches and fins that would cut through a rib are left
-        out there. The concrete structure under the 1998 deck, the overhead
-        wires and the trains are simplified.
-      </p>
-      <p>
-        The model shows a square of the city 940 m across, centred near the
-        station. Its streets, lawns, street trees and buildings come from
-        OpenStreetMap. Buildings that cross the edge of the square are left out,
-        and those without a height in the data are drawn 12 m tall and
-        see-through. The earth layers on the sides of the square are decorative,
-        not a survey of the ground.
-      </p>
-      <p>
-        Below ground the model shows what serves public transport, from the TML
-        wayfinding guide to the station, the level −4 plan and OpenStreetMap:
-        the Metro station with its platforms on floor −4 (−3.70) and ticket hall
-        on −3 (−0.10), the Red Line tunnels on their real alignment, and the
-        gallery on −2 (+3.60) that leads to the bus bays. The car park and the
-        shops are left out. Turn the model to look at it from below street level
-        and the earth turns clear.
-      </p>
-      <p>
-        The bus terminal, the canopy over the east entrance and the glass lenses
-        on the east façade follow their OpenStreetMap outlines, with heights
-        read off the drawings. The bus terminal stops at the edge of the new
-        deck, which takes over its first row of leaves. More than 150 m from the
-        middle of the station the tracks follow their OpenStreetMap alignment to
-        the edges of the model, on an embankment at platform track level,
-        because the drawings do not show the line's real levels there. Nor do
-        they show where the three new tracks join the line: the model takes
-        them, past each end of the new platforms, through a ladder of standard
-        1:9 turnouts onto the westernmost existing track.
-      </p>
-      <p class="attribution" id="attribution"></p>
-      <button type="button" class="about-close" id="about-close">Close</button>
-    </dialog>
 
     <script type="module" src="./src/main.ts"></script>
   </body>
