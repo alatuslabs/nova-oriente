@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { GROUND } from './model/dimensions'
+import { DIORAMA } from './model/diorama'
 import { rowX } from './model/layout'
+import { CHAINS_TOP } from './scene/annotations'
 import { world } from './scene/frame'
 
 export type Section = {
@@ -24,10 +25,14 @@ type View = {
 }
 
 /**
- * The sections look level from a metre above the street, so a flight into or out of them never
- * dips under the street plan, where the earth would turn to glass.
+ * The drawings frame the model from its plinth up to the dimension chains over the crown. The
+ * middle of that frame, where the camera looks level from, lies above the street, so a flight
+ * into or out of a drawing never dips under the street plan, where the earth would turn to glass.
  */
-const DRAWING_LEVEL = GROUND + 1
+const DRAWING_BOTTOM = DIORAMA.base - 6
+const DRAWING_TOP = CHAINS_TOP + 6
+const DRAWING_LEVEL = (DRAWING_BOTTOM + DRAWING_TOP) / 2
+const DRAWING_HEIGHT = DRAWING_TOP - DRAWING_BOTTOM
 
 export const VIEWS = {
   // The three drawings use a parallel projection, which moving the camera around cannot give.
@@ -36,22 +41,23 @@ export const VIEWS = {
     target: [90, -10, -15],
     lens: { kind: 'perspective', fov: 28 }
   },
+  // Off-centre to the south, where the level ruler and its labels stand beside the station.
   elevation: {
-    position: [1200, -14, 42],
-    target: [0, -14, 42],
-    lens: { kind: 'orthographic', width: 540, height: 80 }
+    position: [1200, -60, DRAWING_LEVEL],
+    target: [0, -60, DRAWING_LEVEL],
+    lens: { kind: 'orthographic', width: 600, height: DRAWING_HEIGHT }
   },
   cross: {
-    // Framed from the plinth to the crown, with the Metro box below.
-    position: [-30, 700, DRAWING_LEVEL],
-    target: [-30, 0, DRAWING_LEVEL],
-    lens: { kind: 'orthographic', width: 190, height: 145 },
+    // Off-centre to the west, where the level ruler and its labels stand beside the section.
+    position: [-55, 700, DRAWING_LEVEL],
+    target: [-55, 0, DRAWING_LEVEL],
+    lens: { kind: 'orthographic', width: 230, height: DRAWING_HEIGHT },
     section: { axis: 'across', min: -210, max: 210, initial: 0 }
   },
   long: {
-    position: [-1200, -14, DRAWING_LEVEL],
-    target: [0, -14, DRAWING_LEVEL],
-    lens: { kind: 'orthographic', width: 540, height: 145 },
+    position: [-1200, -60, DRAWING_LEVEL],
+    target: [0, -60, DRAWING_LEVEL],
+    lens: { kind: 'orthographic', width: 600, height: DRAWING_HEIGHT },
     section: { axis: 'along', min: -58, max: 55, initial: rowX('O') + 3.28 }
   }
 } satisfies Record<string, View>

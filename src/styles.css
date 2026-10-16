@@ -137,6 +137,13 @@ button {
   border-inline-start: 3px solid var(--accent);
 }
 
+/* The accent edge stays against the ruler. */
+.annotation-level[data-side='left'] {
+  translate: calc(-100% - 0.7rem) -50%;
+  border-inline-start: 0;
+  border-inline-end: 3px solid var(--accent);
+}
+
 .glass {
   background: var(--glass);
   backdrop-filter: blur(24px) saturate(1.6);
@@ -505,8 +512,7 @@ button:active {
   font-size: var(--step--1);
 }
 
-/* On phones the view bar tightens so all four views fit, and the compass rises above the
-   section cut, which spans most of the width there. */
+/* On phones the view bar tightens so all four views fit. */
 @media (width < 40rem) {
   .summary {
     display: none;
@@ -516,9 +522,10 @@ button:active {
     padding-inline: 0.55rem;
     font-size: var(--step--1);
   }
+}
 
-  body:has(.section-cut:not([hidden])) .compass {
-    /* Clear of the section cut, which stands about 5.8rem tall over the bar. */
-    inset-block-end: calc(var(--above-bar) + 5.8rem);
-  }
+/* The section cut can stand over the compass whenever its button sits near the right edge. */
+body:has(.section-cut:not([hidden])) .compass {
+  /* Clear of the section cut, which stands about 5.8rem tall over the bar. */
+  inset-block-end: calc(var(--above-bar) + 5.8rem);
 }

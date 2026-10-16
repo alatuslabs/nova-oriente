@@ -19,12 +19,12 @@ export const LEVEL_MINUS_4 = -3.7
 /** Floor levels, by the station's own floor numbers (guide) and level marks (section 00). */
 export const FLOORS = [
   { floor: '+2', level: PLATFORM, use: 'train platforms' },
-  { floor: '+1', level: 14, use: 'ticket hall, walkway to the bus bays' },
+  { floor: '+1', level: 14, use: 'ticket hall' },
   { floor: '0', level: GROUND, use: 'bus bays and taxis' },
   {
     floor: '-2',
     level: LEVEL_MINUS_2,
-    use: 'gallery between the Metro and the bus bays'
+    use: 'gallery to the bus bays'
   },
   { floor: '-3', level: LEVEL_MINUS_3, use: 'Metro ticket hall' },
   { floor: '-4', level: LEVEL_MINUS_4, use: 'Metro platforms' }
