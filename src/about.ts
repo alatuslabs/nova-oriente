@@ -1,5 +1,3 @@
-// Rows of the dimension table in the "About this model" dialog, built from the model's values.
-
 import { level, metres } from './format'
 import {
   ARCH_CROWN_TOP,

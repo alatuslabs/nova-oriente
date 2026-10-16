@@ -1,5 +1,3 @@
-// Plan layout and section curves derived from the measured dimensions.
-//
 // Plan frame used throughout: x runs east across the tracks (metres from the OSM origin),
 // s runs north along the tracks (metres from axis 00). Heights are absolute levels.
 
@@ -25,6 +23,8 @@ import {
   ROWS,
   type RowName
 } from './dimensions'
+
+export type PlanPoint = [x: number, s: number]
 
 export const rowX = (row: RowName): number =>
   ISLAND_Q_X + (ROWS.indexOf(row) - 2) * MODULE
@@ -84,11 +84,9 @@ const archCentreRise = ARCH_CROWN_TOP - ARCH_RIB_DEPTH / 2 - ARCH_SPRING
 export const archCentre = (s: number): number =>
   ARCH_SPRING + archCentreRise * (1 - (s / ARCH_HALF_SPAN) ** 2)
 
-/** Slope dz/ds of the rib centreline. */
 export const archSlope = (s: number): number =>
   (-2 * archCentreRise * s) / ARCH_HALF_SPAN ** 2
 
-/** Rib width across the tracks: widest at the crown, narrowing towards the springings. */
 export const archWidth = (s: number): number => {
   const f = Math.max(0, 1 - (s / ARCH_HALF_SPAN) ** 2)
   return (

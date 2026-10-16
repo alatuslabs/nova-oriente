@@ -1,7 +1,3 @@
-// The line beyond the station grid: OpenStreetMap rail alignments and the ladders that take the
-// new tracks onto them, with ballast, rails and, past the end of the deck, an embankment down to
-// the ground.
-
 import * as THREE from 'three'
 import context from '../data/context.json'
 import {
@@ -14,8 +10,17 @@ import {
 } from '../model/dimensions'
 import { DIORAMA } from '../model/diorama'
 import { ladder } from '../model/ladder'
+import type { PlanPoint } from '../model/layout'
 import { tracks } from './deck'
-import { InstanceBatch, memberMatrix, unitBox, world } from './frame'
+import {
+  geometryFrom,
+  InstanceBatch,
+  memberMatrix,
+  quad,
+  toPoints,
+  unitBox,
+  world
+} from './frame'
 import { materials } from './materials'
 
 const BALLAST_HALF_WIDTH = 1.7
@@ -27,7 +32,6 @@ const EMBANKMENT_TOP = RAIL - 0.5
 const onDeck = (s: number) => s > ZONE_C_END && s < ZONE_B_END
 const FOOT = BALLAST_HALF_WIDTH + SLOPE * (EMBANKMENT_TOP - GROUND)
 
-type Point = [number, number]
 const EDGES: [axis: 0 | 1, value: number][] = [
   [0, DIORAMA.west],
   [0, DIORAMA.east],
@@ -36,41 +40,35 @@ const EDGES: [axis: 0 | 1, value: number][] = [
 ]
 
 /**
- * Closes the embankment where a line leaves the diorama: its section, cut along the edge of the
- * square, from the end point of the line and the point before it.
+ * Without a cut face, an embankment would show open where a line leaves the square.
  */
-const cutFace = (end: Point, before: Point, out: number[]) => {
+const cutFace = (end: PlanPoint, before: PlanPoint, out: number[]) => {
   const edge = EDGES.find(([axis, value]) => Math.abs(end[axis] - value) < 0.2)
   if (!edge || onDeck(end[1])) return
   const [axis, value] = edge
   const length = Math.hypot(end[0] - before[0], end[1] - before[1])
   if (length === 0) return
-  const d: Point = [
+  const d: PlanPoint = [
     (end[0] - before[0]) / length,
     (end[1] - before[1]) / length
   ]
-  const n: Point = [-d[1], d[0]]
-  // A point beside the track, carried along the track to the cut.
+  const n: PlanPoint = [-d[1], d[0]]
   const onCut = (offset: number, z: number) => {
-    const p: Point = [end[0] + n[0] * offset, end[1] + n[1] * offset]
+    const p: PlanPoint = [end[0] + n[0] * offset, end[1] + n[1] * offset]
     const t = Math.abs(d[axis]) > 1e-6 ? (value - p[axis]) / d[axis] : 0
     return world(p[0] + d[0] * t, p[1] + d[1] * t, z)
   }
   const w = BALLAST_HALF_WIDTH
-  const face = [
+  quad(
+    out,
     onCut(-FOOT, GROUND),
     onCut(-w, EMBANKMENT_TOP),
     onCut(w, EMBANKMENT_TOP),
     onCut(FOOT, GROUND)
-  ]
-  for (const k of [0, 1, 2, 0, 2, 3]) {
-    const v = face[k] as THREE.Vector3
-    out.push(v.x, v.y, v.z)
-  }
+  )
 }
 
-/** Where a line crosses s, or null if it does not. */
-const xAt = (line: Point[], s: number): number | null => {
+const xAt = (line: PlanPoint[], s: number): number | null => {
   for (let i = 1; i < line.length; i++) {
     const [ax, as] = line[i - 1] ?? [0, 0]
     const [bx, bs] = line[i] ?? [0, 0]
@@ -85,7 +83,7 @@ const xAt = (line: Point[], s: number): number | null => {
  * a few centimetres along the ladder, so each ladder is laid once to find where it ends and again
  * onto where the track runs there.
  */
-const connections = (lines: Point[][]): Point[][] => {
+const connections = (lines: PlanPoint[][]): PlanPoint[][] => {
   const westmost = (s: number) =>
     Math.min(
       ...lines.flatMap((line) => {
@@ -110,20 +108,9 @@ export const buildRailway = (): THREE.Group => {
   const ballast: number[] = []
   const earth: number[] = []
   const rails = new InstanceBatch(unitBox, materials.rail)
-  const quad = (
-    target: number[],
-    a: THREE.Vector3,
-    b: THREE.Vector3,
-    c: THREE.Vector3,
-    d: THREE.Vector3
-  ) => {
-    for (const v of [a, b, c, a, c, d]) target.push(v.x, v.y, v.z)
-  }
 
   const cuts: number[] = []
-  const osm = context.rails.map((line) =>
-    line.map(([x = 0, s = 0]): Point => [x, s])
-  )
+  const osm = context.rails.map(toPoints)
   ;[...osm, ...connections(osm)].forEach((points, index) => {
     const [first, second] = points
     const [last, beforeLast] = [
@@ -163,7 +150,6 @@ export const buildRailway = (): THREE.Group => {
           )
         )
       }
-      // Off the deck the track sits on an embankment: one slope on each side.
       if (!onDeck(as) || !onDeck(bs)) {
         for (const side of [-1, 1]) {
           quad(
@@ -183,13 +169,7 @@ export const buildRailway = (): THREE.Group => {
     [earth, materials.embankment],
     [cuts, materials.embankmentCut]
   ] as const) {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(positions, 3)
-    )
-    geometry.computeVertexNormals()
-    const mesh = new THREE.Mesh(geometry, material)
+    const mesh = new THREE.Mesh(geometryFrom(positions), material)
     mesh.receiveShadow = true
     group.add(mesh)
   }

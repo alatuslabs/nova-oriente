@@ -21,6 +21,7 @@ const glass = (color: string) =>
 
 const STEEL_WHITE = '#f3f4f1'
 const GLASS_TINT = '#8cc0da'
+const CONCRETE = '#d8d4cb'
 
 export const materials = {
   steelExisting: steel(STEEL_WHITE),
@@ -28,11 +29,11 @@ export const materials = {
   glassExisting: glass(GLASS_TINT),
   glassNew: glass(GLASS_TINT),
   concrete: new THREE.MeshStandardMaterial({
-    color: '#d8d4cb',
+    color: CONCRETE,
     roughness: 0.92
   }),
   concreteNew: new THREE.MeshStandardMaterial({
-    color: '#d8d4cb',
+    color: CONCRETE,
     roughness: 0.92
   }),
   platform: new THREE.MeshStandardMaterial({
@@ -117,18 +118,14 @@ export const materials = {
   })
 }
 
-/** Paints the new structure in the accent colour, or back in white steel. */
 export const highlightNew = (on: boolean): void => {
-  const steelColor = on ? ACCENT : new THREE.Color(STEEL_WHITE)
-  materials.steelNew.color.copy(steelColor)
-  materials.glassNew.color.copy(
-    on
-      ? ACCENT.clone().lerp(new THREE.Color(GLASS_TINT), 0.35)
-      : new THREE.Color(GLASS_TINT)
-  )
-  materials.concreteNew.color.copy(
-    on
-      ? ACCENT.clone().lerp(new THREE.Color('#d8d4cb'), 0.45)
-      : new THREE.Color('#d8d4cb')
-  )
+  // How much of its own colour each material keeps under the accent.
+  for (const [material, color, keep] of [
+    [materials.steelNew, STEEL_WHITE, 0],
+    [materials.glassNew, GLASS_TINT, 0.35],
+    [materials.concreteNew, CONCRETE, 0.45]
+  ] as const) {
+    material.color.set(color)
+    if (on) material.color.lerpColors(ACCENT, material.color.clone(), keep)
+  }
 }

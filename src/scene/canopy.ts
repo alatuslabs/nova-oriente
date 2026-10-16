@@ -1,5 +1,3 @@
-// The forest of steel trees and the louvred glass roof they carry.
-
 import * as THREE from 'three'
 import {
   ARCH_RIB_DEPTH,
@@ -20,7 +18,14 @@ import {
   type Tree,
   trees
 } from '../model/layout'
-import { InstanceBatch, memberMatrix, unitBox, unitRod, world } from './frame'
+import {
+  geometryFrom,
+  InstanceBatch,
+  memberMatrix,
+  unitBox,
+  unitRod,
+  world
+} from './frame'
 import { materials } from './materials'
 
 /** Horizontal spacing of the glazing fins, measured along the roof's contour parameter. */
@@ -56,7 +61,6 @@ const trunkGeometry = (() => {
   )
 })()
 
-/** A branch geometry reaching a given horizontal offset from the trunk axis. */
 const branchGeometry = (reach: number) => {
   const sweep = Math.acos(1 - reach / BRANCH_RADIUS)
   const start = 0.14
@@ -73,7 +77,6 @@ const branchGeometry = (reach: number) => {
   )
 }
 
-/** The four plan directions of a tree's valleys and branches as [dx, ds]. */
 const DIRECTIONS = [
   [1, 0],
   [0, 1],
@@ -88,7 +91,6 @@ const extentToward = (tree: Tree, [dx, ds]: readonly [number, number]) => {
   return ds > 0 ? e.north : e.south
 }
 
-/** Height of a branch at a horizontal offset from the trunk. */
 const branchHeightAt = (offset: number) =>
   branchPoint(Math.acos(1 - offset / BRANCH_RADIUS)).height
 
@@ -166,7 +168,6 @@ export const buildCanopy = (): THREE.Group => {
         pick(target, tree).add(
           new THREE.Matrix4().makeRotationY(angle).setPosition(base)
         )
-        // Struts from the branch up to the roof valley, fanning out like palm fronds.
         for (let d = 1.4; d < reach - 0.5; d += 1) {
           const from = world(
             tree.x + dx * d,
@@ -182,7 +183,6 @@ export const buildCanopy = (): THREE.Group => {
         }
       }
 
-      // Valley rib under the glass, from the trunk node to the module edge.
       const node = world(tree.x, tree.s, ROOF_LOW - 0.28)
       const valleyEnd = end.clone().setY(end.y - 0.28)
       if (
@@ -201,7 +201,6 @@ export const buildCanopy = (): THREE.Group => {
       [-e.west, e.north]
     ]
 
-    // Ridge members along the module edges: corner, edge middle, corner.
     corners.forEach((c, i) => {
       const n = corners[(i + 1) % 4] as [number, number]
       const mid: [number, number] = c[0] === n[0] ? [c[0], 0] : [0, c[1]]
@@ -224,7 +223,6 @@ export const buildCanopy = (): THREE.Group => {
       }
     })
 
-    // Glass facets and the horizontal fins under them, one quadrant at a time.
     const target = isNewRow(tree.row) ? glass.fresh : glass.existing
     for (const sx of [-1, 1]) {
       for (const ss of [-1, 1]) {
@@ -278,13 +276,7 @@ export const buildCanopy = (): THREE.Group => {
     [glass.existing, materials.glassExisting],
     [glass.fresh, materials.glassNew]
   ] as const) {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(positions, 3)
-    )
-    geometry.computeVertexNormals()
-    const mesh = new THREE.Mesh(geometry, material)
+    const mesh = new THREE.Mesh(geometryFrom(positions), material)
     mesh.renderOrder = 2
     group.add(mesh)
   }

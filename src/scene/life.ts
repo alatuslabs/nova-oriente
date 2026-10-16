@@ -2,12 +2,14 @@
 
 import * as THREE from 'three'
 import { RAIL } from '../model/dimensions'
+import type { PlanPoint } from '../model/layout'
 import { world } from './frame'
 
 const BODY_HEIGHT = 3.3
 const BODY_WIDTH = 2.9
 const FLOOR = 0.95
 const NOSE = 11
+const CAR_GAP = 0.6
 
 type Livery = { body: string; band: string; stripe: string }
 
@@ -26,7 +28,6 @@ const liveryMaterials = (l: Livery) => ({
   under: new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.8 })
 })
 
-/** Side profile of a car, extruded across its width. Nose cars taper over their front. */
 const carGeometry = (length: number, nose: boolean): THREE.BufferGeometry => {
   const shape = new THREE.Shape()
   shape.moveTo(0, 0)
@@ -61,16 +62,14 @@ const carGeometry = (length: number, nose: boolean): THREE.BufferGeometry => {
   return geometry
 }
 
-type Plan = [number, number]
-
-/** A polyline in plan that a train runs along, measured in metres from its first point. */
+/** Distances along a route are metres from its first point. */
 export class Route {
   private readonly lengths: number[] = [0]
 
-  constructor(private readonly points: Plan[]) {
+  constructor(private readonly points: PlanPoint[]) {
     for (let i = 1; i < points.length; i++) {
-      const [ax, as] = points[i - 1] as Plan
-      const [bx, bs] = points[i] as Plan
+      const [ax, as] = points[i - 1] as PlanPoint
+      const [bx, bs] = points[i] as PlanPoint
       this.lengths.push(
         (this.lengths[i - 1] ?? 0) + Math.hypot(bx - ax, bs - as)
       )
@@ -82,11 +81,11 @@ export class Route {
   }
 
   /** Plan position at a distance along the route, carried on straight past either end. */
-  at(distance: number): Plan {
+  at(distance: number): PlanPoint {
     let i = 1
     while (i < this.points.length - 1 && (this.lengths[i] ?? 0) < distance) i++
-    const [ax, as] = this.points[i - 1] as Plan
-    const [bx, bs] = this.points[i] as Plan
+    const [ax, as] = this.points[i - 1] as PlanPoint
+    const [bx, bs] = this.points[i] as PlanPoint
     const start = this.lengths[i - 1] ?? 0
     const span = (this.lengths[i] ?? 0) - start || 1
     const t = (distance - start) / span
@@ -96,8 +95,8 @@ export class Route {
   /** Distance along the route where it first reaches a given s, heading north. */
   distanceAtS(s: number): number {
     for (let i = 1; i < this.points.length; i++) {
-      const [, as] = this.points[i - 1] as Plan
-      const [, bs] = this.points[i] as Plan
+      const [, as] = this.points[i - 1] as PlanPoint
+      const [, bs] = this.points[i] as PlanPoint
       if ((as - s) * (bs - s) <= 0 && as !== bs) {
         const start = this.lengths[i - 1] ?? 0
         return start + (((this.lengths[i] ?? 0) - start) * (s - as)) / (bs - as)
@@ -113,7 +112,6 @@ export const straightRoute = (x: number): Route =>
     [x, 1000]
   ])
 
-/** A train whose cars each follow the route they stand on. */
 export class Train {
   readonly group = new THREE.Group()
   private readonly cars: THREE.Group[] = []
@@ -122,7 +120,6 @@ export class Train {
     count: number,
     private readonly carLength: number,
     livery: Livery,
-    /** Top of rail the train stands on: the main line unless given. */
     private readonly railLevel = RAIL
   ) {
     const m = liveryMaterials(livery)
@@ -170,10 +167,13 @@ export class Train {
     }
   }
 
-  /** Puts the rear of the train at a distance along a route. */
+  get length(): number {
+    return this.cars.length * (this.carLength + CAR_GAP)
+  }
+
   place(route: Route, rear: number): void {
     this.cars.forEach((car, i) => {
-      const from = rear + i * (this.carLength + 0.6)
+      const from = rear + i * (this.carLength + CAR_GAP)
       const [x0, s0] = route.at(from)
       const [x1, s1] = route.at(from + this.carLength)
       car.position.copy(world(x0, s0, this.railLevel + FLOOR))
@@ -183,7 +183,6 @@ export class Train {
 }
 
 /**
- * A train that runs in along a route, brakes to a stop, waits and leaves again, on a loop.
  * Returns the distance of its rear along the route for a time in seconds.
  */
 export const arrivalCycle = (stop: number, from: number, to: number) => {

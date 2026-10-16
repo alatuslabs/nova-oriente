@@ -313,7 +313,6 @@ const simplify = (line: Point[], tolerance = 0.4): Point[] => {
   ]
 }
 
-// Existing canopies of the station, picked by OSM way id.
 const wayRing = (id: number): Point[] => {
   const el = buildingElements.find((e) => e.type === 'way' && e.id === id)
   if (!el?.geometry)
@@ -515,7 +514,6 @@ const trainRoute = {
   north: followRoute(trainTrack, 1)
 }
 
-// Streets, paths, lawns, plazas and street trees inside the diorama.
 type RoadClass = 'major' | 'minor' | 'service' | 'path'
 const ROAD_CLASSES: Record<string, RoadClass> = {
   motorway: 'major',
@@ -611,7 +609,6 @@ for (const el of ways.values()) {
   }
 }
 
-// Under the station: the Metro platforms and the Red Line tunnels.
 const metroPlatforms = OSM_METRO_PLATFORMS.map((id) => {
   const way = ways.get(id)
   if (!way) throw new Error(`OSM way ${id} (Metro platform) is missing`)

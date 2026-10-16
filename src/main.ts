@@ -14,7 +14,7 @@ import { buildDeck } from './scene/deck'
 import { buildDiorama, dioramaPlanes } from './scene/diorama'
 import { earthFace } from './scene/earth'
 import { addEnvironment } from './scene/environment'
-import { world } from './scene/frame'
+import { toPoints, world } from './scene/frame'
 import { arrivalCycle, Route, straightRoute, Train } from './scene/life'
 import { highlightNew } from './scene/materials'
 import { buildRailway } from './scene/railway'
@@ -56,7 +56,6 @@ controls.minDistance = 2
 controls.maxDistance = 3500
 controls.zoomToCursor = true
 
-// Station: everything a section cut slices through.
 const station = new THREE.Group()
 station.add(buildDeck(), buildCanopy(), buildArch(), buildCanopies())
 
@@ -72,24 +71,20 @@ const alfa = new Train(6, 26, {
   stripe: '#c8102e'
 })
 alfa.place(straightRoute(rowX('S') - TRACK_OFFSET), 1000 - 78)
-const SUBURBAN_CARS = 4
-const SUBURBAN_CAR = 24
-const suburban = new Train(SUBURBAN_CARS, SUBURBAN_CAR, {
+const suburban = new Train(4, 24, {
   body: '#e8ebe7',
   band: '#20262c',
   stripe: '#3d8a5a'
 })
-// It runs in from the south edge of the diorama along the real alignment, stops with its rear
-// 48 m south of axis 00 and carries on out over the north edge.
 const suburbanRoute = new Route(
-  [...[...context.trainRoute.south].reverse(), ...context.trainRoute.north].map(
-    ([x = 0, s = 0]): [number, number] => [x, s]
-  )
+  toPoints([
+    ...[...context.trainRoute.south].reverse(),
+    ...context.trainRoute.north
+  ])
 )
-const suburbanLength = SUBURBAN_CARS * (SUBURBAN_CAR + 0.6)
 const suburbanRun = arrivalCycle(
   suburbanRoute.distanceAtS(-48),
-  suburbanRoute.distanceAtS(DIORAMA.south) - suburbanLength - 5,
+  suburbanRoute.distanceAtS(DIORAMA.south) - suburban.length - 5,
   suburbanRoute.distanceAtS(DIORAMA.north) + 5
 )
 station.add(highSpeed.group, alfa.group, suburban.group)
@@ -103,15 +98,12 @@ scene.add(slab, ground, underside, underground, surroundings, railway, station)
 const annotations = new Annotations(byId('labels', HTMLDivElement))
 scene.add(annotations.group)
 
-// The shadow map covers the whole diorama.
 const shadowBounds = new THREE.Box3().setFromPoints([
   world(DIORAMA.west, DIORAMA.south, DIORAMA.base),
   world(DIORAMA.east, DIORAMA.north, 80)
 ])
 addEnvironment(renderer, scene, shadowBounds)
 
-// Everything but the slab is cut at the edges of the square. A section cut also slices through
-// the station, the railway and the surroundings, but leaves the street plan on the slab.
 const materialsOf = (group: THREE.Object3D) => {
   const found = new Set<THREE.Material>()
   group.traverse((o) => {
@@ -132,19 +124,25 @@ const clipped = new Set(
     (g) => [...materialsOf(g)]
   )
 )
-const setClip = (plane: THREE.Plane | null) => {
+// The slider moves one plane. Clipping planes are uniforms, so moving it needs no material
+// update; only turning the cut on or off changes the shaders.
+const cutPlane = new THREE.Plane()
+const slabCut = [cutPlane]
+const squareCut = [...dioramaPlanes, cutPlane]
+const setClip = (on: boolean) => {
   for (const m of slabMaterials) {
-    m.clippingPlanes = plane ? [plane] : null
+    m.clippingPlanes = on ? slabCut : null
     m.needsUpdate = true
   }
   for (const m of clipped) {
-    m.clippingPlanes = plane ? [...dioramaPlanes, plane] : dioramaPlanes
+    m.clippingPlanes = on ? squareCut : dioramaPlanes
     m.clipShadows = true
     m.needsUpdate = true
   }
 }
 
-// A section cut leaves a face of earth with the underground rooms and tunnels open in it.
+// Clipping leaves the earth hollow, so a section draws its cut face, open where it passes rooms
+// and tunnels.
 let earthCut: THREE.Mesh | null = null
 const showEarthCut = (cut: Section | null, at: number) => {
   if (earthCut) {
@@ -153,20 +151,13 @@ const showEarthCut = (cut: Section | null, at: number) => {
   }
   earthCut = null
   if (!cut) return
-  earthCut =
-    cut.axis === 'across'
-      ? earthFace(
-          DIORAMA.west,
-          DIORAMA.east,
-          openingsAt({ axis: 'across', at }),
-          (u, z) => world(u, at, z)
-        )
-      : earthFace(
-          DIORAMA.south,
-          DIORAMA.north,
-          openingsAt({ axis: 'along', at }),
-          (u, z) => world(at, u, z)
-        )
+  const across = cut.axis === 'across'
+  earthCut = earthFace(
+    across ? DIORAMA.west : DIORAMA.south,
+    across ? DIORAMA.east : DIORAMA.north,
+    openingsAt({ axis: cut.axis, at }),
+    (u, z) => (across ? world(u, at, z) : world(at, u, z))
+  )
   scene.add(earthCut)
 }
 
@@ -194,7 +185,16 @@ const viewFromBelow = (below: boolean) => {
     m.needsUpdate = true
   }
   ground.visible = !below
+  updateAnnotations()
 }
+
+const dimensionsInput = byId('show-dimensions', HTMLInputElement)
+// From below, the station's dimensions would label what the underside hides.
+const updateAnnotations = () => {
+  annotations.setVisible(dimensionsInput.checked && !fromBelow)
+  annotations.setFloorsVisible(fromBelow || activeSection !== null)
+}
+dimensionsInput.addEventListener('change', updateAnnotations)
 
 const rig = new CameraRig(camera, controls)
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -204,11 +204,14 @@ const cutInput = byId('cut', HTMLInputElement)
 const cutValue = byId('cut-value', HTMLOutputElement)
 const compass = byId('compass', HTMLDivElement)
 
+// Rebuilding the earth face is heavy, so the slider only marks it and the frame loop rebuilds it
+// once per frame.
+let pendingCut: number | null = null
 const applyCut = () => {
   if (!activeSection) return
   const at = Number(cutInput.value)
-  setClip(sectionPlane(activeSection, at))
-  showEarthCut(activeSection, at)
+  cutPlane.copy(sectionPlane(activeSection, at))
+  pendingCut = at
   cutValue.value =
     activeSection.axis === 'across'
       ? `${Math.abs(at).toFixed(1)} m ${at >= 0 ? 'north' : 'south'} of axis 00`
@@ -226,20 +229,24 @@ const showView = (name: ViewName, instant: boolean) => {
   const view = VIEWS[name]
   for (const b of viewButtons)
     b.setAttribute('aria-pressed', String(b.dataset.view === name))
-  surroundings.visible = !('hideContext' in view && view.hideContext)
+  // The drawings leave out the buildings in front, as the published ones do.
+  surroundings.visible = view.lens.kind !== 'orthographic'
   if ('section' in view) {
     activeSection = view.section
     cutInput.min = String(view.section.min)
     cutInput.max = String(view.section.max)
     cutInput.value = String(view.section.initial)
     sectionControls.hidden = false
+    setClip(true)
     applyCut()
   } else {
     activeSection = null
+    pendingCut = null
     sectionControls.hidden = true
-    setClip(null)
+    setClip(false)
     showEarthCut(null, 0)
   }
+  updateAnnotations()
   rig.go(view, instant || reducedMotion.matches)
 }
 for (const b of viewButtons) {
@@ -248,13 +255,8 @@ for (const b of viewButtons) {
   })
 }
 
-const toggle = (id: string, apply: (on: boolean) => void) => {
-  const input = byId(id, HTMLInputElement)
-  input.addEventListener('change', () => apply(input.checked))
-  apply(input.checked)
-}
-const dimensionsInput = byId('show-dimensions', HTMLInputElement)
-toggle('show-new', highlightNew)
+const newInput = byId('show-new', HTMLInputElement)
+newInput.addEventListener('change', () => highlightNew(newInput.checked))
 
 // The stylesheet folds the panel away from the button's state.
 const minimize = byId('minimize', HTMLButtonElement)
@@ -274,12 +276,14 @@ fillDimensionTable(byId('dimension-rows', HTMLTableSectionElement))
 byId('attribution', HTMLParagraphElement).textContent =
   `Map data ${OSM_ATTRIBUTION}.`
 
-void document.fonts.ready.then(() => annotations.forgetSizes())
-
+// Read here rather than every frame, where reading layout after style writes forces a reflow.
+let width = 0
+let height = 0
 const resize = () => {
-  const { clientWidth: w, clientHeight: h } = canvas
-  renderer.setSize(w, h, false)
-  rig.resize(w / h)
+  width = canvas.clientWidth
+  height = canvas.clientHeight
+  renderer.setSize(width, height, false)
+  rig.resize(width / height)
 }
 window.addEventListener('resize', resize)
 resize()
@@ -296,20 +300,21 @@ renderer.setAnimationLoop((now) => {
   suburban.place(suburbanRoute, suburbanRun(t))
 
   // World y is the level.
-  const below = rig.camera.position.y < GROUND
-  viewFromBelow(below)
-  // From below, the station's dimensions would label what the underside hides.
-  annotations.setVisible(dimensionsInput.checked && !below)
-  annotations.setFloorsVisible(below || activeSection !== null)
+  viewFromBelow(rig.camera.position.y < GROUND)
+  if (pendingCut !== null && activeSection) {
+    showEarthCut(activeSection, pendingCut)
+    pendingCut = null
+  }
 
   rig.camera.getWorldDirection(forward)
   const heading =
     THREE.MathUtils.radToDeg(Math.atan2(forward.x, -forward.z)) +
     TRACK_BEARING_DEG
-  compass.style.rotate = `${-heading}deg`
+  const rotate = `${(-heading).toFixed(1)}deg`
+  if (compass.style.rotate !== rotate) compass.style.rotate = rotate
 
   renderer.render(scene, rig.camera)
-  annotations.update(rig.camera, canvas.clientWidth, canvas.clientHeight)
+  annotations.update(rig.camera, width, height)
 })
 
 byId('loading', HTMLParagraphElement).hidden = true

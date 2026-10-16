@@ -1,5 +1,3 @@
-// The twin arch over the new rows O and P, its hangers and the X bracing near each end.
-
 import * as THREE from 'three'
 import {
   ARCH_BRACE_BOTTOM,
@@ -19,7 +17,7 @@ import {
   archWidth,
   rowX
 } from '../model/layout'
-import { memberMatrix, unitBox, unitRod, world } from './frame'
+import { geometryFrom, memberMatrix, unitBox, unitRod, world } from './frame'
 import { materials } from './materials'
 
 const SEGMENTS = 220
@@ -37,14 +35,12 @@ const section = (width: number, depth: number): [number, number][] =>
     ]
   })
 
-/** One rib swept along the parabola, in its vertical plane over a tree row. */
 const ribGeometry = (x: number): THREE.BufferGeometry => {
   const positions: number[] = []
   for (let i = 0; i <= SEGMENTS; i++) {
     const s = -ARCH_HALF_SPAN + (2 * ARCH_HALF_SPAN * i) / SEGMENTS
     const z = archCentre(s)
     const slope = archSlope(s)
-    // Unit normal to the centreline in the vertical (s, z) plane.
     const n = Math.hypot(1, slope)
     const ns = -slope / n
     const nz = 1 / n
@@ -63,14 +59,7 @@ const ribGeometry = (x: number): THREE.BufferGeometry => {
       index.push(a, c, b, b, c, d)
     }
   }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, 3)
-  )
-  geometry.setIndex(index)
-  geometry.computeVertexNormals()
-  return geometry
+  return geometryFrom(positions, index)
 }
 
 const ribUnderside = (s: number) =>
@@ -87,7 +76,6 @@ export const buildArch = (): THREE.Group => {
     rib.receiveShadow = true
     group.add(rib)
 
-    // Springing shoes on the deck.
     for (const side of [-1, 1]) {
       const shoe = new THREE.Mesh(unitBox, materials.concreteNew)
       shoe.scale.set(5.2, 2.6, 9)
@@ -99,7 +87,6 @@ export const buildArch = (): THREE.Group => {
       group.add(shoe)
     }
 
-    // Hangers from the rib down to the tree heads.
     for (let k = -ARCH_HANGER_RANGE; k <= ARCH_HANGER_RANGE; k++) {
       const s = k * MODULE
       const hanger = new THREE.Mesh(unitRod, steel)
@@ -117,7 +104,6 @@ export const buildArch = (): THREE.Group => {
     }
   }
 
-  // X bracing between the two ribs where they come down through the canopy.
   const [west, east] = ARCH_ROWS.map(rowX) as [number, number]
   const upper = archSAtHeight(ARCH_BRACE_TOP)
   const lower = archSAtHeight(ARCH_BRACE_BOTTOM)

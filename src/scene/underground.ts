@@ -1,9 +1,7 @@
-// Everything under the street that serves the trains, buses and Metro: the Metro station and its
-// Red Line tunnels, the galleries of floor -2, and the stairs and escalators between them.
-
 import * as THREE from 'three'
 import context from '../data/context.json'
 import { GROUND } from '../model/dimensions'
+import type { PlanPoint } from '../model/layout'
 import {
   BUS_BAY_STAIRS_X,
   LEVEL_MINUS_2,
@@ -22,15 +20,20 @@ import {
   TUNNEL_WIDTH
 } from '../model/underground'
 import { boreOpenings, type Opening } from './earth'
-import { InstanceBatch, memberMatrix, unitBox, world } from './frame'
+import {
+  boxMatrix,
+  geometryFrom,
+  InstanceBatch,
+  memberMatrix,
+  shapeFrom,
+  toPlan,
+  toPoints,
+  unitBox,
+  world
+} from './frame'
 import { straightRoute, Train } from './life'
 
-type Point = [number, number]
-const toPoints = (ring: number[][]): Point[] =>
-  ring.map(([x = 0, s = 0]) => [x, s])
-
-/** Centre lines of the two Red Line bores, each running outward from the station box. */
-export const tunnelLines: Point[][] = [
+const tunnelLines: PlanPoint[][] = [
   toPoints(context.metroTunnels.south),
   toPoints(context.metroTunnels.north)
 ]
@@ -38,7 +41,7 @@ export const tunnelLines: Point[][] = [
 export type Cut = { axis: 'across' | 'along'; at: number }
 
 /**
- * The openings a cut leaves in the earth: every room it passes through and the tunnel bores. Face coordinate u is x for a cut across, s for a cut along.
+ * Face coordinate u is x for a cut across, s for a cut along.
  */
 export const openingsAt = (cut: Cut): Opening[] => {
   const rooms = ROOMS.flatMap((room): Opening[] => {
@@ -132,16 +135,6 @@ const railMaterial = new THREE.MeshStandardMaterial({
   metalness: 0.85
 })
 
-/** A box between plan and level ranges, as a matrix for the unit box. */
-const boxMatrix = (
-  x: [number, number],
-  s: [number, number],
-  z: [number, number]
-) =>
-  new THREE.Matrix4()
-    .makeScale(x[1] - x[0], z[1] - z[0], s[1] - s[0])
-    .setPosition(world((x[0] + x[1]) / 2, (s[0] + s[1]) / 2, (z[0] + z[1]) / 2))
-
 const rooms = (group: THREE.Group) => {
   const floors = new Map<RoomUse, InstanceBatch>()
   const walls = new InstanceBatch(unitBox, wallMaterial)
@@ -166,18 +159,16 @@ const rooms = (group: THREE.Group) => {
   group.add(walls.build(false))
 }
 
-/** Metro platforms (OSM outlines), the track bed between them and the rails. */
+/** Platform outlines from OSM. */
 const metro = (group: THREE.Group) => {
   for (const ring of context.metroPlatforms) {
-    const shape = new THREE.Shape(
-      ring.map(([x = 0, s = 0]) => new THREE.Vector2(x, s))
+    const geometry = toPlan(
+      new THREE.ExtrudeGeometry(shapeFrom(ring), {
+        depth: LEVEL_MINUS_4 - METRO_BASE,
+        bevelEnabled: false
+      }),
+      METRO_BASE
     )
-    const geometry = new THREE.ExtrudeGeometry(shape, {
-      depth: LEVEL_MINUS_4 - METRO_BASE,
-      bevelEnabled: false
-    })
-    geometry.rotateX(-Math.PI / 2)
-    geometry.translate(0, METRO_BASE, 0)
     const platform = new THREE.Mesh(geometry, platformMaterial)
     platform.receiveShadow = true
     group.add(platform)
@@ -220,7 +211,6 @@ const metro = (group: THREE.Group) => {
   }
   group.add(rails.build(false))
 
-  // A six-car Metro train standing at the southbound platform.
   const train = new Train(
     6,
     17.3,
@@ -231,7 +221,6 @@ const metro = (group: THREE.Group) => {
   group.add(train.group)
 }
 
-/** Elliptical bores along the tunnel centre lines. */
 const tunnels = (group: THREE.Group) => {
   const segments = 20
   for (const line of tunnelLines) {
@@ -243,7 +232,6 @@ const tunnels = (group: THREE.Group) => {
       const dx = next[0] - prev[0]
       const ds = next[1] - prev[1]
       const length = Math.hypot(dx, ds) || 1
-      // Horizontal unit normal to the line in plan.
       const nx = -ds / length
       const ns = dx / length
       for (let k = 0; k < segments; k++) {
@@ -263,18 +251,10 @@ const tunnels = (group: THREE.Group) => {
         }
       }
     })
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(positions, 3)
-    )
-    geometry.setIndex(index)
-    geometry.computeVertexNormals()
-    group.add(new THREE.Mesh(geometry, tunnelMaterial))
+    group.add(new THREE.Mesh(geometryFrom(positions, index), tunnelMaterial))
   }
 }
 
-/** Stairs and escalators between floors, drawn as inclined slabs. */
 const stairs = (group: THREE.Group) => {
   const batch = new InstanceBatch(unitBox, floorMaterial(FLOOR_COLORS.stairs))
   const flight = (
@@ -294,7 +274,7 @@ const stairs = (group: THREE.Group) => {
       flight([x, side * 39, LEVEL_MINUS_4], [x, side * 28, LEVEL_MINUS_3], 4)
     }
   }
-  // Escalator banks in the east and west shafts: ticket hall to gallery, gallery to street.
+  // No source draws the escalator runs; they fill the shaft openings on the plan.
   for (const [dir, start] of [
     [1, -27],
     [-1, -63.5]
@@ -309,7 +289,7 @@ const stairs = (group: THREE.Group) => {
   group.add(batch.build())
 }
 
-/** The underground, and the materials of its floors, platforms and stairs. */
+/** The floor materials come back so the view from below can fade them. */
 export const buildUnderground = (): {
   underground: THREE.Group
   floors: THREE.Material[]

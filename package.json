@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "bun ./index.html",
-    "build": "bun build --compile --target=browser --minify --external three --external \"three/*\" ./index.html --outdir=dist",
+    "build": "bun build --compile --target=browser --minify ./index.html --outdir=dist",
     "context": "bun scripts/build-context.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",

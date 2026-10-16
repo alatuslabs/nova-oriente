@@ -57,7 +57,6 @@ export const OVERHANG_ACROSS = 9.5
 /** Overhang past the last trunk along the tracks: OSM roof ends 8.56 m beyond it. */
 export const OVERHANG_ALONG = HALF_MODULE
 
-// Levels (cotas)
 export const GROUND = 9.2
 export const PLATFORM = 20.25
 /** New platforms are 760 mm above rail (IP brief, 2024). */

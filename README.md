@@ -12,7 +12,7 @@ bun install
 bun run dev
 ```
 
-`bun run build` writes a single page to `dist/index.html`, which loads three.js from jsDelivr. Keep the version in the import map in `index.html` equal to the one in `package.json`. Checks: `bun run typecheck`, `bun run lint` and `bun test`.
+`bun run build` writes a single self-contained page to `dist/index.html`; it loads nothing from other hosts. Checks: `bun run typecheck`, `bun run lint` and `bun test`.
 
 ## Sources
 

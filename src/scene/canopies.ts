@@ -1,6 +1,4 @@
-// Existing canopies around the 1998 station: the bus terminal leaves to the west, the vault
-// over the east entrance and the glass lenses on the east façade. Outlines from OpenStreetMap,
-// levels from the drawings.
+// Outlines from OpenStreetMap, levels from the drawings.
 
 import * as THREE from 'three'
 import context from '../data/context.json'
@@ -14,18 +12,22 @@ import {
   LENS_BOTTOM,
   LENS_TOP
 } from '../model/dimensions'
-import { InstanceBatch, memberMatrix, unitBox, unitRod, world } from './frame'
+import type { PlanPoint } from '../model/layout'
+import {
+  geometryFrom,
+  InstanceBatch,
+  memberMatrix,
+  toPoints,
+  unitBox,
+  unitRod,
+  world
+} from './frame'
 import { materials } from './materials'
 
-type Point = [number, number]
-
-const toPoints = (ring: number[][]): Point[] =>
-  ring.map(([x = 0, s = 0]) => [x, s])
-
 const distanceToSegment = (
-  [px, ps]: Point,
-  [ax, as]: Point,
-  [bx, bs]: Point
+  [px, ps]: PlanPoint,
+  [ax, as]: PlanPoint,
+  [bx, bs]: PlanPoint
 ): number => {
   const dx = bx - ax
   const ds = bs - as
@@ -36,21 +38,21 @@ const distanceToSegment = (
   return Math.hypot(px - ax - t * dx, ps - as - t * ds)
 }
 
-const distanceToRing = (p: Point, ring: Point[]): number =>
+const distanceToRing = (p: PlanPoint, ring: PlanPoint[]): number =>
   ring.reduce(
     (best, a, i) =>
       Math.min(
         best,
-        distanceToSegment(p, a, ring[(i + 1) % ring.length] as Point)
+        distanceToSegment(p, a, ring[(i + 1) % ring.length] as PlanPoint)
       ),
     Number.POSITIVE_INFINITY
   )
 
-const inside = ([px, ps]: Point, ring: Point[]): boolean => {
+const inside = ([px, ps]: PlanPoint, ring: PlanPoint[]): boolean => {
   let result = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, si] = ring[i] as Point
-    const [xj, sj] = ring[j] as Point
+    const [xi, si] = ring[i] as PlanPoint
+    const [xj, sj] = ring[j] as PlanPoint
     if (si > ps !== sj > ps && px < ((xj - xi) * (ps - si)) / (sj - si) + xi)
       result = !result
   }
@@ -61,13 +63,7 @@ const meshFrom = (
   positions: number[],
   material: THREE.Material
 ): THREE.Mesh => {
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, 3)
-  )
-  geometry.computeVertexNormals()
-  const mesh = new THREE.Mesh(geometry, material)
+  const mesh = new THREE.Mesh(geometryFrom(positions), material)
   mesh.receiveShadow = true
   mesh.renderOrder = 2
   return mesh
@@ -81,7 +77,7 @@ const GRID = 0.8
  * Bus terminal: one glass surface over the OSM outline, arched across every leaf and along the
  * spine by its distance from the nearest edge, on columns down the middle of each leaf.
  */
-const busTerminal = (group: THREE.Group, ring: Point[]) => {
+const busTerminal = (group: THREE.Group, ring: PlanPoint[]) => {
   const xs = ring.map((p) => p[0])
   const ss = ring.map((p) => p[1])
   const x0 = Math.min(...xs)
@@ -93,7 +89,7 @@ const busTerminal = (group: THREE.Group, ring: Point[]) => {
     const key = i * (ns + 1) + j
     const known = heights.get(key)
     if (known !== undefined) return known
-    const p: Point = [x0 + i * GRID, s0 + j * GRID]
+    const p: PlanPoint = [x0 + i * GRID, s0 + j * GRID]
     const d = inside(p, ring) ? distanceToRing(p, ring) : 0
     const t = Math.min(1, d / LEAF_HALF_WIDTH)
     const z =
@@ -123,7 +119,7 @@ const busTerminal = (group: THREE.Group, ring: Point[]) => {
 
   const steel = new InstanceBatch(unitBox, materials.steelExisting)
   ring.forEach((a, i) => {
-    const b = ring[(i + 1) % ring.length] as Point
+    const b = ring[(i + 1) % ring.length] as PlanPoint
     steel.add(
       memberMatrix(
         world(a[0], a[1], BUS_ROOF_EDGE - 0.2),
@@ -133,11 +129,10 @@ const busTerminal = (group: THREE.Group, ring: Point[]) => {
       )
     )
   })
-  // Columns where the roof is farthest from its edges, at least 12 m apart.
-  const columns: Point[] = []
+  const columns: PlanPoint[] = []
   for (let x = x0; x <= x0 + nx * GRID; x += 1) {
     for (let s = s0; s <= s0 + ns * GRID; s += 1) {
-      const p: Point = [x, s]
+      const p: PlanPoint = [x, s]
       if (!inside(p, ring) || distanceToRing(p, ring) < LEAF_HALF_WIDTH - 0.7)
         continue
       if (columns.some((c) => Math.hypot(c[0] - x, c[1] - s) < 12)) continue
@@ -158,11 +153,10 @@ const busTerminal = (group: THREE.Group, ring: Point[]) => {
   group.add(steel.build(), rods.build())
 }
 
-/** Where a vertical line at x crosses the ring: the lowest and highest s. */
-const spanAt = (ring: Point[], x: number): [number, number] | null => {
+const spanAt = (ring: PlanPoint[], x: number): [number, number] | null => {
   const hits: number[] = []
   ring.forEach((a, i) => {
-    const b = ring[(i + 1) % ring.length] as Point
+    const b = ring[(i + 1) % ring.length] as PlanPoint
     if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) {
       hits.push(a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]))
     }
@@ -170,8 +164,7 @@ const spanAt = (ring: Point[], x: number): [number, number] | null => {
   return hits.length >= 2 ? [Math.min(...hits), Math.max(...hits)] : null
 }
 
-/** East entrance: a glass vault running out from the façade, lower as it narrows. */
-const entrance = (group: THREE.Group, ring: Point[]) => {
+const entrance = (group: THREE.Group, ring: PlanPoint[]) => {
   const tip = Math.max(...ring.map((p) => p[0]))
   const sections: { x: number; low: number; high: number }[] = []
   for (let x = EXISTING_DECK_EAST + 0.01; x < tip; x += 0.75) {
@@ -210,7 +203,6 @@ const entrance = (group: THREE.Group, ring: Point[]) => {
   }
   group.add(meshFrom(positions, materials.glassExisting))
 
-  // Arched ribs every 3 m, edge beams, and posts down to the plaza.
   const steel = new InstanceBatch(unitBox, materials.steelExisting)
   sections.forEach((c, i) => {
     if (i % 4 === 0) {
@@ -241,8 +233,7 @@ const entrance = (group: THREE.Group, ring: Point[]) => {
   group.add(steel.build(), rods.build())
 }
 
-/** Glass lens on the east façade: an ellipsoid bulge with ribs fanning from its foot. */
-const lens = (group: THREE.Group, ring: Point[]) => {
+const lens = (group: THREE.Group, ring: PlanPoint[]) => {
   const ss = ring.map((p) => p[1])
   const low = Math.min(...ss)
   const high = Math.max(...ss)
@@ -292,7 +283,7 @@ const lens = (group: THREE.Group, ring: Point[]) => {
   const steel = new InstanceBatch(unitBox, materials.steelExisting)
   for (let k = 1; k < 12; k++) {
     const phi = (Math.PI * k) / 12
-    const rim: Point = [
+    const rim: PlanPoint = [
       centre + half * Math.cos(phi),
       mid + halfHeight * Math.sin(phi)
     ]

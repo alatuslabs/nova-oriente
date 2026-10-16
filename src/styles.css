@@ -27,7 +27,6 @@
   --rule: color-mix(in oklch, var(--ink) 16%, transparent);
   --accent: oklch(81% 0.16 82);
   --accent-ink: oklch(25% 0.04 70);
-  /* The studio the diorama stands in: lighter above, falling off to the edges. */
   --studio-light: light-dark(oklch(97% 0.012 230), oklch(34% 0.025 245));
   --studio-dark: light-dark(oklch(83% 0.028 235), oklch(16% 0.018 250));
   --studio: radial-gradient(
@@ -36,12 +35,14 @@
     var(--studio-dark)
   );
 
-  --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --step--1: clamp(0.78rem, 0.75rem + 0.1vw, 0.84rem);
   --step-0: clamp(0.88rem, 0.84rem + 0.15vw, 0.97rem);
   --step-3: clamp(1.6rem, 1.2rem + 1.6vw, 2.5rem);
   --gutter: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
   --radius: 1.1rem;
+  /* Just above the view bar, which stands 3.6rem tall with its gutter. */
+  --above-bar: calc(var(--gutter) + 3.6rem + env(safe-area-inset-bottom, 0px));
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -118,7 +119,6 @@ button {
   background: var(--accent);
   color: var(--accent-ink);
   font-size: var(--step--1);
-  font-stretch: 75%;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -137,7 +137,6 @@ button {
   border-inline-start: 3px solid var(--accent);
 }
 
-/* Frosted glass: the panels float over the model and blur what lies behind them. */
 .glass {
   background: var(--glass);
   backdrop-filter: blur(24px) saturate(1.6);
@@ -164,7 +163,7 @@ button {
   gap: 0.75rem;
 }
 
-/* Hides everything under the title. The row animates between its content height and nothing. */
+/* height: auto cannot animate, so the panel body folds by animating its grid row to 0fr. */
 .minimize {
   flex: none;
   display: grid;
@@ -230,7 +229,6 @@ button {
 .title-block h1 {
   margin: 0;
   font-size: var(--step-3);
-  font-stretch: 118%;
   font-weight: 680;
   letter-spacing: -0.01em;
   line-height: 1.05;
@@ -274,7 +272,6 @@ button {
 
 .field output {
   font-variant-numeric: tabular-nums;
-  font-stretch: 80%;
   font-weight: 600;
 }
 
@@ -291,7 +288,6 @@ button {
   cursor: pointer;
 }
 
-/* The free view and the three drawings, as one bar of segments. */
 .views {
   position: fixed;
   inset-inline: var(--gutter);
@@ -328,16 +324,12 @@ button {
 
 /*
  * The section cut grows out of the pressed section button. Without anchor positioning it sits
- * centred above the bar, which is 3.6rem tall with its gutter.
+ * centred above the bar.
  */
 .section-cut {
   position: fixed;
   inset-inline: var(--gutter);
-  inset-block-end: calc(
-    var(--gutter) +
-    3.6rem +
-    env(safe-area-inset-bottom, 0px)
-  );
+  inset-block-end: var(--above-bar);
   inline-size: min(19rem, calc(100vw - 2 * var(--gutter)));
   margin-inline: auto;
   display: grid;
@@ -417,15 +409,10 @@ button:active {
   }
 }
 
-/* Compass needle points to true north; script turns it with the camera. */
 .compass {
   position: fixed;
   inset-inline-end: var(--gutter);
-  inset-block-end: calc(
-    var(--gutter) +
-    3.6rem +
-    env(safe-area-inset-bottom, 0px)
-  );
+  inset-block-end: var(--above-bar);
   inline-size: 3rem;
   block-size: 3rem;
   border-radius: 50%;
@@ -455,7 +442,6 @@ button:active {
   place-items: center;
   margin: 0;
   background: var(--studio);
-  font-stretch: 118%;
   font-weight: 600;
   font-size: var(--step-0);
 }
@@ -480,7 +466,6 @@ button:active {
 
 .about h2 {
   margin: 0 0 0.6rem;
-  font-stretch: 112%;
 }
 
 .about p {
@@ -520,9 +505,8 @@ button:active {
   font-size: var(--step--1);
 }
 
-/* On narrow screens the title block keeps its heading, settings and the About link, the view
-   bar tightens so all four views fit on a phone, and the compass rises above the section cut,
-   which spans most of the width there. */
+/* On phones the view bar tightens so all four views fit, and the compass rises above the
+   section cut, which spans most of the width there. */
 @media (width < 40rem) {
   .summary {
     display: none;
@@ -534,10 +518,7 @@ button:active {
   }
 
   body:has(.section-cut:not([hidden])) .compass {
-    inset-block-end: calc(
-      var(--gutter) +
-      9.4rem +
-      env(safe-area-inset-bottom, 0px)
-    );
+    /* Clear of the section cut, which stands about 5.8rem tall over the bar. */
+    inset-block-end: calc(var(--above-bar) + 5.8rem);
   }
 }

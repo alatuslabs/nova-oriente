@@ -1,11 +1,7 @@
-// Track ladders: the turnouts that gather the new platform tracks onto the existing line.
-
 import { TURNOUT_ANGLE, TURNOUT_RADIUS } from './dimensions'
+import type { PlanPoint } from './layout'
 
-/** A point in plan: x across the tracks, s along them, in metres from axis 00. */
-export type PlanPoint = [x: number, s: number]
-
-/** Spacing of points along a turnout curve, in metres. */
+/** Metres between points on a turnout curve: close enough that the curve looks smooth. */
 const CURVE_STEP = 3
 
 /**
@@ -37,7 +33,6 @@ export const ladder = (
     { length: steps },
     (_, k) => (angle * (k + 1)) / steps
   )
-  // A curve that leaves (u, v) along the tracks and ends on the ladder.
   const leave = (u: number, v: number) =>
     thetas.map((t) => plan(u + R * (1 - Math.cos(t)), v + R * Math.sin(t)))
 
@@ -47,7 +42,6 @@ export const ladder = (
     u: toMain - rise,
     v: start + run + (toMain - 2 * rise) / Math.tan(angle)
   }
-  // The curve from the end of the ladder onto the main track, ending along the tracks.
   const join = [...thetas]
     .reverse()
     .map((t) =>
@@ -59,7 +53,6 @@ export const ladder = (
     [plan(0, start), ...leave(0, start), ...join],
     ...others.map((x) => {
       const u = Math.abs(x - far)
-      // Runs on until its curve ends on the ladder.
       const v = start + u / Math.tan(angle)
       if (u + rise > ladderEnd.u)
         throw new Error(

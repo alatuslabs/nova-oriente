@@ -1,6 +1,3 @@
-// The free view and the three drawings, the section cuts that go with two of them, and the camera
-// flights between them.
-
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GROUND } from './model/dimensions'
@@ -24,8 +21,6 @@ type View = {
   target: [number, number, number]
   lens: Perspective | Orthographic
   section?: Section
-  /** Drawings leave out the buildings in front, and so do these views. */
-  hideContext?: boolean
 }
 
 /**
@@ -35,8 +30,7 @@ type View = {
 const DRAWING_LEVEL = GROUND + 1
 
 export const VIEWS = {
-  // The free view starts on the whole diorama from its south-west corner. The three drawings
-  // use a parallel projection, which moving the camera around cannot give.
+  // The three drawings use a parallel projection, which moving the camera around cannot give.
   model: {
     position: [-1060, -1290, 990],
     target: [90, -10, -15],
@@ -45,22 +39,19 @@ export const VIEWS = {
   elevation: {
     position: [1200, -14, 42],
     target: [0, -14, 42],
-    lens: { kind: 'orthographic', width: 540, height: 80 },
-    hideContext: true
+    lens: { kind: 'orthographic', width: 540, height: 80 }
   },
   cross: {
     // Framed from the plinth to the crown, with the Metro box below.
     position: [-30, 700, DRAWING_LEVEL],
     target: [-30, 0, DRAWING_LEVEL],
     lens: { kind: 'orthographic', width: 190, height: 145 },
-    hideContext: true,
     section: { axis: 'across', min: -210, max: 210, initial: 0 }
   },
   long: {
     position: [-1200, -14, DRAWING_LEVEL],
     target: [0, -14, DRAWING_LEVEL],
     lens: { kind: 'orthographic', width: 540, height: 145 },
-    hideContext: true,
     section: { axis: 'along', min: -58, max: 55, initial: rowX('O') + 3.28 }
   }
 } satisfies Record<string, View>

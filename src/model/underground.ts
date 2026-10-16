@@ -1,5 +1,3 @@
-// What lies under the station, with where each piece comes from.
-//
 // Sources, referred to below by short name:
 //   guide         TML / APD wayfinding guide for blind and low-vision passengers, November 2025:
 //                 seven floors, from +2 (train platforms) down to -4 (Metro platforms).
@@ -10,27 +8,27 @@
 //
 // Rooms are boxes in the plan frame (x across, s along, metres) between two levels.
 
-import { GROUND } from './dimensions'
+import { GROUND, PLATFORM } from './dimensions'
+
+/** Floor -1 is a car park, which the model leaves out; its floor caps the -2 gallery. */
+const LEVEL_MINUS_1 = 6.25
+export const LEVEL_MINUS_2 = 3.6
+export const LEVEL_MINUS_3 = -0.1
+export const LEVEL_MINUS_4 = -3.7
 
 /** Floor levels, by the station's own floor numbers (guide) and level marks (section 00). */
 export const FLOORS = [
-  { floor: '+2', level: 20.25, use: 'train platforms' },
+  { floor: '+2', level: PLATFORM, use: 'train platforms' },
   { floor: '+1', level: 14, use: 'ticket hall, walkway to the bus bays' },
   { floor: '0', level: GROUND, use: 'bus bays and taxis' },
   {
     floor: '-2',
-    level: 3.6,
+    level: LEVEL_MINUS_2,
     use: 'gallery between the Metro and the bus bays'
   },
-  { floor: '-3', level: -0.1, use: 'Metro ticket hall' },
-  { floor: '-4', level: -3.7, use: 'Metro platforms' }
+  { floor: '-3', level: LEVEL_MINUS_3, use: 'Metro ticket hall' },
+  { floor: '-4', level: LEVEL_MINUS_4, use: 'Metro platforms' }
 ] as const
-
-/** Floor -1 is a car park, which the model leaves out; its floor caps the -2 gallery. */
-export const LEVEL_MINUS_1 = 6.25
-export const LEVEL_MINUS_2 = 3.6
-export const LEVEL_MINUS_3 = -0.1
-export const LEVEL_MINUS_4 = -3.7
 /** Underside of the Metro structure (section 00, lowest level mark). */
 export const METRO_BASE = -6.2
 /** Top of the Metro rails: platforms stand about a metre above them (Lisbon Metro). */
@@ -38,7 +36,7 @@ export const METRO_RAIL = LEVEL_MINUS_4 - 0.95
 
 export type RoomUse = 'metro' | 'concourse' | 'gallery' | 'technical' | 'stairs'
 
-export type Room = {
+type Room = {
   name: string
   use: RoomUse
   x: [number, number]

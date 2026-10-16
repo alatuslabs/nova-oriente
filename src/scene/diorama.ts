@@ -1,16 +1,12 @@
-// The slab of city the model sits on: a square cut out of Lisbon, with the earth showing on
-// its four sides, the street plan on top and the Tagus cut open where it reaches the edge.
-
 import * as THREE from 'three'
 import context from '../data/context.json'
 import { GROUND } from '../model/dimensions'
 import { DIORAMA } from '../model/diorama'
+import type { PlanPoint } from '../model/layout'
 import { earthFace } from './earth'
-import { world } from './frame'
+import { geometryFrom, quad, shapeFrom, toPlan, toPoints, world } from './frame'
 import { materials } from './materials'
 import { openingsAt } from './underground'
-
-type Point = [number, number]
 
 /**
  * Clipping planes that keep only what lies inside the square. They apply to everything except
@@ -24,10 +20,8 @@ export const dioramaPlanes = [
   new THREE.Plane(new THREE.Vector3(0, 0, 1), DIORAMA.north)
 ]
 
-/** Riverbed level where the Tagus is cut open at the edge. */
 const RIVERBED = GROUND - 9
 
-/** The four cut sides of the slab, with openings where tunnels leave the square. */
 const sides = (): THREE.Mesh[] => [
   earthFace(
     DIORAMA.west,
@@ -60,23 +54,16 @@ const flat = (
   level: number,
   material: THREE.Material
 ): THREE.Mesh | null => {
-  const shapes = rings.map(
-    (ring) =>
-      new THREE.Shape(ring.map(([x = 0, s = 0]) => new THREE.Vector2(x, s)))
-  )
-  if (shapes.length === 0) return null
-  const geometry = new THREE.ShapeGeometry(shapes)
-  geometry.rotateX(-Math.PI / 2)
-  geometry.translate(0, level, 0)
+  if (rings.length === 0) return null
+  const geometry = toPlan(new THREE.ShapeGeometry(rings.map(shapeFrom)), level)
   const mesh = new THREE.Mesh(geometry, material)
   mesh.receiveShadow = true
   return mesh
 }
 
-/** Where the water reaches the edge of the square, its section shows on the side. */
 const waterSections = (): THREE.Mesh => {
   const positions: number[] = []
-  const onEdge = (p: Point, axis: 0 | 1, value: number) =>
+  const onEdge = (p: PlanPoint, axis: 0 | 1, value: number) =>
     Math.abs(p[axis] - value) < 0.2
   const edges: [0 | 1, number, number][] = [
     [0, DIORAMA.west, -1],
@@ -85,40 +72,30 @@ const waterSections = (): THREE.Mesh => {
     [1, DIORAMA.north, 1]
   ]
   for (const ring of context.water) {
-    const points = ring.map(([x = 0, s = 0]): Point => [x, s])
+    const points = toPoints(ring)
     points.forEach((a, i) => {
-      const b = points[(i + 1) % points.length] as Point
+      const b = points[(i + 1) % points.length] as PlanPoint
       for (const [axis, value, outward] of edges) {
         if (!onEdge(a, axis, value) || !onEdge(b, axis, value)) continue
         // A hand's breadth outside the earth layers, so the water face sits in front.
-        const push = (p: Point): Point =>
+        const push = (p: PlanPoint): PlanPoint =>
           axis === 0
             ? [p[0] + outward * 0.1, p[1]]
             : [p[0], p[1] + outward * 0.1]
         const [pa, pb] = [push(a), push(b)]
-        const quad = [
+        quad(
+          positions,
           world(pa[0], pa[1], RIVERBED),
           world(pb[0], pb[1], RIVERBED),
           world(pb[0], pb[1], GROUND + 0.05),
           world(pa[0], pa[1], GROUND + 0.05)
-        ]
-        for (const k of [0, 1, 2, 0, 2, 3]) {
-          const v = quad[k] as THREE.Vector3
-          positions.push(v.x, v.y, v.z)
-        }
+        )
       }
     })
   }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, 3)
-  )
-  geometry.computeVertexNormals()
-  return new THREE.Mesh(geometry, materials.waterSection)
+  return new THREE.Mesh(geometryFrom(positions), materials.waterSection)
 }
 
-/** A soft shadow on the floor under the slab, drawn as a blurred dark square. */
 const contactShadow = (): THREE.Mesh => {
   const size = 256
   const canvas = document.createElement('canvas')
@@ -171,42 +148,39 @@ const ROAD_STYLE = {
   major: { halfWidth: 5.5, material: layered('#5c5e62', 6) }
 } as const
 
-/** A flat ribbon along a polyline with mitred joints. */
 const ribbon = (line: number[][], halfWidth: number, out: number[]) => {
-  const points = line.map(([x = 0, s = 0]): Point => [x, s])
+  const points = toPoints(line)
   const normals = points.map((p, i) => {
     const prev = points[i - 1] ?? p
     const next = points[i + 1] ?? p
-    const dir = (a: Point, b: Point): Point => {
+    const dir = (a: PlanPoint, b: PlanPoint): PlanPoint => {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
       return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
     }
     const d1 = dir(prev, p)
     const d2 = dir(p, next)
     const last = i === points.length - 1
-    const d: Point = i === 0 ? d2 : last ? d1 : [d1[0] + d2[0], d1[1] + d2[1]]
+    const d: PlanPoint =
+      i === 0 ? d2 : last ? d1 : [d1[0] + d2[0], d1[1] + d2[1]]
     const l = Math.hypot(d[0], d[1]) || 1
-    const n: Point = [-d[1] / l, d[0] / l]
+    const n: PlanPoint = [-d[1] / l, d[0] / l]
     // Lengthen the offset at a bend so the ribbon keeps its width, within reason.
     const segment = last ? d1 : d2
     const cos = Math.max(0.5, n[0] * -segment[1] + n[1] * segment[0])
-    return [n[0] / cos, n[1] / cos] as Point
+    return [n[0] / cos, n[1] / cos] as PlanPoint
   })
   for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1] as Point
-    const b = points[i] as Point
-    const na = normals[i - 1] as Point
-    const nb = normals[i] as Point
-    const quad = [
+    const a = points[i - 1] as PlanPoint
+    const b = points[i] as PlanPoint
+    const na = normals[i - 1] as PlanPoint
+    const nb = normals[i] as PlanPoint
+    quad(
+      out,
       world(a[0] - na[0] * halfWidth, a[1] - na[1] * halfWidth, GROUND),
       world(b[0] - nb[0] * halfWidth, b[1] - nb[1] * halfWidth, GROUND),
       world(b[0] + nb[0] * halfWidth, b[1] + nb[1] * halfWidth, GROUND),
       world(a[0] + na[0] * halfWidth, a[1] + na[1] * halfWidth, GROUND)
-    ]
-    for (const k of [0, 1, 2, 0, 2, 3]) {
-      const v = quad[k] as THREE.Vector3
-      out.push(v.x, v.y, v.z)
-    }
+    )
   }
 }
 

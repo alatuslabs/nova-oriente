@@ -1,12 +1,9 @@
-// Faces of solid earth with openings: the sides of the diorama where tunnels leave it, and the
-// face a section cut leaves behind.
-
 import * as THREE from 'three'
 import { GROUND } from '../model/dimensions'
 import { DIORAMA } from '../model/diorama'
 
-/** Earth layers on a cut face, top to bottom, ending on a dark plinth. Decorative. */
-export const EARTH_LAYERS: [bottom: number, color: string][] = [
+/** Decorative, not a survey of the ground. */
+const EARTH_LAYERS: [bottom: number, color: string][] = [
   [GROUND - 1.5, '#a39d90'],
   [GROUND - 7, '#7a5d42'],
   [GROUND - 26, '#b78b57'],
@@ -43,8 +40,7 @@ const cuts = (from: number, to: number, values: number[]) =>
   )
 
 /**
- * A face of earth between u0 and u1, from the base of the diorama up to the ground, with the
- * given openings left empty. `place` maps face coordinates (u, z) into world space.
+ * `place` maps face coordinates (u along the face, z level) into world space.
  */
 export const earthFace = (
   u0: number,

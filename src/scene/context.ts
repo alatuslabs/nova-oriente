@@ -1,21 +1,11 @@
-// Buildings and street trees around the station, from OpenStreetMap.
+// All from OpenStreetMap.
 
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import context from '../data/context.json'
 import { GROUND } from '../model/dimensions'
-import { world } from './frame'
+import { shapeFrom, toPlan, world } from './frame'
 import { materials } from './materials'
-
-const shapeFrom = (points: number[][]): THREE.Shape =>
-  new THREE.Shape(points.map(([x = 0, s = 0]) => new THREE.Vector2(x, s)))
-
-/** Lays a shape drawn in plan (x, s) into world space at a level: north is -z. */
-const toPlan = (geometry: THREE.BufferGeometry, level: number) => {
-  geometry.rotateX(-Math.PI / 2)
-  geometry.translate(0, level, 0)
-  return geometry
-}
 
 const buildings = (group: THREE.Group) => {
   for (const known of [true, false]) {
@@ -50,7 +40,6 @@ const hash = (x: number, s: number) => {
 
 const CROWNS = ['#6f8f55', '#7d9a5c', '#62834f', '#88a266', '#728c4e']
 
-/** Street trees as model-railway trees: a slim trunk and a round crown. */
 const trees = (group: THREE.Group) => {
   const count = context.trees.length
   const trunk = new THREE.InstancedMesh(

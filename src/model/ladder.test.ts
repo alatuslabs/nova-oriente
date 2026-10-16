@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { TURNOUT_ANGLE } from './dimensions'
-import { ladder, type PlanPoint } from './ladder'
+import { ladder } from './ladder'
+import type { PlanPoint } from './layout'
 
 // The new tracks west of the line, farthest first, and the westernmost existing track.
 const TRACKS = [-42.25, -37.86, -25.28]

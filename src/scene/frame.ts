@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { PlanPoint } from '../model/layout'
 
 /**
  * Maps the plan frame (x east across the tracks, s north along them, z = level) to three.js
@@ -6,6 +7,56 @@ import * as THREE from 'three'
  */
 export const world = (x: number, s: number, z: number): THREE.Vector3 =>
   new THREE.Vector3(x, z, -s)
+
+/** Plan points from a JSON ring, whose inner arrays the types cannot promise are pairs. */
+export const toPoints = (ring: number[][]): PlanPoint[] =>
+  ring.map(([x = 0, s = 0]) => [x, s])
+
+export const shapeFrom = (ring: number[][]): THREE.Shape =>
+  new THREE.Shape(ring.map(([x = 0, s = 0]) => new THREE.Vector2(x, s)))
+
+/** Turns the shape's y axis, s, into -z, which is north. */
+export const toPlan = (
+  geometry: THREE.BufferGeometry,
+  level: number
+): THREE.BufferGeometry => {
+  geometry.rotateX(-Math.PI / 2)
+  geometry.translate(0, level, 0)
+  return geometry
+}
+
+export const quad = (
+  out: number[],
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  c: THREE.Vector3,
+  d: THREE.Vector3
+): void => {
+  for (const v of [a, b, c, a, c, d]) out.push(v.x, v.y, v.z)
+}
+
+export const geometryFrom = (
+  positions: number[],
+  index?: number[]
+): THREE.BufferGeometry => {
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(positions, 3)
+  )
+  if (index) geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+export const boxMatrix = (
+  x: [number, number],
+  s: [number, number],
+  z: [number, number]
+): THREE.Matrix4 =>
+  new THREE.Matrix4()
+    .makeScale(x[1] - x[0], z[1] - z[0], s[1] - s[0])
+    .setPosition(world((x[0] + x[1]) / 2, (s[0] + s[1]) / 2, (z[0] + z[1]) / 2))
 
 /**
  * Matrix that stretches a unit member (centred on the origin, length 1 along +y) between two
@@ -36,7 +87,6 @@ export const memberMatrix = (
     .setPosition(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5))
 }
 
-/** Collects instance matrices for one shape and turns them into a single InstancedMesh. */
 export class InstanceBatch {
   readonly matrices: THREE.Matrix4[] = []
 

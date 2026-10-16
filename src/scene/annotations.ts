@@ -1,5 +1,3 @@
-// Dimension lines drawn in 3D with HTML labels, like the annotations on the drawings.
-
 import * as THREE from 'three'
 import { level, metres } from '../format'
 import {
@@ -21,7 +19,7 @@ import { FLOORS } from '../model/underground'
 import { world } from './frame'
 import { ACCENT } from './materials'
 
-type Label = { anchor: THREE.Vector3; el: HTMLElement }
+type Label = { anchor: THREE.Vector3; el: HTMLElement; centred: boolean }
 
 /** Where the floor marks stand: just off the south-east corner of the Metro box. */
 const FLOOR_MARKS_X = -24
@@ -33,8 +31,6 @@ export class Annotations {
   private readonly floorLines: THREE.LineSegments
   private readonly labels: Label[] = []
   private readonly floorLabels: Label[] = []
-  private dimensionsOn = true
-  private floorsOn = false
   private readonly points: number[] = []
   private readonly projected = new THREE.Vector3()
 
@@ -46,13 +42,11 @@ export class Annotations {
     const newEnd = NEW_TREE_RANGE * MODULE + OVERHANG_ALONG
     const oldEnd = EXISTING_TREE_RANGE * MODULE + OVERHANG_ALONG
 
-    // Along the west side, at platform level: the arch span between its springings.
     this.dimension(
       world(xO - 12, -ARCH_HALF_SPAN, PLATFORM),
       world(xO - 12, ARCH_HALF_SPAN, PLATFORM),
       `${metres(2 * ARCH_HALF_SPAN)} m arch span, axes 01 to 08`
     )
-    // Crown and canopy heights, measured up from the platform.
     this.dimension(
       world(xO - 6, 0, PLATFORM),
       world(xO - 6, 0, ARCH_CROWN_TOP),
@@ -75,13 +69,11 @@ export class Annotations {
     )
     this.levelMark(world(xO - 20, -175, GROUND), `${level(GROUND)} street`)
 
-    // The tree grid, between the two new rows.
     this.dimension(
       world(xO, -2 * MODULE, PLATFORM + 7),
       world(xP, -2 * MODULE, PLATFORM + 7),
       `${metres(MODULE)} m tree grid`
     )
-    // Canopy lengths: the new rows and the 1998 roof.
     this.dimension(
       world(xO - OVERHANG_ACROSS - 3, -newEnd, ROOF_TOP + 1),
       world(xO - OVERHANG_ACROSS - 3, newEnd, ROOF_TOP + 1),
@@ -97,7 +89,6 @@ export class Annotations {
       world(xT + OVERHANG_ACROSS, -oldEnd - 6, ROOF_TOP + 1),
       `${metres(5 * MODULE + 2 * OVERHANG_ACROSS)} m across six rows`
     )
-    // The roof module itself.
     this.dimension(
       world(xP - HALF_MODULE, -3 * MODULE - HALF_MODULE, ROOF_TOP + 0.4),
       world(xP + HALF_MODULE, -3 * MODULE - HALF_MODULE, ROOF_TOP + 0.4),
@@ -106,7 +97,6 @@ export class Annotations {
 
     this.dimensionLines = this.lines(this.points.splice(0))
 
-    // The seven floors of the station, from the train platforms down to the Metro (guide).
     for (const { floor, level: z, use } of FLOORS) {
       const p = world(FLOOR_MARKS_X, FLOOR_MARKS_S, z)
       this.segment(p.clone().add(new THREE.Vector3(-4, 0, 0)), p)
@@ -155,10 +145,9 @@ export class Annotations {
     el.textContent = text
     el.hidden = true
     this.layer.append(el)
-    into.push({ anchor, el })
+    into.push({ anchor, el, centred: kind === 'dimension' })
   }
 
-  /** A dimension line with end ticks, labelled at its middle (and optionally at its end). */
   private dimension(
     a: THREE.Vector3,
     b: THREE.Vector3,
@@ -191,57 +180,46 @@ export class Annotations {
   }
 
   setVisible(visible: boolean): void {
-    this.dimensionsOn = visible
     this.dimensionLines.visible = visible
   }
 
-  /** Floor marks show while the underground is on view. */
   setFloorsVisible(visible: boolean): void {
-    this.floorsOn = visible
     this.floorLines.visible = visible
   }
 
-  /** Label sizes in pixels, measured once the web font has loaded. */
+  /** Cached, because reading a label's size forces a layout. */
   private readonly sizes = new Map<HTMLElement, { w: number; h: number }>()
-
-  forgetSizes(): void {
-    this.sizes.clear()
-  }
 
   private sizeOf(el: HTMLElement) {
     const known = this.sizes.get(el)
     if (known) return known
+    // A hidden label measures zero, so it has to show once to be measured.
+    el.hidden = false
     const size = { w: el.offsetWidth, h: el.offsetHeight }
     if (size.w > 0) this.sizes.set(el, size)
     return size
   }
 
   /**
-   * Moves the HTML labels to where their anchors land on screen. Labels are placed in the
-   * order they were defined; one that would overlap a label already placed stays hidden.
+   * Labels defined earlier win: one that would overlap a label already placed stays hidden.
    */
   update(camera: THREE.Camera, width: number, height: number): void {
     const placed: { x0: number; y0: number; x1: number; y1: number }[] = []
-    for (const { el } of [...this.labels, ...this.floorLabels]) el.hidden = true
-    const shown = [
-      ...(this.floorsOn ? this.floorLabels : []),
-      ...(this.dimensionsOn ? this.labels : [])
+    const shown = new Set<HTMLElement>()
+    const candidates = [
+      ...(this.floorLines.visible ? this.floorLabels : []),
+      ...(this.dimensionLines.visible ? this.labels : [])
     ]
-    for (const { anchor, el } of shown) {
+    for (const { anchor, el, centred } of candidates) {
       this.projected.copy(anchor).project(camera)
       const onScreen =
         this.projected.z < 1 &&
         Math.abs(this.projected.x) < 1 &&
         Math.abs(this.projected.y) < 1
-      if (!onScreen) {
-        el.hidden = true
-        continue
-      }
+      if (!onScreen) continue
       const x = ((this.projected.x + 1) / 2) * width
       const y = ((1 - this.projected.y) / 2) * height
-      el.hidden = false
       const { w, h } = this.sizeOf(el)
-      const centred = el.classList.contains('annotation-dimension')
       const x0 = centred ? x - w / 2 : x + 11
       const rect = {
         x0: x0 - 4,
@@ -255,10 +233,16 @@ export class Annotations {
         (r) =>
           rect.x0 < r.x1 && rect.x1 > r.x0 && rect.y0 < r.y1 && rect.y1 > r.y0
       )
-      el.hidden = clipped || overlaps
-      if (el.hidden) continue
+      if (clipped || overlaps) continue
       placed.push(rect)
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+      shown.add(el)
+      const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+      if (el.style.transform !== transform) el.style.transform = transform
+    }
+    // Setting hidden on every label every frame would restyle the whole label layer each frame.
+    for (const { el } of [...this.labels, ...this.floorLabels]) {
+      const hidden = !shown.has(el)
+      if (el.hidden !== hidden) el.hidden = hidden
     }
   }
 }

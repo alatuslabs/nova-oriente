@@ -1,5 +1,3 @@
-// Studio light for the diorama: a fixed afternoon sun, soft fill and room reflections.
-
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { TRACK_BEARING_DEG } from '../model/dimensions'
@@ -21,7 +19,7 @@ const sunDirection = (): THREE.Vector3 => {
   )
 }
 
-/** Fits the orthographic shadow camera tightly around a box as seen from the sun. */
+/** A tight shadow camera keeps the shadow map's texels small over the diorama. */
 const fitShadowCamera = (sun: THREE.DirectionalLight, bounds: THREE.Box3) => {
   const view = new THREE.Matrix4()
     .lookAt(sun.position, sun.target.position, new THREE.Vector3(0, 1, 0))

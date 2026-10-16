@@ -1,5 +1,3 @@
-// Deck, platforms, tracks, wind screens, overhead wires and the concrete structure below.
-
 import * as THREE from 'three'
 import {
   DECK_SOFFIT,
@@ -14,6 +12,7 @@ import {
   MODULE,
   NEW_DECK_EDGE_PAST_O,
   NEW_PLATFORM_LENGTH,
+  NEW_ROWS,
   PIER_AXES,
   PLATFORM,
   PLATFORM_WIDTH,
@@ -30,13 +29,20 @@ import {
   ZONE_C_END
 } from '../model/dimensions'
 import { isNewRow, rowX } from '../model/layout'
-import { InstanceBatch, memberMatrix, unitBox, world } from './frame'
+import {
+  boxMatrix,
+  geometryFrom,
+  InstanceBatch,
+  memberMatrix,
+  quad,
+  unitBox,
+  world
+} from './frame'
 import { materials } from './materials'
 
 const DECK_TOP = RAIL - 0.55
 const DECK_WEST = rowX('O') - NEW_DECK_EDGE_PAST_O
 
-/** Axis-aligned box in plan coordinates: x and s ranges, bottom and top levels. */
 const box = (
   x0: number,
   x1: number,
@@ -83,8 +89,6 @@ const platformLength = (row: RowName) =>
   isNewRow(row) ? NEW_PLATFORM_LENGTH : EXISTING_PLATFORM_LENGTH
 
 const buildTrackLevel = (group: THREE.Group) => {
-  // Deck slabs: the 1998 deck between its edges, the new strip to the west, approach decks
-  // in zones B and C.
   group.add(
     box(
       EXISTING_DECK_WEST,
@@ -124,7 +128,6 @@ const buildTrackLevel = (group: THREE.Group) => {
     )
   )
 
-  // Island platforms with yellow safety lines along both edges.
   for (const row of ROWS) {
     const x = rowX(row)
     const half = platformLength(row) / 2
@@ -158,7 +161,6 @@ const buildTrackLevel = (group: THREE.Group) => {
     }
   }
 
-  // Track beds and rails.
   const rails = new InstanceBatch(unitBox, materials.rail)
   for (const { x, from, to } of tracks()) {
     const bed = box(
@@ -175,9 +177,7 @@ const buildTrackLevel = (group: THREE.Group) => {
     for (const side of [-1, 1]) {
       const rx = x + (side * (TRACK_GAUGE + 0.07)) / 2
       rails.add(
-        new THREE.Matrix4()
-          .makeScale(0.07, 0.17, to - from)
-          .setPosition(world(rx, (from + to) / 2, RAIL - 0.085))
+        boxMatrix([rx - 0.035, rx + 0.035], [from, to], [RAIL - 0.17, RAIL])
       )
     }
   }
@@ -195,23 +195,14 @@ const buildWindScreens = (group: THREE.Group) => {
     const top = PLATFORM + WIND_SCREEN_HEIGHT * Math.cos(lean)
     const topX = edge + outward * WIND_SCREEN_HEIGHT * Math.sin(lean)
     const positions: number[] = []
-    const corners = [
+    quad(
+      positions,
       world(edge, ZONE_C_END, PLATFORM),
       world(edge, ZONE_B_END, PLATFORM),
       world(topX, ZONE_B_END, top),
       world(topX, ZONE_C_END, top)
-    ]
-    for (const i of [0, 1, 2, 0, 2, 3]) {
-      const v = corners[i] as THREE.Vector3
-      positions.push(v.x, v.y, v.z)
-    }
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(positions, 3)
     )
-    geometry.computeVertexNormals()
-    group.add(new THREE.Mesh(geometry, materials.screen))
+    group.add(new THREE.Mesh(geometryFrom(positions), materials.screen))
     for (let s = ZONE_C_END; s <= ZONE_B_END; s += 4.25) {
       ;(isNew ? postsNew : posts).add(
         memberMatrix(world(edge, s, DECK_TOP), world(topX, s, top), 0.14, 0.22)
@@ -221,7 +212,6 @@ const buildWindScreens = (group: THREE.Group) => {
   group.add(posts.build(), postsNew.build())
 }
 
-/** Overhead line: contact and messenger wires over every track. */
 const buildWires = (group: THREE.Group) => {
   const points: number[] = []
   for (const { x, from, to } of tracks()) {
@@ -237,8 +227,8 @@ const buildWires = (group: THREE.Group) => {
 }
 
 /**
- * The 1998 substructure: five rows of twin concrete arches under the track pairs, springing
- * from pier nodes; simple columns under the new deck and the approach viaducts.
+ * The east elevation shows five rows of twin arches between pier nodes under the 1998 deck; the
+ * drawings show nothing under the new strip and the approaches, so those get plain columns.
  */
 const buildSubstructure = (group: THREE.Group) => {
   const archRows = [0, 1, 2, 3, 4].map(
@@ -250,11 +240,8 @@ const buildSubstructure = (group: THREE.Group) => {
 
   for (const x of archRows) {
     PIER_AXES.forEach((s, i) => {
-      // Pier node: a squat block, with V struts up to the deck either side.
       pieces.add(
-        new THREE.Matrix4()
-          .makeScale(4.4, nodeTop - GROUND, 3.4)
-          .setPosition(world(x, s, (GROUND + nodeTop) / 2))
+        boxMatrix([x - 2.2, x + 2.2], [s - 1.7, s + 1.7], [GROUND, nodeTop])
       )
       for (const side of [-1, 1]) {
         pieces.add(
@@ -268,7 +255,6 @@ const buildSubstructure = (group: THREE.Group) => {
       }
       const next = PIER_AXES[i + 1]
       if (next === undefined) return
-      // Twin shallow arches to the next node, leaning together under the deck.
       for (const twin of [-1.9, 1.9]) {
         const steps = 14
         for (let k = 0; k < steps; k++) {
@@ -288,31 +274,26 @@ const buildSubstructure = (group: THREE.Group) => {
     })
   }
 
-  // Columns under the new deck strip, two lines along the new islands.
-  for (const row of ['O', 'P'] as const) {
+  for (const row of NEW_ROWS) {
+    const x = rowX(row)
     for (let s = ZONE_C_END + 10; s < ZONE_B_END - 5; s += 2 * MODULE) {
       piecesNew.add(
-        new THREE.Matrix4()
-          .makeScale(1.6, DECK_SOFFIT - GROUND, 1.6)
-          .setPosition(world(rowX(row), s, (GROUND + DECK_SOFFIT) / 2))
+        boxMatrix([x - 0.8, x + 0.8], [s - 0.8, s + 0.8], [GROUND, DECK_SOFFIT])
       )
     }
   }
 
-  // Approach viaducts: a cross-head on columns at each axis in zones B and C.
   for (const s of VIADUCT_AXES) {
     pieces.add(
-      new THREE.Matrix4()
-        .makeScale(EXISTING_DECK_EAST - DECK_WEST, 1.6, 2.4)
-        .setPosition(
-          world((EXISTING_DECK_EAST + DECK_WEST) / 2, s, DECK_SOFFIT - 0.2)
-        )
+      boxMatrix(
+        [DECK_WEST, EXISTING_DECK_EAST],
+        [s - 1.2, s + 1.2],
+        [DECK_SOFFIT - 1, DECK_SOFFIT + 0.6]
+      )
     )
     for (let x = DECK_WEST + 5; x < EXISTING_DECK_EAST - 3; x += 17) {
       pieces.add(
-        new THREE.Matrix4()
-          .makeScale(1.8, DECK_SOFFIT - GROUND, 1.8)
-          .setPosition(world(x, s, (GROUND + DECK_SOFFIT) / 2))
+        boxMatrix([x - 0.9, x + 0.9], [s - 0.9, s + 0.9], [GROUND, DECK_SOFFIT])
       )
     }
   }
