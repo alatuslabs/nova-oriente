@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { fillDimensionTable } from './about'
 import context from './data/context.json'
-import { TRACK_BEARING_DEG, TRACK_OFFSET } from './model/dimensions'
+import { GROUND, TRACK_BEARING_DEG, TRACK_OFFSET } from './model/dimensions'
 import { DIORAMA } from './model/diorama'
 import { rowX } from './model/layout'
 import { Annotations } from './scene/annotations'
@@ -12,6 +12,7 @@ import { buildCanopy } from './scene/canopy'
 import { buildContext, OSM_ATTRIBUTION } from './scene/context'
 import { buildDeck } from './scene/deck'
 import { buildDiorama, dioramaPlanes } from './scene/diorama'
+import { earthFace } from './scene/earth'
 import { addEnvironment } from './scene/environment'
 import { world } from './scene/frame'
 import {
@@ -23,6 +24,7 @@ import {
 } from './scene/life'
 import { highlightNew } from './scene/materials'
 import { buildRailway } from './scene/railway'
+import { buildUnderground, openingsAt } from './scene/underground'
 import {
   CameraRig,
   type Section,
@@ -56,7 +58,6 @@ const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 40_000)
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
 controls.dampingFactor = 0.08
-controls.maxPolarAngle = Math.PI * 0.495
 controls.minDistance = 2
 controls.maxDistance = 3500
 controls.zoomToCursor = true
@@ -101,10 +102,11 @@ const suburbanRun = arrivalCycle(
 life.add(highSpeed.group, alfa.group, suburban.group, buildPeople(42))
 station.add(life)
 
-const { slab, ground } = buildDiorama()
+const { slab, ground, underside } = buildDiorama()
+const { underground, floors } = buildUnderground()
 const surroundings = buildContext()
 const railway = buildRailway()
-scene.add(slab, ground, surroundings, railway, station)
+scene.add(slab, ground, underside, underground, surroundings, railway, station)
 
 const annotations = new Annotations(byId('labels', HTMLDivElement))
 scene.add(annotations.group)
@@ -128,20 +130,78 @@ const materialsOf = (group: THREE.Object3D) => {
   })
   return found
 }
-const groundMaterials = materialsOf(ground)
-const sectioned = new Set(
-  [station, railway, surroundings].flatMap((g) => [...materialsOf(g)])
+let activeSection: Section | null = null
+
+// The slab's cut sides lie on the edges of the square, so only a section cut clips them.
+// Everything else is cut at the edges of the square, and by a section cut when there is one.
+const slabMaterials = materialsOf(slab)
+const clipped = new Set(
+  [ground, underside, underground, station, railway, surroundings].flatMap(
+    (g) => [...materialsOf(g)]
+  )
 )
 const setClip = (plane: THREE.Plane | null) => {
-  for (const m of groundMaterials) {
-    m.clippingPlanes = dioramaPlanes
+  for (const m of slabMaterials) {
+    m.clippingPlanes = plane ? [plane] : null
     m.needsUpdate = true
   }
-  for (const m of sectioned) {
+  for (const m of clipped) {
     m.clippingPlanes = plane ? [...dioramaPlanes, plane] : dioramaPlanes
     m.clipShadows = true
     m.needsUpdate = true
   }
+}
+
+// A section cut leaves a face of earth with the underground rooms and tunnels open in it.
+let earthCut: THREE.Mesh | null = null
+const showEarthCut = (cut: Section | null, at: number) => {
+  if (earthCut) {
+    scene.remove(earthCut)
+    earthCut.geometry.dispose()
+  }
+  earthCut = null
+  if (!cut) return
+  earthCut =
+    cut.axis === 'across'
+      ? earthFace(
+          DIORAMA.west,
+          DIORAMA.east,
+          openingsAt({ axis: 'across', at }),
+          (u, z) => world(u, at, z)
+        )
+      : earthFace(
+          DIORAMA.south,
+          DIORAMA.north,
+          openingsAt({ axis: 'along', at }),
+          (u, z) => world(at, u, z)
+        )
+  scene.add(earthCut)
+}
+
+// The slab floats. Once the camera drops below street level the earth turns to glass and the
+// floors below ground turn translucent, so the underground shows from the sides and from
+// beneath, rooms and trains included. The street plan, which only shows from above, makes way
+// for its underside.
+const fading = (materials: Iterable<THREE.Material>, faded: number) =>
+  [...materials].map((m) => ({
+    m,
+    transparent: m.transparent,
+    opacity: m.opacity,
+    depthWrite: m.depthWrite,
+    faded: Math.min(m.opacity, faded)
+  }))
+const glass = [...fading(slabMaterials, 0.14), ...fading(floors, 0.3)]
+let fromBelow = false
+const viewFromBelow = (below: boolean) => {
+  if (below === fromBelow) return
+  fromBelow = below
+  for (const { m, transparent, opacity, depthWrite, faded } of glass) {
+    m.transparent = below || transparent
+    m.opacity = below ? faded : opacity
+    m.depthWrite = !below && depthWrite
+    m.needsUpdate = true
+  }
+  ground.visible = !below
 }
 
 const rig = new CameraRig(camera, controls)
@@ -153,7 +213,6 @@ const cutInput = byId('cut', HTMLInputElement)
 const cutValue = byId('cut-value', HTMLOutputElement)
 const compass = byId('compass', HTMLDivElement)
 
-let activeSection: Section | null = null
 const contextInput = byId('show-context', HTMLInputElement)
 let viewHidesContext = false
 const updateContext = () => {
@@ -165,6 +224,7 @@ const applyCut = () => {
   if (!activeSection) return
   const at = Number(cutInput.value)
   setClip(sectionPlane(activeSection, at))
+  showEarthCut(activeSection, at)
   cutValue.value =
     activeSection.axis === 'across'
       ? `${Math.abs(at).toFixed(1)} m ${at >= 0 ? 'north' : 'south'} of axis 00`
@@ -195,6 +255,7 @@ const showView = (name: ViewName, instant: boolean) => {
     activeSection = null
     sectionControls.hidden = true
     setClip(null)
+    showEarthCut(null, 0)
   }
   rig.go(view, instant || reducedMotion.matches)
 }
@@ -209,7 +270,7 @@ const toggle = (id: string, apply: (on: boolean) => void) => {
   input.addEventListener('change', () => apply(input.checked))
   apply(input.checked)
 }
-toggle('show-dimensions', (on) => annotations.setVisible(on))
+const dimensionsInput = byId('show-dimensions', HTMLInputElement)
 toggle('show-new', highlightNew)
 toggle('show-life', (on) => {
   life.visible = on
@@ -249,6 +310,13 @@ renderer.setAnimationLoop((now) => {
   if (!rig.flying) controls.update()
 
   suburban.place(suburbanRoute, suburbanRun(t))
+
+  // World y is the level.
+  const below = rig.camera.position.y < GROUND
+  viewFromBelow(below)
+  // From below, the station's dimensions would label what the underside hides.
+  annotations.setVisible(dimensionsInput.checked && !below)
+  annotations.setFloorsVisible(below || activeSection !== null)
 
   rig.camera.getWorldDirection(forward)
   const heading =

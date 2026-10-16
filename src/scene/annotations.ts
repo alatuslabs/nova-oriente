@@ -17,14 +17,24 @@ import {
   ROOF_TOP
 } from '../model/dimensions'
 import { rowX } from '../model/layout'
+import { FLOORS } from '../model/underground'
 import { world } from './frame'
 import { ACCENT } from './materials'
 
 type Label = { anchor: THREE.Vector3; el: HTMLElement }
 
+/** Where the floor marks stand: just off the south-east corner of the Metro box. */
+const FLOOR_MARKS_X = -24
+const FLOOR_MARKS_S = -76
+
 export class Annotations {
   readonly group = new THREE.Group()
+  private readonly dimensionLines: THREE.LineSegments
+  private readonly floorLines: THREE.LineSegments
   private readonly labels: Label[] = []
+  private readonly floorLabels: Label[] = []
+  private dimensionsOn = true
+  private floorsOn = false
   private readonly points: number[] = []
   private readonly projected = new THREE.Vector3()
 
@@ -94,10 +104,29 @@ export class Annotations {
       `${metres(MODULE)} m roof module`
     )
 
+    this.dimensionLines = this.lines(this.points.splice(0))
+
+    // The seven floors of the station, from the train platforms down to the Metro (guide).
+    for (const { floor, level: z, use } of FLOORS) {
+      const p = world(FLOOR_MARKS_X, FLOOR_MARKS_S, z)
+      this.segment(p.clone().add(new THREE.Vector3(-4, 0, 0)), p)
+      this.label(
+        p.clone(),
+        `${level(z)} floor ${floor}, ${use}`,
+        'level',
+        this.floorLabels
+      )
+    }
+    this.floorLines = this.lines(this.points.splice(0))
+    this.floorLines.visible = false
+    this.group.add(this.dimensionLines, this.floorLines)
+  }
+
+  private lines(points: number[]): THREE.LineSegments {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute(
       'position',
-      new THREE.Float32BufferAttribute(this.points, 3)
+      new THREE.Float32BufferAttribute(points, 3)
     )
     const lines = new THREE.LineSegments(
       geometry,
@@ -108,7 +137,7 @@ export class Annotations {
       })
     )
     lines.renderOrder = 10
-    this.group.add(lines)
+    return lines
   }
 
   private segment(a: THREE.Vector3, b: THREE.Vector3) {
@@ -118,13 +147,15 @@ export class Annotations {
   private label(
     anchor: THREE.Vector3,
     text: string,
-    kind: 'dimension' | 'level'
+    kind: 'dimension' | 'level',
+    into: Label[] = this.labels
   ) {
     const el = document.createElement('div')
     el.className = `annotation annotation-${kind}`
     el.textContent = text
+    el.hidden = true
     this.layer.append(el)
-    this.labels.push({ anchor, el })
+    into.push({ anchor, el })
   }
 
   /** A dimension line with end ticks, labelled at its middle (and optionally at its end). */
@@ -160,8 +191,14 @@ export class Annotations {
   }
 
   setVisible(visible: boolean): void {
-    this.group.visible = visible
-    this.layer.hidden = !visible
+    this.dimensionsOn = visible
+    this.dimensionLines.visible = visible
+  }
+
+  /** Floor marks show while the underground is on view. */
+  setFloorsVisible(visible: boolean): void {
+    this.floorsOn = visible
+    this.floorLines.visible = visible
   }
 
   /** Label sizes in pixels, measured once the web font has loaded. */
@@ -184,9 +221,13 @@ export class Annotations {
    * order they were defined; one that would overlap a label already placed stays hidden.
    */
   update(camera: THREE.Camera, width: number, height: number): void {
-    if (!this.group.visible) return
     const placed: { x0: number; y0: number; x1: number; y1: number }[] = []
-    for (const { anchor, el } of this.labels) {
+    for (const { el } of [...this.labels, ...this.floorLabels]) el.hidden = true
+    const shown = [
+      ...(this.floorsOn ? this.floorLabels : []),
+      ...(this.dimensionsOn ? this.labels : [])
+    ]
+    for (const { anchor, el } of shown) {
       this.projected.copy(anchor).project(camera)
       const onScreen =
         this.projected.z < 1 &&

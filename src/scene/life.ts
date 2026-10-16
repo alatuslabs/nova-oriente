@@ -128,7 +128,9 @@ export class Train {
   constructor(
     count: number,
     private readonly carLength: number,
-    livery: Livery
+    livery: Livery,
+    /** Top of rail the train stands on: the main line unless given. */
+    private readonly railLevel = RAIL
   ) {
     const m = liveryMaterials(livery)
     const middle = carGeometry(carLength, false)
@@ -181,7 +183,7 @@ export class Train {
       const from = rear + i * (this.carLength + 0.6)
       const [x0, s0] = route.at(from)
       const [x1, s1] = route.at(from + this.carLength)
-      car.position.copy(world(x0, s0, RAIL + FLOOR))
+      car.position.copy(world(x0, s0, this.railLevel + FLOOR))
       car.rotation.y = Math.atan2(-(x1 - x0), s1 - s0)
     })
   }

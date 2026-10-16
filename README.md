@@ -22,8 +22,9 @@ Checks: `bun run typecheck`, `bun run lint` and `bun test`.
 
 ## What you can do in the viewer
 
-- Fly between six viewpoints: aerial, arriving by train, on the platform, and three orthographic drawings (east elevation, cross-section, long section). The orthographic views use a parallel projection, so lengths on screen are to scale, as on the drawings.
-- Move the cut in the two section views with the slider. The cross-section opens at axis 00, matching "Corte eixo 00". The long section opens at axis M, 3.28 m east of row O, matching "Corte longitudinal eixo M".
+- Fly between seven viewpoints: aerial, arriving by train, underground, on the platform, and three orthographic drawings (east elevation, cross-section, long section). The orthographic views use a parallel projection, so lengths on screen are to scale, as on the drawings.
+- Move the cut with the slider in the section views. The cross-section opens at axis 00, matching "Corte eixo 00". The long section opens at axis M, 3.28 m east of row O, matching "Corte longitudinal eixo M". Both cut through the earth as well, so the Metro station and its tunnels show in section below the platforms.
+- The model floats, and you can turn it all the way round. As soon as the camera drops below street level the earth turns clear and the street plan shows its plain underside, so the Metro station, its tunnels and the gallery out to the bus bays show from the sides and from beneath. The underground view starts there, under the south-west of the station.
 - Show the new structure in yellow, and toggle the dimension lines, trains and people, and the buildings and trees.
 
 ## How the model was measured
@@ -63,6 +64,26 @@ The drawings in `assets/` carry axis grids with labelled spacings and level mark
 
 Each roof module is a 16.97 m square centred on its trunk, made of four planar glass facets. The surface is lowest at the trunk (+36.9), rises along valleys running out along and across the tracks to the middle of each edge (+40.35), and is highest at the four corners (+43.8). This shape matches three things in the drawings. The cut and the outline beyond it in section 00 form two zigzags 3.45 m apart. The silhouette in the elevations is a zigzag with its low points over the trunks. The renders show nested diamond patterns, because the glazing fins follow the level lines of the surface.
 
+## Under the station
+
+The model shows what serves the trains, buses and Metro below ground. Its sources are the TML and APD wayfinding guide for blind and low-vision passengers ([November 2025](https://www.apd.org.pt/wp-content/uploads/2026/03/Brochura-Braille-Estacao-do-Oriente_v8.pdf)), the level −4 plan and the sections in `assets/`, and OpenStreetMap. The guide describes seven floors, and the level marks on section 00 give each one's level:
+
+| Floor | Level | What is there | Source |
+| --- | --- | --- | --- |
+| +2 | +20.25 | Train platforms | Guide, level marks |
+| +1 | +14.00 | Ticket hall, waiting rooms; the walkway west over the five bus bays | Guide, section 00 |
+| 0 | +9.20 | Bus bays A to E and the taxi rank | Guide, level marks |
+| −1 | +6.25 | Car park, left out of the model | Guide, level marks |
+| −2 | +3.60 | Gallery under the bus terminal with stairs up to every bus bay; gallery along the west side of the Metro box | Guide, OSM steps and footways |
+| −3 | −0.10 | Metro ticket gates and ticket hall | Guide, level marks |
+| −4 | −3.70 | Red Line platforms | Guide; the plan is titled "nível −4, cota −3.70" |
+
+The Metro station is a box 145 m long and 34 m wide (x −62.2 to −28.4, s −71.6 to +72.5), with a technical wing and the track box running on to axis 08 at its north end. Wide stair and escalator shafts rise from the middle of the box to the east and to the west. All of this comes from the level −4 plan and matches OSM's outline of the station (x −61 to −29, s −71 to +105). The two side platforms are OSM's outlines, 105 m long, with the tracks at x −46.6 and −43.6 between them. The structure goes down to −6.2, the lowest level mark.
+
+The Red Line leaves in one double-track bore each way. The centre lines are the mean of the two OSM tracks, and the bore section comes from section 08: 10.9 m wide and 8.5 m high, from −9.0 to −0.5. Where a tunnel leaves the diorama, its section is open in the cut side.
+
+Approximate: the escalator banks in the shafts and the stairs from the platforms to the ticket hall are placed where the plan and OSM show openings, but no source draws their exact runs. The tunnel keeps section 08's shape along its whole length. Floor −1 (the car park), the shops on −2 and the passage into the Vasco da Gama mall are left out, because the model shows public transport only.
+
 ## Assumptions and simplifications
 
 - The drawings do not show how the ribs pass the trees near the springings. The two trees on each new row that the rib runs through stand on the rib, and branches, fins and valley beams that would cut through a rib are left out.
@@ -80,7 +101,8 @@ Each roof module is a 16.97 m square centred on its trunk, made of four planar g
 - `src/model/dimensions.ts` holds every measured value with its source.
 - `src/model/layout.ts` derives the plan layout, the roof surface and the arch curve. `src/model/layout.test.ts` pins them to the drawing levels.
 - `src/model/diorama.ts` sets the square of the city the model shows.
-- `src/scene/` builds the geometry: the slab with its street plan, canopy, arch, deck, the line beyond the station, the existing canopies, trains and people, surroundings, sky and a fixed afternoon sun, dimension lines.
+- `src/model/underground.ts` holds the floors, rooms and Metro dimensions below ground, each with its source.
+- `src/scene/` builds the geometry: the slab with its street plan, the Metro station and tunnels below it, canopy, arch, deck, the line beyond the station, the existing canopies, trains and people, surroundings, sky and a fixed afternoon sun, dimension lines.
 - `src/views.ts` defines the viewpoints and the camera flights between them.
 
 The surroundings, the canopy outlines, the railway beyond the station and the suburban train's route in `src/data/context.json` were converted from OpenStreetMap with `bun run context <buildings.json> <osm-map.json>...`. The script's header lists the Overpass query and the OSM API calls that produce the inputs.

@@ -5,8 +5,10 @@ import * as THREE from 'three'
 import context from '../data/context.json'
 import { GROUND } from '../model/dimensions'
 import { DIORAMA } from '../model/diorama'
+import { earthFace } from './earth'
 import { world } from './frame'
 import { materials } from './materials'
+import { openingsAt } from './underground'
 
 type Point = [number, number]
 
@@ -22,54 +24,36 @@ export const dioramaPlanes = [
   new THREE.Plane(new THREE.Vector3(0, 0, 1), DIORAMA.north)
 ]
 
-/** Earth layers on the cut sides, top to bottom, ending on a dark plinth. */
-const LAYERS: [bottom: number, color: string][] = [
-  [GROUND - 1.5, '#a39d90'],
-  [GROUND - 7, '#7a5d42'],
-  [GROUND - 26, '#b78b57'],
-  [GROUND - 46, '#ccb387'],
-  [DIORAMA.base + 5, '#a6a092'],
-  [DIORAMA.base, '#2c3036']
-]
-
 /** Riverbed level where the Tagus is cut open at the edge. */
 const RIVERBED = GROUND - 9
 
-const corners = (): Point[] => [
-  [DIORAMA.west, DIORAMA.south],
-  [DIORAMA.east, DIORAMA.south],
-  [DIORAMA.east, DIORAMA.north],
-  [DIORAMA.west, DIORAMA.north]
+/** The four cut sides of the slab, with openings where tunnels leave the square. */
+const sides = (): THREE.Mesh[] => [
+  earthFace(
+    DIORAMA.west,
+    DIORAMA.east,
+    openingsAt({ axis: 'across', at: DIORAMA.south }),
+    (u, z) => world(u, DIORAMA.south, z)
+  ),
+  earthFace(
+    DIORAMA.west,
+    DIORAMA.east,
+    openingsAt({ axis: 'across', at: DIORAMA.north }),
+    (u, z) => world(u, DIORAMA.north, z)
+  ),
+  earthFace(
+    DIORAMA.south,
+    DIORAMA.north,
+    openingsAt({ axis: 'along', at: DIORAMA.west }),
+    (u, z) => world(DIORAMA.west, u, z)
+  ),
+  earthFace(
+    DIORAMA.south,
+    DIORAMA.north,
+    openingsAt({ axis: 'along', at: DIORAMA.east }),
+    (u, z) => world(DIORAMA.east, u, z)
+  )
 ]
-
-/** One vertical band around all four sides, between two levels. */
-const band = (top: number, bottom: number, color: string): THREE.Mesh => {
-  const c = corners()
-  const positions: number[] = []
-  c.forEach((a, i) => {
-    const b = c[(i + 1) % c.length] as Point
-    const quad = [
-      world(a[0], a[1], bottom),
-      world(b[0], b[1], bottom),
-      world(b[0], b[1], top),
-      world(a[0], a[1], top)
-    ]
-    for (const k of [0, 1, 2, 0, 2, 3]) {
-      const v = quad[k] as THREE.Vector3
-      positions.push(v.x, v.y, v.z)
-    }
-  })
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, 3)
-  )
-  geometry.computeVertexNormals()
-  return new THREE.Mesh(
-    geometry,
-    new THREE.MeshStandardMaterial({ color, roughness: 0.95 })
-  )
-}
 
 const flat = (
   rings: number[][][],
@@ -247,7 +231,6 @@ const streets = (group: THREE.Group) => {
   }
   for (const [rings, material] of [
     [context.greens, layered('#93a777', 1)],
-    [context.parking, layered('#a29f98', 2)],
     [context.paving, layered('#ddd6c6', 2)]
   ] as const) {
     const mesh = flat(rings, GROUND, material)
@@ -255,36 +238,54 @@ const streets = (group: THREE.Group) => {
   }
 }
 
-export const buildDiorama = (): { slab: THREE.Group; ground: THREE.Group } => {
+/**
+ * How far below the street plan its underside lies. Buildings and columns end at street level,
+ * and from far off the depth buffer cannot tell a few centimetres apart; a metre keeps their
+ * bottoms hidden behind the underside. The highest room below ground, the bus gallery, stays clear
+ * under it.
+ */
+const UNDERSIDE_DEPTH = 1
+
+export const buildDiorama = (): {
+  slab: THREE.Group
+  ground: THREE.Group
+  underside: THREE.Mesh
+} => {
   const slab = new THREE.Group()
   slab.name = 'slab'
-  let top: number = GROUND
-  for (const [bottom, color] of LAYERS) {
-    slab.add(band(top, bottom, color))
-    top = bottom
-  }
+  slab.add(...sides())
   slab.add(waterSections(), contactShadow())
+
+  const width = DIORAMA.east - DIORAMA.west
+  const depth = DIORAMA.north - DIORAMA.south
+  const centre = (level: number) =>
+    world(
+      (DIORAMA.west + DIORAMA.east) / 2,
+      (DIORAMA.south + DIORAMA.north) / 2,
+      level
+    )
 
   const ground = new THREE.Group()
   ground.name = 'ground'
-  const width = DIORAMA.east - DIORAMA.west
-  const depth = DIORAMA.north - DIORAMA.south
   const surface = new THREE.Mesh(
     new THREE.PlaneGeometry(width, depth),
     materials.ground
   )
   surface.rotateX(-Math.PI / 2)
-  surface.position.copy(
-    world(
-      (DIORAMA.west + DIORAMA.east) / 2,
-      (DIORAMA.south + DIORAMA.north) / 2,
-      GROUND
-    )
-  )
+  surface.position.copy(centre(GROUND))
   surface.receiveShadow = true
   ground.add(surface)
   streets(ground)
   const water = flat(context.water, GROUND, materials.water)
   if (water) ground.add(water)
-  return { slab, ground }
+
+  // Faces down, so it shows only from under the slab, where it hides the city above.
+  const underside = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, depth),
+    materials.groundUnderside
+  )
+  underside.name = 'underside'
+  underside.rotateX(Math.PI / 2)
+  underside.position.copy(centre(GROUND - UNDERSIDE_DEPTH))
+  return { slab, ground, underside }
 }

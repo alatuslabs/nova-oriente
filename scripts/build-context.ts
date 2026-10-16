@@ -30,6 +30,12 @@ import {
 } from '../src/model/dimensions'
 import { DIORAMA, insideDiorama } from '../src/model/diorama'
 import { rowX } from '../src/model/layout'
+import {
+  METRO_TRACKS_X,
+  OSM_METRO_PLATFORMS,
+  TUNNEL_START_NORTH,
+  TUNNEL_START_SOUTH
+} from '../src/model/underground'
 
 type LatLon = { lat: number; lon: number }
 type Tags = Record<string, string>
@@ -551,8 +557,6 @@ const isPaving = (t: Tags) =>
     t.area === 'yes') ||
   t['area:highway'] !== undefined ||
   t.place === 'square'
-const isParking = (t: Tags) =>
-  t.amenity === 'parking' && (t.parking ?? 'surface') === 'surface'
 
 const roads: Record<RoadClass, Point[][]> = {
   major: [],
@@ -562,7 +566,6 @@ const roads: Record<RoadClass, Point[][]> = {
 }
 const greens: Point[][] = []
 const paving: Point[][] = []
-const parking: Point[][] = []
 const trees: Point[] = []
 
 for (const id of treeNodes) {
@@ -577,10 +580,7 @@ for (const el of ways.values()) {
   const ids = el.nodes ?? []
   const closed = ids.length > 3 && ids[0] === ids[ids.length - 1]
   const target = closed
-    ? (isGreen(tags) && greens) ||
-      (isPaving(tags) && paving) ||
-      (isParking(tags) && parking) ||
-      null
+    ? (isGreen(tags) && greens) || (isPaving(tags) && paving) || null
     : null
   if (target) {
     const ring = clipToDiorama(openRing(points)).map(
@@ -611,6 +611,66 @@ for (const el of ways.values()) {
   }
 }
 
+// Under the station: the Metro platforms and the Red Line tunnels.
+const metroPlatforms = OSM_METRO_PLATFORMS.map((id) => {
+  const way = ways.get(id)
+  if (!way) throw new Error(`OSM way ${id} (Metro platform) is missing`)
+  return counterClockwise(
+    openRing(wayPoints(way)).map(([x, s]): Point => [round(x), round(s)])
+  )
+})
+
+/**
+ * Across-track position where a polyline reaches s, taking the crossing nearest to a reference
+ * x when the line passes s more than once; null if it never does.
+ */
+const xAtS = (line: Point[], s: number, near: number): number | null => {
+  let best: number | null = null
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1] as Point
+    const b = line[i] as Point
+    if ((a[1] - s) * (b[1] - s) <= 0 && a[1] !== b[1]) {
+      const x = a[0] + ((b[0] - a[0]) * (s - a[1])) / (b[1] - a[1])
+      if (best === null || Math.abs(x - near) < Math.abs(best - near)) best = x
+    }
+  }
+  return best
+}
+
+/**
+ * The Red Line runs as two tracks in one bore. Each tunnel centre line is the mean of its two
+ * OSM tracks, from the station box out past the edge of the diorama.
+ */
+const redLine = [...ways.values()]
+  .filter(
+    (w) => w.tags?.railway === 'subway' && w.tags.name === 'Linha Vermelha'
+  )
+  .map(wayPoints)
+const tunnel = (from: number, to: number): Point[] => {
+  const step = Math.sign(to - from) * 4
+  // Start between the two platform tracks and follow each track from point to point.
+  let x = (METRO_TRACKS_X[0] + METRO_TRACKS_X[1]) / 2
+  const lines = redLine.filter(
+    (l) => xAtS(l, from, x) !== null && xAtS(l, to, x) !== null
+  )
+  if (lines.length === 0)
+    throw new Error(`no Metro track runs from s = ${from} to ${to}`)
+  const points: Point[] = []
+  for (let s = from; Math.sign(to - s) === Math.sign(step); s += step) {
+    const xs = lines.flatMap((l) => {
+      const at = xAtS(l, s, x)
+      return at === null ? [] : [at]
+    })
+    x = xs.reduce((a, b) => a + b, 0) / xs.length
+    points.push([round(x), round(s)])
+  }
+  return points
+}
+const metroTunnels = {
+  south: tunnel(TUNNEL_START_SOUTH, DIORAMA.south - 20),
+  north: tunnel(TUNNEL_START_NORTH, DIORAMA.north + 20)
+}
+
 const out = {
   attribution: '© OpenStreetMap contributors (ODbL)',
   buildings,
@@ -618,9 +678,10 @@ const out = {
   roads,
   greens,
   paving,
-  parking,
   trees,
   stationRoofs,
+  metroPlatforms,
+  metroTunnels,
   rails,
   trainRoute
 }

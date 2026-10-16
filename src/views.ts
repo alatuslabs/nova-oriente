@@ -2,7 +2,7 @@
 
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { PLATFORM } from './model/dimensions'
+import { GROUND, PLATFORM } from './model/dimensions'
 import { rowX } from './model/layout'
 import { world } from './scene/frame'
 
@@ -27,6 +27,12 @@ type View = {
   hideContext?: boolean
 }
 
+/**
+ * The sections look level from a metre above the street, so a flight into or out of them never
+ * dips under the street plan, where the earth would turn to glass.
+ */
+const DRAWING_LEVEL = GROUND + 1
+
 export const VIEWS = {
   aerial: {
     // The whole diorama from its south-west corner.
@@ -38,6 +44,13 @@ export const VIEWS = {
     position: [rowX('P') + 3.3, -76.4, PLATFORM + 1.65],
     target: [rowX('P') + 1.2, 10, PLATFORM + 9],
     lens: { kind: 'perspective', fov: 62 }
+  },
+  underground: {
+    // From under the slab, looking up at the Metro station, its tunnels and the gallery out
+    // to the bus bays.
+    position: [-195, -150, -105],
+    target: [-62, -5, -2],
+    lens: { kind: 'perspective', fov: 45 }
   },
   tracks: {
     position: [rowX('O') + 8.5, -258, PLATFORM + 3.2],
@@ -51,16 +64,17 @@ export const VIEWS = {
     hideContext: true
   },
   cross: {
-    position: [-6, 700, 42],
-    target: [-6, 0, 42],
-    lens: { kind: 'orthographic', width: 128, height: 72 },
+    // Framed from the plinth to the crown, with the Metro box below.
+    position: [-30, 700, DRAWING_LEVEL],
+    target: [-30, 0, DRAWING_LEVEL],
+    lens: { kind: 'orthographic', width: 190, height: 145 },
     hideContext: true,
     section: { axis: 'across', min: -210, max: 210, initial: 0 }
   },
   long: {
-    position: [-1200, -14, 42],
-    target: [0, -14, 42],
-    lens: { kind: 'orthographic', width: 540, height: 80 },
+    position: [-1200, -14, DRAWING_LEVEL],
+    target: [0, -14, DRAWING_LEVEL],
+    lens: { kind: 'orthographic', width: 540, height: 145 },
     hideContext: true,
     section: { axis: 'along', min: -58, max: 55, initial: rowX('O') + 3.28 }
   }
