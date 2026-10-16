@@ -15,13 +15,7 @@ import { buildDiorama, dioramaPlanes } from './scene/diorama'
 import { earthFace } from './scene/earth'
 import { addEnvironment } from './scene/environment'
 import { world } from './scene/frame'
-import {
-  arrivalCycle,
-  buildPeople,
-  Route,
-  straightRoute,
-  Train
-} from './scene/life'
+import { arrivalCycle, Route, straightRoute, Train } from './scene/life'
 import { highlightNew } from './scene/materials'
 import { buildRailway } from './scene/railway'
 import { buildUnderground, openingsAt } from './scene/underground'
@@ -66,7 +60,6 @@ controls.zoomToCursor = true
 const station = new THREE.Group()
 station.add(buildDeck(), buildCanopy(), buildArch(), buildCanopies())
 
-const life = new THREE.Group()
 const highSpeed = new Train(8, 25, {
   body: '#f4f4f2',
   band: '#22313b',
@@ -99,8 +92,7 @@ const suburbanRun = arrivalCycle(
   suburbanRoute.distanceAtS(DIORAMA.south) - suburbanLength - 5,
   suburbanRoute.distanceAtS(DIORAMA.north) + 5
 )
-life.add(highSpeed.group, alfa.group, suburban.group, buildPeople(42))
-station.add(life)
+station.add(highSpeed.group, alfa.group, suburban.group)
 
 const { slab, ground, underside } = buildDiorama()
 const { underground, floors } = buildUnderground()
@@ -207,18 +199,10 @@ const viewFromBelow = (below: boolean) => {
 const rig = new CameraRig(camera, controls)
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-// Settings panel
-const sectionControls = byId('section-controls', HTMLFieldSetElement)
+const sectionControls = byId('section-controls', HTMLDivElement)
 const cutInput = byId('cut', HTMLInputElement)
 const cutValue = byId('cut-value', HTMLOutputElement)
 const compass = byId('compass', HTMLDivElement)
-
-const contextInput = byId('show-context', HTMLInputElement)
-let viewHidesContext = false
-const updateContext = () => {
-  surroundings.visible = contextInput.checked && !viewHidesContext
-}
-contextInput.addEventListener('change', updateContext)
 
 const applyCut = () => {
   if (!activeSection) return
@@ -242,8 +226,7 @@ const showView = (name: ViewName, instant: boolean) => {
   const view = VIEWS[name]
   for (const b of viewButtons)
     b.setAttribute('aria-pressed', String(b.dataset.view === name))
-  viewHidesContext = 'hideContext' in view && view.hideContext
-  updateContext()
+  surroundings.visible = !('hideContext' in view && view.hideContext)
   if ('section' in view) {
     activeSection = view.section
     cutInput.min = String(view.section.min)
@@ -272,8 +255,12 @@ const toggle = (id: string, apply: (on: boolean) => void) => {
 }
 const dimensionsInput = byId('show-dimensions', HTMLInputElement)
 toggle('show-new', highlightNew)
-toggle('show-life', (on) => {
-  life.visible = on
+
+// The stylesheet folds the panel away from the button's state.
+const minimize = byId('minimize', HTMLButtonElement)
+minimize.addEventListener('click', () => {
+  const expanded = minimize.getAttribute('aria-expanded') === 'true'
+  minimize.setAttribute('aria-expanded', String(!expanded))
 })
 
 const about = byId('about', HTMLDialogElement)
@@ -289,9 +276,6 @@ byId('attribution', HTMLParagraphElement).textContent =
 
 void document.fonts.ready.then(() => annotations.forgetSizes())
 
-const panel = byId('panel', HTMLDetailsElement)
-if (window.matchMedia('(width < 40rem)').matches) panel.open = false
-
 const resize = () => {
   const { clientWidth: w, clientHeight: h } = canvas
   renderer.setSize(w, h, false)
@@ -299,7 +283,7 @@ const resize = () => {
 }
 window.addEventListener('resize', resize)
 resize()
-showView('aerial', true)
+showView('model', true)
 
 const forward = new THREE.Vector3()
 const timer = new THREE.Timer()

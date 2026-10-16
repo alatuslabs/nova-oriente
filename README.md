@@ -22,10 +22,10 @@ Checks: `bun run typecheck`, `bun run lint` and `bun test`.
 
 ## What you can do in the viewer
 
-- Fly between seven viewpoints: aerial, arriving by train, underground, on the platform, and three orthographic drawings (east elevation, cross-section, long section). The orthographic views use a parallel projection, so lengths on screen are to scale, as on the drawings.
+- Drag, scroll and pinch to move around the 3D model. The bar at the bottom switches to the three orthographic drawings (east elevation, cross-section, long section), which no camera position can give: they use a parallel projection, so lengths on screen are to scale, as on the drawings. "3D model" returns to the free view.
 - Move the cut with the slider in the section views. The cross-section opens at axis 00, matching "Corte eixo 00". The long section opens at axis M, 3.28 m east of row O, matching "Corte longitudinal eixo M". Both cut through the earth as well, so the Metro station and its tunnels show in section below the platforms.
-- The model floats, and you can turn it all the way round. As soon as the camera drops below street level the earth turns clear and the street plan shows its plain underside, so the Metro station, its tunnels and the gallery out to the bus bays show from the sides and from beneath. The underground view starts there, under the south-west of the station.
-- Show the new structure in yellow, and toggle the dimension lines, trains and people, and the buildings and trees.
+- The model floats, and you can turn it all the way round. As soon as the camera drops below street level the earth turns clear and the street plan shows its plain underside, so the Metro station, its tunnels and the gallery out to the bus bays show from the sides and from beneath.
+- Turn on the dimension lines, and show the new structure in yellow. The arrow beside the title folds the panel away.
 
 ## How the model was measured
 
@@ -91,8 +91,8 @@ Approximate: the escalator banks in the shafts and the stairs from the platforms
 - The concrete structure under the 1998 deck is simplified to five rows of twin arches between pier nodes on axes 01, 02, 04, 05, 07 and 08, as the east elevation shows. The new deck strip and the approach viaducts sit on plain columns.
 - The deck is drawn at full width for the whole length of zones B and C. The real approaches narrow and the tracks converge, but the drawings in hand do not show that.
 - The new deck strip covers the eastern part of the bus terminal, so the model keeps the terminal only west of the new deck edge. The glass lenses on the west façade sit where the new deck goes and are left out; the two on the east façade stay.
-- Beyond 150 m from axis 00 the tracks follow their OSM alignment on an embankment at platform track level. The drawings do not show the line's levels there. The three new tracks end where the deck ends, because the drawings do not show where they join the line.
-- Trains, people and overhead wires are generic, for scale.
+- Beyond 150 m from axis 00 the tracks follow their OSM alignment on an embankment at platform track level. The drawings do not show the line's levels there. No drawing shows where the three new tracks join the line either. From 10 m past each end of the new platforms the model gathers them with a ladder of standard 60E1-300-1:9 turnouts (300 m curve, crossing angle 1:9) onto the westernmost existing track, which OSM shows running straight to both edges of the square. The ladders end about 448 m from axis 00.
+- Trains and overhead wires are generic, for scale.
 - The model is a diorama: a square 940 m across (from 380 m west to 560 m east of the OSM origin, and from 480 m south to 460 m north of axis 00), cut out on all four sides. The square and its depth are set in `src/model/diorama.ts`. The earth layers on its sides are decorative, not a survey of the ground.
 - Streets, paths, lawns, plazas, street trees and buildings come from OpenStreetMap, clipped to the square. Buildings that cross its edge are left out rather than drawn cut open. 67 of the 200 buildings inside carry a height or level count. The rest are drawn 12 m tall and see-through, so nobody mistakes them for measured. Everything stands on the station's ground level, +9.2.
 
@@ -100,9 +100,10 @@ Approximate: the escalator banks in the shafts and the stairs from the platforms
 
 - `src/model/dimensions.ts` holds every measured value with its source.
 - `src/model/layout.ts` derives the plan layout, the roof surface and the arch curve. `src/model/layout.test.ts` pins them to the drawing levels.
+- `src/model/ladder.ts` lays out the turnout ladders that take the new tracks onto the line. `src/model/ladder.test.ts` checks that every track meets the ladder and the ladder meets the main track.
 - `src/model/diorama.ts` sets the square of the city the model shows.
 - `src/model/underground.ts` holds the floors, rooms and Metro dimensions below ground, each with its source.
-- `src/scene/` builds the geometry: the slab with its street plan, the Metro station and tunnels below it, canopy, arch, deck, the line beyond the station, the existing canopies, trains and people, surroundings, sky and a fixed afternoon sun, dimension lines.
+- `src/scene/` builds the geometry: the slab with its street plan, the Metro station and tunnels below it, canopy, arch, deck, the line beyond the station, the existing canopies, trains, surroundings, sky and a fixed afternoon sun, dimension lines.
 - `src/views.ts` defines the viewpoints and the camera flights between them.
 
 The surroundings, the canopy outlines, the railway beyond the station and the suburban train's route in `src/data/context.json` were converted from OpenStreetMap with `bun run context <buildings.json> <osm-map.json>...`. The script's header lists the Overpass query and the OSM API calls that produce the inputs.

@@ -10,6 +10,7 @@ import {
   GROUND,
   HALF_MODULE,
   ISLAND_Q_X,
+  LADDER_START,
   MODULE,
   NEW_DECK_EDGE_PAST_O,
   NEW_PLATFORM_LENGTH,
@@ -56,7 +57,8 @@ const box = (
 /**
  * Track centre lines: 8 existing tracks either side of islands Q to T and 3 new ones, with the
  * stretch each runs on the station grid. The existing tracks leave the grid at TRACK_JOIN, where
- * the railway takes over with the OSM alignment; the new ones run the length of the deck.
+ * the railway takes over with the OSM alignment; the new ones at LADDER_START, where the railway
+ * takes them onto the existing line.
  */
 export const tracks = (): {
   x: number
@@ -64,7 +66,7 @@ export const tracks = (): {
   from: number
   to: number
 }[] => {
-  const fresh = { isNew: true, from: ZONE_C_END, to: ZONE_B_END }
+  const fresh = { isNew: true, from: -LADDER_START, to: LADDER_START }
   const existing = { isNew: false, from: -TRACK_JOIN, to: TRACK_JOIN }
   return [
     { x: rowX('O') + TRACK_OFFSET, ...fresh },

@@ -121,6 +121,15 @@ export const TRACK_GAUGE = 1.668
  * to the four tracks of the Linha do Norte about 500 m out.
  */
 export const TRACK_JOIN = 150
+
+/**
+ * No published drawing shows how the three new tracks join the line. The model gathers them,
+ * from 10 m past each end of the new platforms, with a ladder of standard 60E1-300-1:9 turnouts
+ * (300 m curve, crossing angle 1:9) onto the westernmost track of the existing line.
+ */
+export const TURNOUT_RADIUS = 300
+export const TURNOUT_ANGLE = Math.atan(1 / 9)
+export const LADDER_START = NEW_PLATFORM_LENGTH / 2 + 10
 /** How far along the line the OSM extract reaches either side of the station. */
 export const RAILWAY_REACH = 2500
 

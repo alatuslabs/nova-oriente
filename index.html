@@ -33,27 +33,57 @@
     ></canvas>
     <div id="labels" class="labels" aria-hidden="true"></div>
 
-    <header class="title-block">
-      <h1>Gare do Oriente</h1>
-      <p>
-        The planned expansion for high-speed rail: two new rows of trees,
-        platforms 420 m long and a 220 m twin arch. Modelled to the dimensions
-        on the first published drawings.
-      </p>
+    <header class="title-block glass">
+      <div class="title-row">
+        <h1>Gare do Oriente</h1>
+        <button
+          type="button"
+          class="minimize"
+          id="minimize"
+          aria-expanded="true"
+          aria-controls="title-body"
+          aria-label="Description and settings"
+        >
+          <svg class="minimize-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 10 8 6l4 4" />
+          </svg>
+        </button>
+      </div>
+      <div class="title-body" id="title-body">
+        <div class="title-body-inner">
+          <p class="summary">
+            The planned expansion for high-speed rail: two new rows of trees,
+            platforms 420 m long and a 220 m twin arch. Modelled to the
+            dimensions on the first published drawings. Drag to turn the model,
+            and turn it under the street to see the Metro.
+          </p>
+          <div class="settings">
+            <label
+              ><input type="checkbox" id="show-dimensions">
+              Dimensions</label
+            >
+            <label
+              ><input type="checkbox" id="show-new">
+              New structure in yellow</label
+            >
+          </div>
+          <div class="section-cut" id="section-controls" hidden>
+            <div class="field">
+              <label for="cut">Section cut</label>
+              <output id="cut-value" for="cut"></output>
+            </div>
+            <input type="range" id="cut" step="0.5">
+          </div>
+          <button type="button" class="about-link" id="about-open">
+            About this model
+          </button>
+        </div>
+      </div>
     </header>
 
-    <nav class="views" aria-label="Viewpoints">
-      <button type="button" data-view="aerial" aria-pressed="true">
-        Aerial
-      </button>
-      <button type="button" data-view="tracks" aria-pressed="false">
-        Arriving by train
-      </button>
-      <button type="button" data-view="underground" aria-pressed="false">
-        Underground
-      </button>
-      <button type="button" data-view="platform" aria-pressed="false">
-        On the platform
+    <nav class="views glass" aria-label="Views">
+      <button type="button" data-view="model" aria-pressed="true">
+        3D model
       </button>
       <button type="button" data-view="elevation" aria-pressed="false">
         East elevation
@@ -66,43 +96,8 @@
       </button>
     </nav>
 
-    <details class="panel" id="panel" open>
-      <summary>Model settings</summary>
-      <fieldset>
-        <legend>Show</legend>
-        <label
-          ><input type="checkbox" id="show-dimensions" checked>
-          Dimensions</label
-        >
-        <label
-          ><input type="checkbox" id="show-new">
-          New structure in yellow</label
-        >
-        <label
-          ><input type="checkbox" id="show-life" checked>
-          Trains and people</label
-        >
-        <label
-          ><input type="checkbox" id="show-context" checked>
-          Buildings and trees</label
-        >
-      </fieldset>
-      <fieldset id="section-controls" hidden>
-        <legend>Section cut</legend>
-        <div class="field">
-          <label for="cut">Position</label>
-          <output id="cut-value" for="cut"></output>
-        </div>
-        <input type="range" id="cut" step="0.5">
-      </fieldset>
-      <button type="button" class="about-button" id="about-open">
-        About this model
-      </button>
-    </details>
-
-    <div class="compass" id="compass" role="img" aria-label="North">
+    <div class="compass glass" id="compass" role="img" aria-label="North">
       <svg viewBox="-20 -20 40 40" aria-hidden="true">
-        <circle r="18" />
         <path d="M0 -14 L5 4 L0 1 L-5 4 Z" />
         <text y="15">N</text>
       </svg>
@@ -143,7 +138,7 @@
         The drawings do not show how the ribs pass the trees near the
         springings, so branches and fins that would cut through a rib are left
         out there. The concrete structure under the 1998 deck, the overhead
-        wires, the trains and the people are simplified.
+        wires and the trains are simplified.
       </p>
       <p>
         The model shows a square of the city 940 m across, centred near the
@@ -169,7 +164,10 @@
         deck, which takes over its first row of leaves. More than 150 m from the
         middle of the station the tracks follow their OpenStreetMap alignment to
         the edges of the model, on an embankment at platform track level,
-        because the drawings do not show the line's real levels there.
+        because the drawings do not show the line's real levels there. Nor do
+        they show where the three new tracks join the line: the model takes
+        them, past each end of the new platforms, through a ladder of standard
+        1:9 turnouts onto the westernmost existing track.
       </p>
       <p class="attribution" id="attribution"></p>
       <button type="button" class="about-close" id="about-close">Close</button>

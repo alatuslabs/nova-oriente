@@ -1,8 +1,9 @@
-// Camera viewpoints, the section cuts that go with two of them, and the camera flights.
+// The free view and the three drawings, the section cuts that go with two of them, and the camera
+// flights between them.
 
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { GROUND, PLATFORM } from './model/dimensions'
+import { GROUND } from './model/dimensions'
 import { rowX } from './model/layout'
 import { world } from './scene/frame'
 
@@ -34,28 +35,12 @@ type View = {
 const DRAWING_LEVEL = GROUND + 1
 
 export const VIEWS = {
-  aerial: {
-    // The whole diorama from its south-west corner.
+  // The free view starts on the whole diorama from its south-west corner. The three drawings
+  // use a parallel projection, which moving the camera around cannot give.
+  model: {
     position: [-1060, -1290, 990],
     target: [90, -10, -15],
     lens: { kind: 'perspective', fov: 28 }
-  },
-  platform: {
-    position: [rowX('P') + 3.3, -76.4, PLATFORM + 1.65],
-    target: [rowX('P') + 1.2, 10, PLATFORM + 9],
-    lens: { kind: 'perspective', fov: 62 }
-  },
-  underground: {
-    // From under the slab, looking up at the Metro station, its tunnels and the gallery out
-    // to the bus bays.
-    position: [-195, -150, -105],
-    target: [-62, -5, -2],
-    lens: { kind: 'perspective', fov: 45 }
-  },
-  tracks: {
-    position: [rowX('O') + 8.5, -258, PLATFORM + 3.2],
-    target: [rowX('O') + 16, -40, 38],
-    lens: { kind: 'perspective', fov: 42 }
   },
   elevation: {
     position: [1200, -14, 42],

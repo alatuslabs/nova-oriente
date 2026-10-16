@@ -1,14 +1,7 @@
-// Trains and people, for scale.
+// Trains, for scale.
 
 import * as THREE from 'three'
-import {
-  MODULE,
-  PLATFORM,
-  PLATFORM_WIDTH,
-  RAIL,
-  ROWS
-} from '../model/dimensions'
-import { rowX } from '../model/layout'
+import { RAIL } from '../model/dimensions'
 import { world } from './frame'
 
 const BODY_HEIGHT = 3.3
@@ -187,69 +180,6 @@ export class Train {
       car.rotation.y = Math.atan2(-(x1 - x0), s1 - s0)
     })
   }
-}
-
-/** Deterministic random numbers, so the crowd stands in the same places on every load. */
-const mulberry32 = (seed: number) => {
-  let state = seed
-  return () => {
-    state = (state + 0x6d2b79f5) | 0
-    let t = Math.imul(state ^ (state >>> 15), state | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-const CLOTHES = [
-  '#2f3b4c',
-  '#7a3e3a',
-  '#c9b48a',
-  '#3f5a48',
-  '#e6e2da',
-  '#5c5f66',
-  '#8b6f9e',
-  '#bb5a2e'
-]
-
-export const buildPeople = (perPlatform: number): THREE.InstancedMesh => {
-  const random = mulberry32(1998)
-  const geometry = new THREE.CapsuleGeometry(0.24, 1.22, 3, 8)
-  const material = new THREE.MeshStandardMaterial({ roughness: 0.8 })
-  const mesh = new THREE.InstancedMesh(
-    geometry,
-    material,
-    ROWS.length * perPlatform
-  )
-  const color = new THREE.Color()
-  let i = 0
-  for (const row of ROWS) {
-    const x0 = rowX(row)
-    let placed = 0
-    while (placed < perPlatform) {
-      const s = (random() - 0.5) * 240
-      const x = x0 + (random() - 0.5) * (PLATFORM_WIDTH - 2.4)
-      // Keep clear of the trunks on the platform centre line.
-      const nearTrunk =
-        Math.abs(x - x0) < 1.4 &&
-        Math.abs(s - Math.round(s / MODULE) * MODULE) < 1.6
-      if (nearTrunk) continue
-      const height = 1.55 + random() * 0.35
-      const p = world(x, s, PLATFORM + height / 2)
-      mesh.setMatrixAt(
-        i,
-        new THREE.Matrix4().makeScale(1, height / 1.7, 1).setPosition(p)
-      )
-      mesh.setColorAt(
-        i,
-        color.set(CLOTHES[Math.floor(random() * CLOTHES.length)] ?? '#555')
-      )
-      i++
-      placed++
-    }
-  }
-  mesh.castShadow = true
-  mesh.receiveShadow = true
-  return mesh
 }
 
 /**

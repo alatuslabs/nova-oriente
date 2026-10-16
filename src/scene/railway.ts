@@ -1,16 +1,20 @@
-// The line beyond the station grid: OpenStreetMap rail alignments with ballast, rails and,
-// past the end of the deck, an embankment down to the ground.
+// The line beyond the station grid: OpenStreetMap rail alignments and the ladders that take the
+// new tracks onto them, with ballast, rails and, past the end of the deck, an embankment down to
+// the ground.
 
 import * as THREE from 'three'
 import context from '../data/context.json'
 import {
   GROUND,
+  LADDER_START,
   RAIL,
   TRACK_GAUGE,
   ZONE_B_END,
   ZONE_C_END
 } from '../model/dimensions'
 import { DIORAMA } from '../model/diorama'
+import { ladder } from '../model/ladder'
+import { tracks } from './deck'
 import { InstanceBatch, memberMatrix, unitBox, world } from './frame'
 import { materials } from './materials'
 
@@ -65,6 +69,41 @@ const cutFace = (end: Point, before: Point, out: number[]) => {
   }
 }
 
+/** Where a line crosses s, or null if it does not. */
+const xAt = (line: Point[], s: number): number | null => {
+  for (let i = 1; i < line.length; i++) {
+    const [ax, as] = line[i - 1] ?? [0, 0]
+    const [bx, bs] = line[i] ?? [0, 0]
+    if (as !== bs && (as - s) * (bs - s) <= 0)
+      return ax + ((bx - ax) * (s - as)) / (bs - as)
+  }
+  return null
+}
+
+/**
+ * Both ladders: the new tracks, farthest first, onto the westernmost OSM track. That track drifts
+ * a few centimetres along the ladder, so each ladder is laid once to find where it ends and again
+ * onto where the track runs there.
+ */
+const connections = (lines: Point[][]): Point[][] => {
+  const westmost = (s: number) =>
+    Math.min(
+      ...lines.flatMap((line) => {
+        const x = xAt(line, s)
+        return x === null ? [] : [x]
+      })
+    )
+  const fresh = tracks()
+    .filter((t) => t.isNew)
+    .map((t) => t.x)
+    .sort((a, b) => a - b)
+  return ([1, -1] as const).flatMap((dir) => {
+    const first = ladder(fresh, westmost(dir * LADDER_START), LADDER_START, dir)
+    const end = first[0]?.at(-1)
+    return end ? ladder(fresh, westmost(end[1]), LADDER_START, dir) : first
+  })
+}
+
 export const buildRailway = (): THREE.Group => {
   const group = new THREE.Group()
   group.name = 'railway'
@@ -82,8 +121,10 @@ export const buildRailway = (): THREE.Group => {
   }
 
   const cuts: number[] = []
-  context.rails.forEach((line, index) => {
-    const points = line.map(([x = 0, s = 0]): Point => [x, s])
+  const osm = context.rails.map((line) =>
+    line.map(([x = 0, s = 0]): Point => [x, s])
+  )
+  ;[...osm, ...connections(osm)].forEach((points, index) => {
     const [first, second] = points
     const [last, beforeLast] = [
       points[points.length - 1],
@@ -93,9 +134,9 @@ export const buildRailway = (): THREE.Group => {
     if (last && beforeLast) cutFace(last, beforeLast, cuts)
     // A hair of height per line keeps overlapping ballast at junctions from flickering.
     const lift = (index % 7) * 0.003
-    for (let i = 1; i < line.length; i++) {
-      const [ax = 0, as = 0] = line[i - 1] ?? []
-      const [bx = 0, bs = 0] = line[i] ?? []
+    for (let i = 1; i < points.length; i++) {
+      const [ax, as] = points[i - 1] ?? [0, 0]
+      const [bx, bs] = points[i] ?? [0, 0]
       const length = Math.hypot(bx - ax, bs - as)
       if (length === 0) continue
       // Unit normal to the segment in plan, pointing left of its direction.
