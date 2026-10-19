@@ -9,7 +9,11 @@ import { Annotations } from './scene/annotations'
 import { buildArch } from './scene/arch'
 import { buildCanopies } from './scene/canopies'
 import { buildCanopy } from './scene/canopy'
-import { buildContext, OSM_ATTRIBUTION } from './scene/context'
+import {
+  buildContext,
+  LIDAR_ATTRIBUTION,
+  OSM_ATTRIBUTION
+} from './scene/context'
 import { buildDeck } from './scene/deck'
 import { buildDiorama, dioramaPlanes } from './scene/diorama'
 import { earthFace } from './scene/earth'
@@ -283,7 +287,7 @@ document.addEventListener('keydown', (event) => {
 
 fillDimensionTable(byId('dimension-rows', HTMLTableSectionElement))
 byId('attribution', HTMLParagraphElement).textContent =
-  `Map data ${OSM_ATTRIBUTION}.`
+  `Map data ${OSM_ATTRIBUTION}. Building heights from LiDAR ${LIDAR_ATTRIBUTION}.`
 
 // Read here rather than every frame, where reading layout after style writes forces a reflow.
 let width = 0

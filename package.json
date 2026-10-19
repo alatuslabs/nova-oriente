@@ -14,7 +14,8 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@types/bun": "latest",
-    "@types/three": "0.186.0"
+    "@types/three": "0.186.0",
+    "geotiff": "3.0.5"
   },
   "peerDependencies": {
     "typescript": "^7"

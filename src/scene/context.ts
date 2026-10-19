@@ -1,4 +1,4 @@
-// All from OpenStreetMap.
+// All from OpenStreetMap, with building heights from OSM tags or the DGT LiDAR survey.
 
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -8,9 +8,10 @@ import { shapeFrom, toPlan, world } from './frame'
 import { materials } from './materials'
 
 const buildings = (group: THREE.Group) => {
+  // Heights from OSM tags or the LiDAR are drawn solid, guessed ones see-through.
   for (const known of [true, false]) {
     const parts = context.buildings
-      .filter((b) => b.known === known && b.top > b.base)
+      .filter((b) => (b.heightSource !== 'guess') === known && b.top > b.base)
       .map((b) =>
         toPlan(
           new THREE.ExtrudeGeometry(shapeFrom(b.footprint), {
@@ -91,3 +92,4 @@ export const buildContext = (): THREE.Group => {
 }
 
 export const OSM_ATTRIBUTION = context.attribution
+export const LIDAR_ATTRIBUTION = context.lidarAttribution

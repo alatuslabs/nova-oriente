@@ -1,17 +1,23 @@
-// Converts OpenStreetMap extracts into the compact context file the viewer loads.
+// Converts the OpenStreetMap extracts in sources/osm/ and the LiDAR tiles in sources/lidar/
+// into the compact context file the viewer loads. Usage: bun run context
 //
-// Usage: bun scripts/build-context.ts <buildings.json> <osm-map.json>...
-//
-// buildings.json is an Overpass API answer ("out geom") to:
+// sources/osm/buildings.json.gz is an Overpass API answer ("out geom") to:
 //   [out:json];(way["building"](38.7610,-9.1075,38.7745,-9.0905);
 //   relation["building"](38.7610,-9.1075,38.7745,-9.0905);
 //   way["building:part"](38.7610,-9.1075,38.7745,-9.0905););out geom;
-// Each osm-map.json is an OSM API map call (api/0.6/map.json?bbox=...). The viewer uses:
-//   -9.0930,38.7600,-9.0880,38.7760 for the Tagus coastline and the Doca dos Olivais basin;
-//   -9.1050,38.7450,-9.0930,38.7565 and three more strips of the same width up to latitude
-//   38.7910 (38.7565, 38.7680, 38.7795) for the railway north and south of the station.
+// The other files are OSM API map calls (api/0.6/map.json?bbox=...), read in this order:
+//   shore.json.gz      -9.0930,38.7600,-9.0880,38.7760, the Tagus coastline and the Doca dos
+//                      Olivais basin;
+//   strips/s1.json.gz  -9.1050,38.7450,-9.0930,38.7565, and s2 to s4 the strips of the same
+//                      width up to latitude 38.7910, for the railway north and south of the
+//                      station;
+//   map.json.gz        -9.1005,38.7665,-9.0980,38.7690, around the station.
+// A change of order changes the output.
 //
-// Data © OpenStreetMap contributors, ODbL.
+// A building without a height or building:levels tag in OSM takes its height from the DGT
+// LiDAR tiles (scripts/lidar.ts). sources/README.md tells how to get them.
+//
+// Data © OpenStreetMap contributors, ODbL. LiDAR © Direção-Geral do Território, CC BY 4.0.
 
 import {
   AXIS_00_NORTH,
@@ -30,12 +36,14 @@ import {
 } from '../src/model/dimensions'
 import { DIORAMA, insideDiorama } from '../src/model/diorama'
 import { rowX } from '../src/model/layout'
+import { inside } from '../src/model/polygon'
 import {
   METRO_TRACKS_X,
   OSM_METRO_PLATFORMS,
   TUNNEL_START_NORTH,
   TUNNEL_START_SOUTH
 } from '../src/model/underground'
+import { measuredHeight, readLidar, toTm06 } from './lidar'
 
 type LatLon = { lat: number; lon: number }
 type Tags = Record<string, string>
@@ -71,11 +79,24 @@ const project = ({ lat, lon }: LatLon): Point => {
   return [Math.round(x * 10) / 10, Math.round(s * 10) / 10]
 }
 
+/** The inverse of project, so a footprint finds its LiDAR cells where OSM put it. */
+const unproject = ([x, s]: Point): LatLon => {
+  const north0 = s + AXIS_00_NORTH
+  const east = x * Math.cos(theta) + north0 * Math.sin(theta)
+  const north = -x * Math.sin(theta) + north0 * Math.cos(theta)
+  return {
+    lat: ORIGIN_LAT + north / metresPerDegLat,
+    lon: ORIGIN_LON + east / metresPerDegLon
+  }
+}
+
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null
 
 const readElements = async <T>(path: string): Promise<T[]> => {
-  const json: unknown = await Bun.file(path).json()
+  const json: unknown = JSON.parse(
+    new TextDecoder().decode(Bun.gunzipSync(await Bun.file(path).bytes()))
+  )
   if (!isObject(json) || !Array.isArray(json.elements)) {
     throw new Error(`${path}: expected an object with an "elements" array`)
   }
@@ -99,17 +120,6 @@ const centroid = (ring: Point[]): Point => {
     ring.reduce((a, p) => a + p[0], 0) / n,
     ring.reduce((a, p) => a + p[1], 0) / n
   ]
-}
-
-const contains = (ring: Point[], [px, py]: Point): boolean => {
-  let inside = false
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i] as Point
-    const [xj, yj] = ring[j] as Point
-    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi)
-      inside = !inside
-  }
-  return inside
 }
 
 /** Open ring: drops the closing point that repeats the first. */
@@ -152,30 +162,47 @@ const metres = (value: string | undefined): number | null => {
 const LEVEL_HEIGHT = 3.2
 const DEFAULT_HEIGHT = 12
 
-const heightOf = (tags: Tags) => {
-  const height = metres(tags.height)
-  const levels = metres(tags['building:levels'])
-  const minHeight = metres(tags.min_height)
-  const minLevel = metres(tags['building:min_level'])
-  return {
-    top: height ?? (levels !== null ? levels * LEVEL_HEIGHT : DEFAULT_HEIGHT),
-    base: minHeight ?? (minLevel !== null ? minLevel * LEVEL_HEIGHT : 0),
-    known: height !== null || levels !== null
-  }
-}
-
 // The station itself is modelled; skip anything whose centre falls on the deck.
 const onStation = ([x, s]: Point) =>
   x > -55 && x < 53 && s > ZONE_C_END && s < ZONE_B_END
 
-const [buildingsPath, ...mapPaths] = Bun.argv.slice(2)
-if (!buildingsPath || mapPaths.length === 0) {
-  throw new Error(
-    'usage: bun scripts/build-context.ts <buildings.json> <osm-map.json>...'
-  )
-}
+const buildingsPath = 'sources/osm/buildings.json.gz'
+const mapPaths = [
+  'shore',
+  'strips/s1',
+  'strips/s2',
+  'strips/s3',
+  'strips/s4',
+  'map'
+].map((name) => `sources/osm/${name}.json.gz`)
 
 const buildingElements = await readElements<OverpassElement>(buildingsPath)
+const lidar = await readLidar('sources/lidar')
+
+/**
+ * Heights from OSM tags where a mapper gave them, otherwise measured in the LiDAR, otherwise
+ * guessed. Null for a footprint where the LiDAR finds no building standing.
+ */
+const heightOf = (tags: Tags, footprint: Point[]) => {
+  const height = metres(tags.height)
+  const levels = metres(tags['building:levels'])
+  const minHeight = metres(tags.min_height)
+  const minLevel = metres(tags['building:min_level'])
+  const base = minHeight ?? (minLevel !== null ? minLevel * LEVEL_HEIGHT : 0)
+  const tagged = height ?? (levels !== null ? levels * LEVEL_HEIGHT : null)
+  if (tagged !== null) return { base, top: tagged, heightSource: 'osm' }
+  const measured = measuredHeight(
+    lidar,
+    footprint.map((p) => {
+      const { lat, lon } = unproject(p)
+      return toTm06(lat, lon)
+    })
+  )
+  if (measured === 'absent') return null
+  if (measured === null)
+    return { base, top: DEFAULT_HEIGHT, heightSource: 'guess' }
+  return { base, top: Math.round(measured * 10) / 10, heightSource: 'lidar' }
+}
 
 const raw = buildingElements.flatMap((el) => {
   const tags = el.tags ?? {}
@@ -188,7 +215,14 @@ const raw = buildingElements.flatMap((el) => {
         ? stitchOuter(el.members)
         : null
   if (!ring || ring.length < 3 || Math.abs(area(ring)) < 4) return []
-  return [{ ring, tags, isPart: !tags.building && !!tags['building:part'] }]
+  return [
+    {
+      id: `${el.type} ${el.id}`,
+      ring,
+      tags,
+      isPart: !tags.building && !!tags['building:part']
+    }
+  ]
 })
 
 /** Counter-clockwise rings extrude and triangulate with upward, outward faces. */
@@ -196,15 +230,19 @@ const counterClockwise = (ring: Point[]): Point[] =>
   area(ring) > 0 ? ring : [...ring].reverse()
 
 const partCentres = raw.filter((b) => b.isPart).map((b) => centroid(b.ring))
+const absent: string[] = []
 const buildings = raw
   .filter((b) => !onStation(centroid(b.ring)))
   // Only buildings that fit inside the diorama, so none is drawn cut open.
   .filter((b) => b.ring.every(([x, s]) => insideDiorama(x, s)))
   // An outline that has building:part pieces inside it is drawn by those pieces.
-  .filter((b) => b.isPart || !partCentres.some((c) => contains(b.ring, c)))
-  .map(({ ring, tags }) => {
-    const { top, base, known } = heightOf(tags)
-    return { footprint: counterClockwise(ring), base, top, known }
+  .filter((b) => b.isPart || !partCentres.some((c) => inside(c, b.ring)))
+  .flatMap(({ id, ring, tags }) => {
+    const footprint = counterClockwise(ring)
+    const height = heightOf(tags, footprint)
+    if (height) return [{ footprint, ...height }]
+    absent.push(id)
+    return []
   })
 
 /** The part of a ring on one side of a vertical or horizontal line (Sutherland–Hodgman). */
@@ -670,6 +708,7 @@ const metroTunnels = {
 
 const out = {
   attribution: '© OpenStreetMap contributors (ODbL)',
+  lidarAttribution: '© Direção-Geral do Território (CC BY 4.0)',
   buildings,
   water: dioramaWater,
   roads,
@@ -685,9 +724,14 @@ const out = {
 await Bun.write('src/data/context.json', JSON.stringify(out))
 console.log(
   `wrote src/data/context.json: ${buildings.length} buildings ` +
-    `(${buildings.filter((b) => b.known).length} with a height tag), ` +
+    `(heights: ${['osm', 'lidar', 'guess'].map((s) => `${buildings.filter((b) => b.heightSource === s).length} ${s}`).join(', ')}), ` +
     `${dioramaWater.length} water areas, ${rails.length} rail lines, ` +
     `${Object.values(roads).flat().length} road lines, ${greens.length} green areas, ` +
     `${trees.length} trees, train route ` +
     `${trainRoute.south.length} + ${trainRoute.north.length} points`
 )
+if (absent.length > 0)
+  console.log(
+    `left out ${absent.length} OSM buildings that the LiDAR does not find standing: ` +
+      absent.join(', ')
+  )

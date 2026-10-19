@@ -10,7 +10,7 @@ Each code comment that cites a source uses the short name in the heading of its 
 - Licence: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors. Credit them wherever the model shows map data.
 - Retrieved: 2026-10-15.
 - Content: `buildings.json.gz` is an Overpass answer for the buildings. `map.json.gz`, `shore.json.gz` and `strips/s1–s4.json.gz` are OSM API map calls. The header of `scripts/build-context.ts` gives each query.
-- Use: `bun run context` turns them into `src/data/context.json`. Give the map calls in the order shore, s1, s2, s3, s4, map, or the output changes.
+- Use: `bun run context` turns them into `src/data/context.json`. It reads the map calls in the order shore, s1, s2, s3, s4, map, because another order changes the output.
 
 ## Published images
 
@@ -41,10 +41,12 @@ Each code comment that cites a source uses the short name in the heading of its 
 
 ## LiDAR: DGT survey of 2024
 
-- Folder: `lidar/`, ignored by git. The eight GeoTIFF tiles take 87 MB.
-- Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), © Direção-Geral do Território.
-- Origin: the dataset [Dados LiDAR de Portugal Continental](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/). The download links on `cdd.dgterritorio.gov.pt` expire, so get new ones from the dataset page.
-- Content: the surface model (MDS) and the terrain model (MDT) at 50 cm, tiles 115200, 115201, 116200 and 116201.
+- Folder: `lidar/`, ignored by git. The eight GeoTIFF tiles take 91 MB.
+- Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), © Direção-Geral do Território. The dados.gov.pt API and the STAC metadata of the collections MDS-50cm and MDT-50cm both state it.
+- Retrieved: 2026-10-19.
+- Origin: the dataset [Dados LiDAR de Portugal Continental](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/). Downloads from `cdd.dgterritorio.gov.pt` need a free account, and each link works only once. To find tiles without an account, query the public STAC index: `https://dgt-be.a.incd.pt:8081/collections/MDS-50cm/items?bbox=…` (or `MDT-50cm`).
+- Content: the surface model (MDS) and the terrain model (MDT) at 50 cm, tiles 115200, 115201, 116200 and 116201, as `MDS-50cm-<tile>-07-2024_v01.tif` and `MDT-50cm-<tile>-07-2024_v01.tif`. The rasters use PT-TM06/ETRS89 (EPSG:3763), from their GeoKeys. A secondary source (the GMT.jl DGT LiDAR tutorial) gives the Cascais vertical datum.
+- Use: `bun run context` gives each building without a `height` or `building:levels` tag in OSM the 70th percentile of surface minus terrain inside its outline. The [3D BAG](https://docs.3dbag.nl/en/schema/layers/) uses the same rule for its LoD1.2 blocks. Both models read 0 over the Tagus and its docks, so buildings there get no measured height.
 
 ## Web pages
 

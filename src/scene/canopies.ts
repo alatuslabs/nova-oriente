@@ -13,6 +13,7 @@ import {
   LENS_TOP
 } from '../model/dimensions'
 import type { PlanPoint } from '../model/layout'
+import { distanceToRing, inside } from '../model/polygon'
 import {
   geometryFrom,
   InstanceBatch,
@@ -23,41 +24,6 @@ import {
   world
 } from './frame'
 import { materials } from './materials'
-
-const distanceToSegment = (
-  [px, ps]: PlanPoint,
-  [ax, as]: PlanPoint,
-  [bx, bs]: PlanPoint
-): number => {
-  const dx = bx - ax
-  const ds = bs - as
-  const t = Math.max(
-    0,
-    Math.min(1, ((px - ax) * dx + (ps - as) * ds) / (dx * dx + ds * ds || 1))
-  )
-  return Math.hypot(px - ax - t * dx, ps - as - t * ds)
-}
-
-const distanceToRing = (p: PlanPoint, ring: PlanPoint[]): number =>
-  ring.reduce(
-    (best, a, i) =>
-      Math.min(
-        best,
-        distanceToSegment(p, a, ring[(i + 1) % ring.length] as PlanPoint)
-      ),
-    Number.POSITIVE_INFINITY
-  )
-
-const inside = ([px, ps]: PlanPoint, ring: PlanPoint[]): boolean => {
-  let result = false
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, si] = ring[i] as PlanPoint
-    const [xj, sj] = ring[j] as PlanPoint
-    if (si > ps !== sj > ps && px < ((xj - xi) * (ps - si)) / (sj - si) + xi)
-      result = !result
-  }
-  return result
-}
 
 const meshFrom = (
   positions: number[],
