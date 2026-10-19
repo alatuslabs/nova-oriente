@@ -16,14 +16,28 @@
     }
   },
   "css": {
-    "formatter": { "enabled": true, "quoteStyle": "single" },
-    "parser": { "cssModules": true }
+    "formatter": {
+      "enabled": true,
+      "quoteStyle": "single"
+    },
+    "parser": {
+      "cssModules": true
+    }
   },
   "html": {
-    "formatter": { "enabled": true }
+    "formatter": {
+      "enabled": true
+    },
+    "experimentalFullSupportEnabled": true
   },
   "files": {
-    "includes": ["**", "!dist", "!src/data", "!sources"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/.astro",
+      "!packages/context/context.json",
+      "!sources"
+    ]
   },
   "vcs": {
     "enabled": true,

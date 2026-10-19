@@ -1,0 +1,17 @@
+{
+  "name": "@nova-oriente/context",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./context.json": "./context.json"
+  },
+  "scripts": {
+    "context": "bun src/build-context.ts"
+  },
+  "dependencies": {
+    "@nova-oriente/model": "workspace:*"
+  },
+  "devDependencies": {
+    "geotiff": "3.0.5"
+  }
+}

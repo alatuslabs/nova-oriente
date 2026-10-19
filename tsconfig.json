@@ -27,5 +27,7 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": false
-  }
+  },
+  // apps/web has its own tsconfig, which `astro check` reads.
+  "exclude": ["apps", "node_modules"]
 }

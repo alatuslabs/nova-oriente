@@ -12,11 +12,20 @@ bun install
 bun run dev
 ```
 
-`bun run build` writes a single self-contained page to `dist/index.html`; it loads nothing from other hosts. Checks: `bun run typecheck`, `bun run lint` and `bun test`.
+`bun run build` writes the static site to `apps/web/dist/`. It loads nothing from other hosts. Checks: `bun run typecheck`, `bun run lint` and `bun test`. `bun run context` makes `packages/context/context.json` again from the files in `sources/`.
+
+## Structure
+
+The repository is a Bun workspace. Each package depends only on the packages above it in this list.
+
+- `packages/model`: the dimensions, the plan layout and the track ladders, with their tests. It does not use three.js.
+- `packages/context`: the script that makes `context.json` from OpenStreetMap and the LiDAR tiles, and the file itself.
+- `packages/scene`: the three.js builders and the camera rig.
+- `apps/web`: the Astro site. It renders the page and the dimension table at build time and starts the viewer in the browser.
 
 ## Sources
 
-Dimensions come from the 2025 drawing set in the environmental impact study (consultation PF0103), measured against the axis grids and level marks, and from OpenStreetMap, which agrees with the drawings to within half a metre. Measurements on the full sheets correct the first measurements on low-resolution copies of the same sheets: the arch, the roof level and edges, the platform lengths, the row names and the Metro tunnel. Each corrected value cites its sheet. The underground follows the TML wayfinding guide, the plans of levels −5 and −4, section 08 and OSM. The footbridges to the Vasco da Gama centre follow the 2025 set and Betar, who designed their repair. Building heights come from OSM tags where mappers gave them. The other buildings take their height from the LiDAR survey that the Direção-Geral do Território flew in 2024. The script takes the 70th percentile of surface minus terrain inside each outline, as the 3D BAG does. Every value lives in `src/model/dimensions.ts` or `src/model/underground.ts` with its source. [`sources/README.md`](sources/README.md) lists every source file, its licence and where to get it.
+Dimensions come from the 2025 drawing set in the environmental impact study (consultation PF0103), measured against the axis grids and level marks, and from OpenStreetMap, which agrees with the drawings to within half a metre. Measurements on the full sheets correct the first measurements on low-resolution copies of the same sheets: the arch, the roof level and edges, the platform lengths, the row names and the Metro tunnel. Each corrected value cites its sheet. The underground follows the TML wayfinding guide, the plans of levels −5 and −4, section 08 and OSM. The footbridges to the Vasco da Gama centre follow the 2025 set and Betar, who designed their repair. Building heights come from OSM tags where mappers gave them. The other buildings take their height from the LiDAR survey that the Direção-Geral do Território flew in 2024. The script takes the 70th percentile of surface minus terrain inside each outline, as the 3D BAG does. Every value lives in `packages/model/src/dimensions.ts` or `packages/model/src/underground.ts` with its source. [`sources/README.md`](sources/README.md) lists every source file, its licence and where to get it.
 
 ## Guesses
 

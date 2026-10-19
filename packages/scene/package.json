@@ -1,0 +1,16 @@
+{
+  "name": "@nova-oriente/scene",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@nova-oriente/context": "workspace:*",
+    "@nova-oriente/model": "workspace:*",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0"
+  }
+}

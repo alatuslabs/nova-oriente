@@ -1,0 +1,62 @@
+---
+import About from './About.astro'
+---
+
+<header class="title-block glass">
+  <div class="title-row">
+    <h1>Gare do Oriente</h1>
+    <button
+      type="button"
+      class="minimize"
+      id="minimize"
+      aria-expanded="true"
+      aria-controls="title-body"
+      aria-label="Description and settings"
+    >
+      <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4 10 8 6l4 4"></path>
+      </svg>
+    </button>
+  </div>
+  <div class="fold fold-body" id="title-body">
+    <div class="fold-inner">
+      <div class="fold fold-main">
+        <div class="fold-inner stack">
+          <p class="summary">
+            The planned expansion for high-speed rail: two new rows of trees,
+            platforms 420 m long and a 220 m twin arch. Modelled to the
+            dimensions on the drawings of its environmental impact study. Drag
+            to turn the model, and turn it under the street to see the Metro.
+          </p>
+          <div class="settings">
+            <label
+              ><input type="checkbox" id="show-dimensions">
+              Dimensions</label
+            >
+            <label
+              ><input type="checkbox" id="show-new">
+              New structure in yellow</label
+            >
+          </div>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="about-toggle"
+        id="about-toggle"
+        aria-expanded="false"
+        aria-controls="about"
+      >
+        About this model
+        <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M4 10 8 6l4 4"></path>
+        </svg>
+      </button>
+      <div class="fold fold-about">
+        <div class="fold-inner">
+          <About />
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

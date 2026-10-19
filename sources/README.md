@@ -9,8 +9,8 @@ Each code comment that cites a source uses the short name in the heading of its 
 - Folder: `osm/`, in git, gzipped.
 - Licence: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors. Credit them wherever the model shows map data.
 - Retrieved: 2026-10-15.
-- Content: `buildings.json.gz` is an Overpass answer for the buildings. `map.json.gz`, `shore.json.gz` and `strips/s1–s4.json.gz` are OSM API map calls. The header of `scripts/build-context.ts` gives each query.
-- Use: `bun run context` turns them into `src/data/context.json`. It reads the map calls in the order shore, s1, s2, s3, s4, map, because another order changes the output.
+- Content: `buildings.json.gz` is an Overpass answer for the buildings. `map.json.gz`, `shore.json.gz` and `strips/s1–s4.json.gz` are OSM API map calls. The header of `packages/context/src/build-context.ts` gives each query.
+- Use: `bun run context` turns them into `packages/context/context.json`. It reads the map calls in the order shore, s1, s2, s3, s4, map, because another order changes the output.
 
 ## 2025 set: environmental impact study PF0103
 

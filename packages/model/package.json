@@ -1,0 +1,8 @@
+{
+  "name": "@nova-oriente/model",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

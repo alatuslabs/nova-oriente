@@ -2,25 +2,22 @@
   "name": "nova-oriente",
   "type": "module",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "bun ./index.html",
-    "build": "bun build --compile --target=browser --minify ./index.html --outdir=dist",
-    "context": "bun scripts/build-context.ts",
+    "dev": "bun --filter @nova-oriente/web dev",
+    "build": "bun --filter @nova-oriente/web build",
+    "context": "bun --filter @nova-oriente/context context",
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && bun --filter @nova-oriente/web typecheck",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write ."
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@types/bun": "latest",
-    "@types/three": "0.186.0",
-    "geotiff": "3.0.5"
-  },
-  "peerDependencies": {
-    "typescript": "^7"
-  },
-  "dependencies": {
-    "three": "0.186.1"
+    "typescript": "6.0.3"
   }
 }
