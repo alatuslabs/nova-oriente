@@ -60,6 +60,25 @@ body {
   line-height: 1.45;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
+/* Only the page content fades. The header and the footer stay in place. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+.site-footer {
+  view-transition-name: site-footer;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-out);
+}
+
 h1,
 h2 {
   text-wrap: balance;
