@@ -12,25 +12,34 @@ Each code comment that cites a source uses the short name in the heading of its 
 - Content: `buildings.json.gz` is an Overpass answer for the buildings. `map.json.gz`, `shore.json.gz` and `strips/s1–s4.json.gz` are OSM API map calls. The header of `scripts/build-context.ts` gives each query.
 - Use: `bun run context` turns them into `src/data/context.json`. It reads the map calls in the order shore, s1, s2, s3, s4, map, because another order changes the output.
 
-## Published images
-
-- Folder: `images/`, ignored by git.
-- Licence: none stated. The images belong to their authors.
-- Retrieved: 2026-10-15. The user supplied them.
-- History: commits up to 7c57ba3 hold them in `assets/`. `git show c7967d3:assets/<file>` gets a copy.
-- Content: the first images of the project. They are three cross-sections at 1:250, a long section at 1:500 with the level −4 plan, both elevations at 1:1000, an axonometric and an aerial render.
-
 ## 2025 set: environmental impact study PF0103
 
 - Folder: `eia/`, ignored by git.
 - Licence: none. The drawing sheets carry "© 2025 Santiago Calatrava LLC. All rights reserved."
 - Retrieved: 2026-10-19.
-- Origin: the public consultation [Quadruplicação da Linha de Cintura e Modernização da Linha do Norte](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte), open from 2026-10-15 to 2026-11-25. The consultation page links each file on `siliamb.apambiente.pt`.
+- Origin: the public consultation [Quadruplicação da Linha de Cintura e Modernização da Linha do Norte](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte), open from 2026-10-15 to 2026-11-25. Infraestruturas de Portugal is the proponent. The consultation page links each file on `siliamb.apambiente.pt`.
 - Content:
-  - `anexo-9.1-c/` holds sheets of the 2025 drawing set (Anexo 9.1 C, folder `C_EO_VFT/EO`). A050–A130 are plans per level and A200–A210 are sections, all at 1:1000. C060–C080 are the long section on axis M with the plans of levels −4, −3 and −2, at 1:500.
+  - `anexo-9.1-c/` holds sheets of the 2025 drawing set (Anexo 9.1 C, folder `C_EO_VFT/EO`). A050–A130 are plans per level, A200–A210 are sections and A300 holds the elevations, all at 1:1000. C000–C002 are perspectives. C060–C080 and C100–C130 are long sections with plans of each level, at 1:500. C220–C223 are sections at 1:250. C221 and C222 add the long section on axis M, and C223 is the long section on axis J. C222 and C223 show the alternative structure of the extension. D130–D133 are the roof plans of zones A to D at +43.50, and D290 holds sections on axis 03 at 1:500.
   - `anexo-9.3.pdf` describes the construction phases A to G of the new bridge.
-  - `relatorio-sintese/` holds text that we extracted from the main report (Relatório Síntese).
+  - `relatorio-sintese/` holds Part A of the main report (Relatório Síntese, `PF0103_PE_10_01_02_00_RS_A_02.pdf`) and text extracts of Parts A and B.
   - `indice-anexos.pdf` and `indice-desenhos.pdf` list all annexes and drawings.
+
+## Images: copies from the 2025 set
+
+- Folder: `images/`, ignored by git.
+- Licence: as for the 2025 set.
+- Origin: the 2025 set. The table gives the document and the sheet or figure of each image.
+
+| File | Document | Sheet or figure |
+| --- | --- | --- |
+| `HUrMnWcXQAAQQNS.jpeg` | Anexo 9.1 C | sheet C220, sections on axes 08, 00 and 01, 1:250 |
+| `HUsuawuXwAA-8Qy.png` | Anexo 9.1 C | sheet C220, section 00, enlarged |
+| `HUrMnAdWoAAHk86.jpeg` | Anexo 9.1 C | sheet C060, long section on axis M and plan of level −4, 1:500 |
+| `HUrMmpsWAAA8jHQ.jpeg` | Anexo 9.1 C | sheet A300, east elevation and west elevation 1, 1:1000 |
+| `HUszD_sXAAAPmeZ.jpeg` | Anexo 9.3 | Figura 11, p. 14 |
+| `HUrQNaAXgAAPKYG.jpeg` | Relatório Síntese, Part A | Figura 3.86, top, p. 137 |
+| `HUrDe6NWYAAmKhx.jpeg` | Relatório Síntese, Part A | Figura 3.87, top, p. 138 |
+| `HUrDfObWMAExZYH.jpeg` | Relatório Síntese, Part A | Figura 3.87, bottom, p. 138 |
 
 ## TML guide: station wayfinding guide
 
