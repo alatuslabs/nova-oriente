@@ -13,18 +13,17 @@ import {
   EXISTING_TREE_RANGE,
   HALF_MODULE,
   ISLAND_Q_X,
-  LADDER_START,
   MODULE,
   NEW_DECK_EDGE_PAST_O,
   NEW_ROWS,
   NEW_TREE_RANGE,
   OVERHANG_ACROSS,
   OVERHANG_ALONG,
+  RAIL_PROFILE,
   ROOF_LOW,
   ROOF_SLOPE,
   ROWS,
   type RowName,
-  TRACK_JOIN,
   TRACK_OFFSET
 } from './dimensions'
 
@@ -39,29 +38,40 @@ export const DECK_WEST = rowX('O') - NEW_DECK_EDGE_PAST_O
 export const isNewRow = (row: RowName): boolean => NEW_ROWS.includes(row)
 
 /**
- * Track centre lines: 8 existing tracks either side of islands Q, R, T and U and 3 new ones,
- * with the stretch each runs on the station grid. The existing tracks leave the grid at
- * TRACK_JOIN, where the railway takes over with the OSM alignment. The new ones leave it at
- * LADDER_START, where the railway takes them onto the existing line.
+ * Track centre lines on the station grid, from -TRACK_JOIN to TRACK_JOIN: 8 existing tracks
+ * either side of islands Q, R, T and U and 3 new ones.
  */
-export const tracks = (): {
-  x: number
-  isNew: boolean
-  from: number
-  to: number
-}[] => {
-  const fresh = { isNew: true, from: -LADDER_START, to: LADDER_START }
-  const existing = { isNew: false, from: -TRACK_JOIN, to: TRACK_JOIN }
-  return [
-    { x: rowX('O') + TRACK_OFFSET, ...fresh },
-    { x: rowX('P') - TRACK_OFFSET, ...fresh },
-    { x: rowX('P') + TRACK_OFFSET, ...fresh },
-    ...ROWS.filter((r) => !isNewRow(r)).flatMap((r) => [
-      { x: rowX(r) - TRACK_OFFSET, ...existing },
-      { x: rowX(r) + TRACK_OFFSET, ...existing }
-    ])
-  ]
+export const tracks = (): { x: number; isNew: boolean }[] => [
+  { x: rowX('O') + TRACK_OFFSET, isNew: true },
+  { x: rowX('P') - TRACK_OFFSET, isNew: true },
+  { x: rowX('P') + TRACK_OFFSET, isNew: true },
+  ...ROWS.filter((r) => !isNewRow(r)).flatMap((r) => [
+    { x: rowX(r) - TRACK_OFFSET, isNew: false },
+    { x: rowX(r) + TRACK_OFFSET, isNew: false }
+  ])
+]
+
+/** Rail level at s, linear between the points of RAIL_PROFILE. */
+export const railLevel = (s: number): number => {
+  const first = RAIL_PROFILE[0]
+  const last = RAIL_PROFILE.at(-1)
+  if (!first || !last) throw new Error('RAIL_PROFILE is empty')
+  if (s <= first[0]) return first[1]
+  if (s >= last[0]) return last[1]
+  for (let i = 1; i < RAIL_PROFILE.length; i++) {
+    const [s0, z0] = RAIL_PROFILE[i - 1] ?? first
+    const [s1, z1] = RAIL_PROFILE[i] ?? last
+    if (s <= s1) return z0 + ((z1 - z0) * (s - s0)) / (s1 - s0)
+  }
+  return last[1]
 }
+
+/** The along-track positions from `from` to `to` where the rail level changes slope, with both. */
+export const railStops = (from: number, to: number): number[] => [
+  from,
+  ...RAIL_PROFILE.map(([s]) => s).filter((s) => s > from && s < to),
+  to
+]
 
 const treeRange = (row: RowName): number =>
   isNewRow(row) ? NEW_TREE_RANGE : EXISTING_TREE_RANGE

@@ -1,11 +1,12 @@
-// All from OpenStreetMap, with building heights from OSM tags or the DGT LiDAR survey.
+// All from OpenStreetMap, standing on the terrain, with building levels from OSM tags or the DGT
+// LiDAR survey.
 
 import context from '@nova-oriente/context/context.json'
-import { GROUND } from '@nova-oriente/model/dimensions'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { shapeFrom, toPlan, world } from './frame'
 import { materials } from './materials'
+import { terrainAt } from './terrain'
 
 const buildings = (group: THREE.Group) => {
   // See-through buildings mark guessed heights.
@@ -18,7 +19,7 @@ const buildings = (group: THREE.Group) => {
             depth: b.top - b.base,
             bevelEnabled: false
           }),
-          GROUND + b.base
+          b.base
         )
       )
     const merged = mergeGeometries(parts)
@@ -58,7 +59,7 @@ const trees = (group: THREE.Group) => {
     const r = hash(x, s)
     const height = 6 + r * 4
     const radius = 2.2 + r * 1.4
-    const base = world(x, s, GROUND)
+    const base = world(x, s, terrainAt(x, s))
     trunk.setMatrixAt(
       i,
       new THREE.Matrix4()

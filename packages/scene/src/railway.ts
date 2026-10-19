@@ -1,121 +1,146 @@
-import context from '@nova-oriente/context/context.json'
+import { APPROACH_TRACKS } from '@nova-oriente/model/approach-tracks'
 import {
-  GROUND,
-  LADDER_START,
-  RAIL,
   TRACK_GAUGE,
+  TRACK_JOIN,
   ZONE_B_END,
   ZONE_C_END
 } from '@nova-oriente/model/dimensions'
-import { DIORAMA } from '@nova-oriente/model/diorama'
-import { ladder } from '@nova-oriente/model/ladder'
-import { type PlanPoint, tracks } from '@nova-oriente/model/layout'
+import { type PlanPoint, railLevel, tracks } from '@nova-oriente/model/layout'
 import { segments } from '@nova-oriente/model/polygon'
+import { WALL_M10 } from '@nova-oriente/model/walls'
 import * as THREE from 'three'
 import {
   geometryFrom,
   InstanceBatch,
   memberMatrix,
   quad,
-  toPoints,
   unitBox,
   world
 } from './frame'
 import { materials } from './materials'
+import { terrainAt } from './terrain'
 
 const BALLAST_HALF_WIDTH = 1.7
-/** Embankment side slope: 1.5 horizontal to 1 vertical, a common earthworks slope. */
-const SLOPE = 1.5
-const BALLAST_TOP = RAIL - 0.17
-const EMBANKMENT_TOP = RAIL - 0.5
+const BALLAST_DEPTH = 0.17
+const ballastTop = (s: number) => railLevel(s) - BALLAST_DEPTH
 
 const onDeck = (s: number) => s > ZONE_C_END && s < ZONE_B_END
-const FOOT = BALLAST_HALF_WIDTH + SLOPE * (EMBANKMENT_TOP - GROUND)
 
-const EDGES: [axis: 0 | 1, value: number][] = [
-  [0, DIORAMA.west],
-  [0, DIORAMA.east],
-  [1, DIORAMA.south],
-  [1, DIORAMA.north]
-]
+const gridX = tracks().map((t) => t.x)
 
-/**
- * Without a cut face, an embankment would show open where a line leaves the square.
- */
-const cutFace = (end: PlanPoint, before: PlanPoint, out: number[]) => {
-  const edge = EDGES.find(([axis, value]) => Math.abs(end[axis] - value) < 0.2)
-  if (!edge || onDeck(end[1])) return
-  const [axis, value] = edge
-  const length = Math.hypot(end[0] - before[0], end[1] - before[1])
-  if (length === 0) return
-  const d: PlanPoint = [
-    (end[0] - before[0]) / length,
-    (end[1] - before[1]) / length
-  ]
-  const n: PlanPoint = [-d[1], d[0]]
-  const onCut = (offset: number, z: number) => {
-    const p: PlanPoint = [end[0] + n[0] * offset, end[1] + n[1] * offset]
-    const t = Math.abs(d[axis]) > 1e-6 ? (value - p[axis]) / d[axis] : 0
-    return world(p[0] + d[0] * t, p[1] + d[1] * t, z)
-  }
-  const w = BALLAST_HALF_WIDTH
-  quad(
-    out,
-    onCut(-FOOT, GROUND),
-    onCut(-w, EMBANKMENT_TOP),
-    onCut(w, EMBANKMENT_TOP),
-    onCut(FOOT, GROUND)
+/** A line that starts or ends at ±TRACK_JOIN meets its grid track there exactly. */
+const onGrid = (line: PlanPoint[]): PlanPoint[] =>
+  line.map(([x, s]) =>
+    Math.abs(Math.abs(s) - TRACK_JOIN) < 0.01
+      ? [gridX.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)), s]
+      : [x, s]
   )
-}
-
-const xAt = (line: PlanPoint[], s: number): number | null => {
-  for (const [[ax, as], [bx, bs]] of segments(line)) {
-    if (as !== bs && (as - s) * (bs - s) <= 0)
-      return ax + ((bx - ax) * (s - as)) / (bs - as)
-  }
-  return null
-}
 
 /**
- * Both ladders: the new tracks, farthest first, onto the westernmost OSM track. That track drifts
- * a few centimetres along the ladder, so the first pass finds where each ladder ends.
+ * The fill behind wall M10, level with the ballast, from the wall east to the existing
+ * embankment, every FILL_STEP metres along the wall. In the LiDAR the top of that embankment lies
+ * up to half a metre below the ballast, under the existing tracks.
  */
-const connections = (lines: PlanPoint[][]): PlanPoint[][] => {
-  const westmost = (s: number) =>
-    Math.min(
-      ...lines.flatMap((line) => {
-        const x = xAt(line, s)
-        return x === null ? [] : [x]
-      })
-    )
-  const fresh = tracks()
-    .filter((t) => t.isNew)
-    .map((t) => t.x)
-    .sort((a, b) => a - b)
-  return ([1, -1] as const).flatMap((dir) => {
-    const first = ladder(fresh, westmost(dir * LADDER_START), LADDER_START, dir)
-    const end = first[0]?.at(-1)
-    return end ? ladder(fresh, westmost(end[1]), LADDER_START, dir) : first
-  })
+const FILL_STEP = 2
+/** Within this depth below the ballast, the terrain counts as the existing embankment. */
+const EMBANKMENT_TOP = 1
+/** How far east of the wall the fill may reach before the terrain meets it. */
+const FILL_REACH = 40
+
+const wall = (stems: number[], fill: number[]) => {
+  const [first] = WALL_M10.line
+  if (!first) return
+  let along = 0
+  const length = segments(WALL_M10.line).reduce(
+    (sum, [a, b]) => sum + Math.hypot(b[0] - a[0], b[1] - a[1]),
+    0
+  )
+  for (const [a, b] of segments(WALL_M10.line)) {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1])
+    // East of a line running north.
+    const east: PlanPoint = [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]
+    const n = Math.ceil(d / FILL_STEP)
+    for (let k = 0; k < n; k++) {
+      const p = (t: number): PlanPoint => [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t
+      ]
+      const [p0, p1] = [p(k / n), p((k + 1) / n)]
+      const footing =
+        length - (along + (d * k) / n) <= WALL_M10.lengthB
+          ? WALL_M10.footingB
+          : WALL_M10.footingA
+      // The outer face stands plumb on the crown line; the inner face leans out to the base.
+      for (const offset of [0, null] as const) {
+        const top = offset ?? WALL_M10.stemTop
+        const base = offset ?? WALL_M10.stemBase
+        quad(
+          stems,
+          world(p0[0] + east[0] * base, p0[1] + east[1] * base, footing),
+          world(p1[0] + east[0] * base, p1[1] + east[1] * base, footing),
+          world(p1[0] + east[0] * top, p1[1] + east[1] * top, WALL_M10.crown),
+          world(p0[0] + east[0] * top, p0[1] + east[1] * top, WALL_M10.crown)
+        )
+      }
+      quad(
+        stems,
+        world(p0[0], p0[1], WALL_M10.crown),
+        world(p1[0], p1[1], WALL_M10.crown),
+        world(
+          p1[0] + east[0] * WALL_M10.stemTop,
+          p1[1] + east[1] * WALL_M10.stemTop,
+          WALL_M10.crown
+        ),
+        world(
+          p0[0] + east[0] * WALL_M10.stemTop,
+          p0[1] + east[1] * WALL_M10.stemTop,
+          WALL_M10.crown
+        )
+      )
+      const reach = (q: PlanPoint) => {
+        const level = ballastTop(q[1])
+        let r = WALL_M10.stemTop
+        while (
+          r < FILL_REACH &&
+          terrainAt(q[0] + east[0] * r, q[1] + east[1] * r) <
+            level - EMBANKMENT_TOP
+        )
+          r += 1
+        return r
+      }
+      const [r0, r1] = [reach(p0), reach(p1)]
+      const z0 = ballastTop(p0[1]) - 0.01
+      const z1 = ballastTop(p1[1]) - 0.01
+      quad(
+        fill,
+        world(
+          p0[0] + east[0] * WALL_M10.stemTop,
+          p0[1] + east[1] * WALL_M10.stemTop,
+          z0
+        ),
+        world(
+          p1[0] + east[0] * WALL_M10.stemTop,
+          p1[1] + east[1] * WALL_M10.stemTop,
+          z1
+        ),
+        world(p1[0] + east[0] * r1, p1[1] + east[1] * r1, z1),
+        world(p0[0] + east[0] * r0, p0[1] + east[1] * r0, z0)
+      )
+    }
+    along += d
+  }
 }
 
 export const buildRailway = (): THREE.Group => {
   const group = new THREE.Group()
   group.name = 'railway'
   const ballast: number[] = []
-  const earth: number[] = []
+  const skirts: number[] = []
+  const stems: number[] = []
+  const fill: number[] = []
   const rails = new InstanceBatch(unitBox, materials.rail)
 
-  const cuts: number[] = []
-  const osm = context.rails.map(toPoints)
-  ;[...osm, ...connections(osm)].forEach((points, index) => {
-    const [first, second] = points
-    const [last, beforeLast] = [
-      points[points.length - 1],
-      points[points.length - 2]
-    ]
-    if (first && second) cutFace(first, second, cuts)
-    if (last && beforeLast) cutFace(last, beforeLast, cuts)
+  APPROACH_TRACKS.map(onGrid).forEach((points, index) => {
     // Steps of 3 mm, which repeat every seven lines, stop the flicker where ballast overlaps.
     const lift = (index % 7) * 0.003
     for (const [[ax, as], [bx, bs]] of segments(points)) {
@@ -127,45 +152,55 @@ export const buildRailway = (): THREE.Group => {
       const at = (x: number, s: number, offset: number, z: number) =>
         world(x + nx * offset, s + ns * offset, z)
       const w = BALLAST_HALF_WIDTH
+      const [ta, tb] = [ballastTop(as) + lift, ballastTop(bs) + lift]
       quad(
         ballast,
-        at(ax, as, -w, BALLAST_TOP + lift),
-        at(bx, bs, -w, BALLAST_TOP + lift),
-        at(bx, bs, w, BALLAST_TOP + lift),
-        at(ax, as, w, BALLAST_TOP + lift)
+        at(ax, as, -w, ta),
+        at(bx, bs, -w, tb),
+        at(bx, bs, w, tb),
+        at(ax, as, w, ta)
       )
       for (const side of [-1, 1]) {
         const offset = (side * (TRACK_GAUGE + 0.07)) / 2
         rails.add(
           memberMatrix(
-            at(ax, as, offset, RAIL - 0.085),
-            at(bx, bs, offset, RAIL - 0.085),
+            at(ax, as, offset, railLevel(as) - BALLAST_DEPTH / 2),
+            at(bx, bs, offset, railLevel(bs) - BALLAST_DEPTH / 2),
             0.07,
-            0.17
+            BALLAST_DEPTH
           )
         )
       }
-      if (!onDeck(as) || !onDeck(bs)) {
-        for (const side of [-1, 1]) {
-          quad(
-            earth,
-            at(ax, as, side * w, EMBANKMENT_TOP),
-            at(ax, as, side * FOOT, GROUND),
-            at(bx, bs, side * FOOT, GROUND),
-            at(bx, bs, side * w, EMBANKMENT_TOP)
-          )
+      if (onDeck(as) && onDeck(bs)) continue
+      // The terrain grid rounds the crest of the embankment, so the ballast edge reaches down
+      // to it.
+      for (const side of [-1, 1]) {
+        const edge = (x: number, s: number) => {
+          const p = at(x, s, side * w, 0)
+          return terrainAt(p.x, -p.z)
         }
+        quad(
+          skirts,
+          at(ax, as, side * w, ta),
+          at(ax, as, side * w, edge(ax, as)),
+          at(bx, bs, side * w, edge(bx, bs)),
+          at(bx, bs, side * w, tb)
+        )
       }
     }
   })
+  wall(stems, fill)
 
   for (const [positions, material] of [
     [ballast, materials.trackBed],
-    [earth, materials.embankment],
-    [cuts, materials.embankmentCut]
+    [skirts, materials.embankment],
+    [stems, materials.concreteNew],
+    [fill, materials.embankment]
   ] as const) {
-    const mesh = new THREE.Mesh(geometryFrom(positions), material)
+    const geometry = geometryFrom(positions)
+    const mesh = new THREE.Mesh(geometry, material)
     mesh.receiveShadow = true
+    mesh.castShadow = material === materials.concreteNew
     group.add(mesh)
   }
   group.add(rails.build(false))

@@ -50,51 +50,60 @@ export const earthMaterial = (): THREE.MeshStandardMaterial =>
     emissiveIntensity: 0.5
   })
 
+/** Metres between samples of the top edge, as fine as the terrain grid. */
+const TOP_STEP = 4
+
 /**
- * `place` maps face coordinates (u along the face, z level) into world space. `material` comes
- * from earthMaterial.
+ * `place` maps face coordinates (u along the face, z level) into world space, and `top` gives
+ * the level of its top edge at u. `material` comes from earthMaterial.
  */
 export const earthFace = (
   u0: number,
   u1: number,
   openings: Opening[],
   place: (u: number, z: number) => THREE.Vector3,
+  top: (u: number) => number,
   material: THREE.Material
 ): THREE.Mesh => {
-  const us = cuts(
-    u0,
-    u1,
-    openings.flatMap((o) => o.u)
-  )
-  const zs = cuts(DIORAMA.base, GROUND, [
-    ...EARTH_LAYERS.map(([bottom]) => bottom),
-    ...openings.flatMap((o) => o.z)
+  const steps = Math.ceil((u1 - u0) / TOP_STEP)
+  const us = cuts(u0, u1, [
+    ...openings.flatMap((o) => o.u),
+    ...Array.from({ length: steps }, (_, k) => u0 + k * TOP_STEP)
   ])
   const positions: number[] = []
   const colors: number[] = []
   const color = new THREE.Color()
-  for (const [za, zb] of segments(zs)) {
-    const mid = (za + zb) / 2
-    const layer = EARTH_LAYERS.find(([bottom]) => mid > bottom)
-    color.set(layer?.[1] ?? '#2c3036')
-    for (const [ua, ub] of segments(us)) {
-      const umid = (ua + ub) / 2
+  const corner = (u: number, z: number) => {
+    const v = place(u, z)
+    positions.push(v.x, v.y, v.z)
+    colors.push(color.r, color.g, color.b)
+  }
+  for (const [ua, ub] of segments(us)) {
+    const [ta, tb] = [top(ua), top(ub)]
+    const umid = (ua + ub) / 2
+    const zs = cuts(DIORAMA.base, Math.max(ta, tb), [
+      ...EARTH_LAYERS.map(([bottom]) => bottom),
+      ...openings.flatMap((o) => o.z)
+    ])
+    for (const [za, zb] of segments(zs)) {
+      if (za >= Math.max(ta, tb)) continue
+      const mid = (za + zb) / 2
       const open = openings.some(
         (o) => umid > o.u[0] && umid < o.u[1] && mid > o.z[0] && mid < o.z[1]
       )
       if (open) continue
-      for (const [u, z] of [
-        [ua, za],
-        [ub, za],
-        [ub, zb],
-        [ua, za],
-        [ub, zb],
-        [ua, zb]
-      ] as const) {
-        const v = place(u, z)
-        positions.push(v.x, v.y, v.z)
-        colors.push(color.r, color.g, color.b)
-      }
+      color.set(EARTH_LAYERS.find(([bottom]) => mid > bottom)?.[1] ?? '#2c3036')
+      // The band ends at the top edge where that runs through it.
+      const [ha, hb] = [
+        Math.max(za, Math.min(zb, ta)),
+        Math.max(za, Math.min(zb, tb))
+      ]
+      corner(ua, za)
+      corner(ub, za)
+      corner(ub, hb)
+      corner(ua, za)
+      corner(ub, hb)
+      corner(ua, ha)
     }
   }
   const geometry = new THREE.BufferGeometry()

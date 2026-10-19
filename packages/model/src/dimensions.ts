@@ -77,7 +77,10 @@ export const OVERHANG_ALONG = 8.25
 /** Level 0, the bus bays, and level +2, the platforms (2025 set, A100 and A120 titles). */
 export const GROUND = 9.2
 export const PLATFORM = 20.25
-/** New platforms are 760 mm above rail (IP brief, 2024; 2025 set, main report). */
+/**
+ * New platforms are 760 mm above rail (IP brief, 2024; 2025 set, main report). Along the
+ * platforms the long profile of RAIL_PROFILE gives +19.480.
+ */
 export const RAIL = PLATFORM - 0.76
 /**
  * Deck thickness read off the long-section (11 px at 1:500; 2025 set, C120: soffit +17.1 near
@@ -179,22 +182,28 @@ export const NEW_PLATFORM_NOSE = (439.3 - 421.4) / 2
 export const TRACK_GAUGE = 1.668
 
 /**
- * Distance either side of axis 00 within which the eight existing OSM tracks still lie on the
- * station grid (within 0.05 m). Beyond it the model follows the OSM alignment, which fans in
- * to the four tracks of the Linha do Norte about 500 m out.
+ * Distance either side of axis 00 within which all eleven tracks lie on the station grid. There
+ * the project tracks of Anexo 9.1 A, sheets 019 and 020, lie within 0.25 m of the grid. Beyond
+ * it the model follows those tracks (approach-tracks.ts).
  */
 export const TRACK_JOIN = 150
 
 /**
- * No published drawing shows how the three new tracks join the line. The model gathers them,
- * from 10 m past each end of the new platforms, with a ladder of standard 60E1-300-1:9 turnouts
- * (300 m curve, crossing angle 1:9) onto the westernmost track of the existing line.
+ * Design rail level of the fast up track (VAR) as [s, level] points, level beyond either end
+ * (Anexo 9.1 A, sheets 019 and 020, long profile). The profile chainage is s + 13 027.4 m, from
+ * the hectometre posts H1, H5 and H6 to within 1 m. The sheets profile VAR only, and crossovers
+ * join every track to it.
  */
-export const TURNOUT_RADIUS = 300
-export const TURNOUT_ANGLE = Math.atan(1 / 9)
-export const LADDER_START = NEW_PLATFORM_LENGTH / 2 + 10
-/** How far along the line the OSM extract reaches either side of the station. */
-export const RAILWAY_REACH = 2500
+export const RAIL_PROFILE: readonly (readonly [s: number, level: number])[] = [
+  // km 12+873.487 and 12+974.522: -2.000 ‰ from the level of the 1998 tracks.
+  [-153.9, 19.682],
+  [-52.9, 19.48],
+  // km 13+193.344 and 13+355.697: +2.000 ‰.
+  [165.9, 19.48],
+  [328.3, 19.804],
+  // km 13+389.932 in the profile table, level beyond.
+  [362.5, 19.834]
+]
 
 /**
  * Existing canopies outside the trees, by OpenStreetMap way id, with levels from the drawings.

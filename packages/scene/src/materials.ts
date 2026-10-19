@@ -34,7 +34,9 @@ export const materials = {
   }),
   concreteNew: new THREE.MeshStandardMaterial({
     color: CONCRETE,
-    roughness: 0.92
+    roughness: 0.92,
+    // Wall M10 is single faces, seen from both sides.
+    side: THREE.DoubleSide
   }),
   platform: new THREE.MeshStandardMaterial({
     color: '#bdb9b1',
@@ -61,7 +63,6 @@ export const materials = {
     side: THREE.DoubleSide,
     depthWrite: false
   }),
-  ground: new THREE.MeshStandardMaterial({ color: '#cbc4b4', roughness: 1 }),
   // Dark, so the lit rooms below ground stand out against it. The sun never reaches it, so it
   // has a little emissive light.
   groundUnderside: new THREE.MeshStandardMaterial({
@@ -75,19 +76,10 @@ export const materials = {
     roughness: 1,
     side: THREE.DoubleSide
   }),
-  embankmentCut: new THREE.MeshStandardMaterial({
-    color: '#86745a',
-    roughness: 1,
-    side: THREE.DoubleSide
-  }),
   water: new THREE.MeshStandardMaterial({
     color: '#5f8ea3',
     roughness: 0.18,
-    metalness: 0.1,
-    // Lies on the slab like the street layers, above the lawns.
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -4
+    metalness: 0.1
   }),
   waterSection: new THREE.MeshStandardMaterial({
     color: '#3f6f87',

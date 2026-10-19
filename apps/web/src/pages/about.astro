@@ -7,21 +7,21 @@ import '../styles/about.css'
 ---
 
 <Layout
-  title="About the model · Nova Gare do Oriente"
+  title="About · Gare do Oriente expansion"
   description="The sources, main dimensions and guesses behind the unofficial 3D model of the expanded Gare do Oriente."
 >
   <main class="about">
     <h1>About the model</h1>
     <p class="lead">
-      Nova Gare do Oriente is an unofficial 3D model of the planned expansion of
-      Lisbon&apos;s Gare do Oriente for high-speed rail. Infraestruturas de
-      Portugal awarded the design to Santiago Calatrava&apos;s office in
-      February 2024 (<a
+      Infraestruturas de Portugal plans to widen the Gare do Oriente in Lisbon
+      for high-speed rail, from 8 tracks to 11, and to renovate the existing
+      station. In February 2024 it awarded the design to Santiago
+      Calatrava&apos;s office, which designed the station for Expo 98 (<a
         href="https://eco.sapo.pt/2024/02/16/projeto-de-renovacao-da-gare-do-oriente-para-a-alta-velocidade-vai-custar-85-milhoes/"
         hreflang="pt"
         >ECO</a
-      >). Calatrava also designed the station that opened in 1998. The model is
-      independent work, built from public documents.
+      >). This site shows an unofficial 3D model of the expansion, built
+      independently from public documents.
     </p>
 
     <h2>The station</h2>
@@ -41,36 +41,36 @@ import '../styles/about.css'
 
     <h2>Sources</h2>
     <p>
-      The new station comes from the 2025 drawing set in the environmental
-      impact study, which is in{' '}
+      The model of the expansion follows the 2025 drawing set in the
+      environmental impact study, which is in{' '}
       <a
         href="https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte"
         hreflang="pt"
         >public consultation</a
       >{' '}
-      from 15 October to 25 November 2026. Its plans, sections and elevations
-      range from 1:250 to 1:1000, and the model reads them to within about half
-      a metre.
+      from 15 October to 25 November 2026. Measurements on its plans, sections
+      and elevations, at scales from 1:250 to 1:1000, give the model&apos;s
+      dimensions to within about half a metre.
     </p>
     <p>
-      The existing station, the streets, the railway and the buildings around
-      them come from OpenStreetMap. Where OpenStreetMap has no height for a
-      building, the model takes it from the LiDAR survey that the Direção-Geral
-      do Território flew in 2024.
+      The existing station, the streets and the buildings around them come from
+      OpenStreetMap. The tracks beyond the station follow the track drawings of
+      the same study, with every turnout and the level of the rails. The ground
+      and the height of each building come from the LiDAR survey that the
+      Direção-Geral do Território flew in 2024. South of the station, a new
+      retaining wall from the track drawings holds the fill under the new
+      tracks. The model leaves out buildings that cross the edge of its square,
+      among them the MEO Arena and the main building of the Oceanário.
     </p>
     <p>
       Below the street, the model follows the station guide for blind and
       low-vision passengers by TML and APD, the plan of floor −4 and
-      OpenStreetMap. The footbridges follow the 2025 drawings and{' '}
-      <a
-        href="https://www.betar.pt/en/project/pedestrian-overpasses-at-gare-do-oriente/"
-        >Betar</a
-      >, the engineers who designed their repair.
+      OpenStreetMap.
     </p>
 
     <h2 id="dimensions">Main dimensions</h2>
     <p>
-      Levels are heights in metres as the drawings write them. The street is at
+      Levels are in metres, as the drawings give them. The street is at
       {level(GROUND)}
       and the platforms at {level(PLATFORM)}. Sheet numbers refer to the 2025
       drawing set.
@@ -99,30 +99,14 @@ import '../styles/about.css'
     <h2>Guesses</h2>
     <p>No drawing shows these parts, so the model estimates them:</p>
     <ul>
+      <li>the level of the fill behind the new retaining wall</li>
+      <li>the columns under the new deck strip and the viaducts</li>
+      <li>the layers of earth and the depth of the river</li>
+      <li>the escalator runs below ground</li>
+      <li>the size of each tree</li>
       <li>
-        where the three new tracks join the line, through a ladder of standard
-        turnouts past each end of the new platforms
-      </li>
-      <li>
-        the tracks more than 150&nbsp;m from the station, which follow
-        OpenStreetMap on an embankment
-      </li>
-      <li>the escalator runs and the layers of earth</li>
-      <li>
-        the height of the footbridge masts, which the entrance vault hides in
-        the cross-section
-      </li>
-      <li>
-        the width of the arch ribs below the roof, which the roof hides in the
-        cross-section
-      </li>
-      <li>
-        building heights that OpenStreetMap gives only in storeys, at 3.2&nbsp;m
-        a storey
-      </li>
-      <li>
-        one building on the Oceanário pier that the LiDAR misses, drawn
-        see-through
+        one building at the north end of the Oceanário, where the LiDAR has no
+        data, drawn see-through
       </li>
     </ul>
 

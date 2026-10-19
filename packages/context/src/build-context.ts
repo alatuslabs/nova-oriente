@@ -10,13 +10,12 @@
 //   shore.json.gz      -9.0930,38.7600,-9.0880,38.7760, the Tagus coastline and the Doca dos
 //                      Olivais basin;
 //   strips/s1.json.gz  -9.1050,38.7450,-9.0930,38.7565, and s2 to s4 the strips of the same
-//                      width up to latitude 38.7910, for the railway north and south of the
-//                      station;
+//                      width up to latitude 38.7910;
 //   map.json.gz        -9.1005,38.7665,-9.0980,38.7690, around the station.
 // A change of order changes the output.
 //
-// A building without a height or building:levels tag in OSM takes its height from the DGT
-// LiDAR tiles (lidar.ts). sources/README.md tells how to get them.
+// A building without a height tag in OSM takes its height from the DGT LiDAR tiles
+// (lidar.ts). sources/README.md tells how to get them.
 //
 // Data © OpenStreetMap contributors, ODbL. LiDAR © Direção-Geral do Território, CC BY 4.0.
 
@@ -29,15 +28,12 @@ import {
   OSM_BUS_TERMINAL_ROOF,
   OSM_EAST_LENS_ROOFS,
   OSM_ENTRANCE_ROOF,
-  RAILWAY_REACH,
   TRACK_BEARING_DEG,
-  TRACK_JOIN,
-  TRACK_OFFSET,
   ZONE_B_END,
   ZONE_C_END
 } from '@nova-oriente/model/dimensions'
 import { DIORAMA, insideDiorama } from '@nova-oriente/model/diorama'
-import { DECK_WEST, rowX } from '@nova-oriente/model/layout'
+import { DECK_WEST } from '@nova-oriente/model/layout'
 import { edges, inside, segments } from '@nova-oriente/model/polygon'
 import {
   METRO_TRACKS_X,
@@ -45,7 +41,7 @@ import {
   TUNNEL_START_NORTH,
   TUNNEL_START_SOUTH
 } from '@nova-oriente/model/underground'
-import { measuredHeight, readLidar, toTm06 } from './lidar'
+import { measuredLevels, readLidar, terrainLevel, toTm06 } from './lidar'
 
 type LatLon = { lat: number; lon: number }
 type Tags = Record<string, string>
@@ -157,7 +153,6 @@ const metres = (value: string | undefined): number | null => {
   return Number.isFinite(n) ? n : null
 }
 
-const LEVEL_HEIGHT = 3.2
 const DEFAULT_HEIGHT = 12
 
 /** Metres past the deck edges within which a building's centre counts as part of the station. */
@@ -187,29 +182,41 @@ const mapPaths = [
 const buildingElements = await readElements<OverpassElement>(buildingsPath)
 const lidar = await readLidar(join(SOURCES, 'lidar'))
 
+const tm06 = (p: Point): Point => {
+  const { lat, lon } = unproject(p)
+  return toTm06(lat, lon)
+}
+const round = (n: number) => Math.round(n * 10) / 10
+
 /**
- * Heights from OSM tags where a mapper gave them, otherwise measured in the LiDAR, otherwise
- * guessed. Null for a footprint where the LiDAR finds no building standing.
+ * Absolute levels of a building: the ground and the top measured in the LiDAR, or the top from
+ * an OSM height tag where a mapper gave one, otherwise guessed. Null for a footprint where the
+ * LiDAR finds no building standing.
  */
-const heightOf = (tags: Tags, footprint: Point[]) => {
-  const height = metres(tags.height)
-  const levels = metres(tags['building:levels'])
-  const minHeight = metres(tags.min_height)
-  const minLevel = metres(tags['building:min_level'])
-  const base = minHeight ?? (minLevel !== null ? minLevel * LEVEL_HEIGHT : 0)
-  const tagged = height ?? (levels !== null ? levels * LEVEL_HEIGHT : null)
-  if (tagged !== null) return { base, top: tagged, heightSource: 'osm' }
-  const measured = measuredHeight(
-    lidar,
-    footprint.map((p) => {
-      const { lat, lon } = unproject(p)
-      return toTm06(lat, lon)
-    })
-  )
+const levelsOf = (tags: Tags, footprint: Point[], centre: Point) => {
+  const measured = measuredLevels(lidar, footprint.map(tm06))
   if (measured === 'absent') return null
-  if (measured === null)
-    return { base, top: DEFAULT_HEIGHT, heightSource: 'guess' }
-  return { base, top: Math.round(measured * 10) / 10, heightSource: 'lidar' }
+  const ground = measured?.ground ?? terrainLevel(lidar, tm06(centre)) ?? 0
+  const tagged = metres(tags.height)
+  const minHeight = metres(tags.min_height)
+  if (tagged === null && measured === null)
+    return {
+      base: round(ground + (minHeight ?? 0)),
+      top: round(ground + DEFAULT_HEIGHT),
+      heightSource: 'guess'
+    }
+  const top = tagged === null ? (measured?.top ?? ground) : ground + tagged
+  // A raised part gives its base only in storeys, so the storeys take their height from its top.
+  const levels = metres(tags['building:levels'])
+  const minLevel = metres(tags['building:min_level'])
+  const raised =
+    minHeight ??
+    (minLevel !== null && levels ? ((top - ground) * minLevel) / levels : 0)
+  return {
+    base: round(ground + raised),
+    top: round(top),
+    heightSource: tagged === null ? 'lidar' : 'osm'
+  }
 }
 
 const raw = buildingElements.flatMap((el) => {
@@ -247,8 +254,8 @@ const buildings = raw
   .filter((b) => b.isPart || !partCentres.some((c) => inside(c, b.ring)))
   .flatMap(({ id, ring, tags }) => {
     const footprint = counterClockwise(ring)
-    const height = heightOf(tags, footprint)
-    if (height) return [{ footprint, ...height }]
+    const levels = levelsOf(tags, footprint, centroid(ring))
+    if (levels) return [{ footprint, ...levels }]
     absent.push(id)
     return []
   })
@@ -329,8 +336,6 @@ const clipLineToDiorama = (line: Point[]): Point[][] => {
   if (piece.length > 1) pieces.push(piece)
   return pieces.map((p) => p.map(([x, s]) => [round(x), round(s)]))
 }
-
-const round = (n: number) => Math.round(n * 10) / 10
 
 /** Drops points that move a line by less than a tolerance (Douglas–Peucker). */
 const simplify = (line: Point[], tolerance = 0.4): Point[] => {
@@ -423,140 +428,6 @@ const dioramaWater = water
     clipToDiorama(ring).map(([x, s]): Point => [round(x), round(s)])
   )
   .filter((ring) => ring.length >= 3)
-
-// Railway: every rail way, without the part within TRACK_JOIN of axis 00, which the model
-// draws on the station grid.
-const railWays = [...ways.values()].filter(
-  (w) => w.tags?.railway === 'rail' && !w.tags.tunnel
-)
-
-/** Splits a polyline at s = ±TRACK_JOIN and keeps the pieces outside the station. */
-const outsideStation = (line: Point[]): Point[][] => {
-  const pieces: Point[][] = []
-  let piece: Point[] = []
-  const flush = () => {
-    if (piece.length > 1) pieces.push(piece)
-    piece = []
-  }
-  line.forEach((b, i) => {
-    const a = line[i - 1]
-    if (!a) {
-      if (Math.abs(b[1]) >= TRACK_JOIN) piece.push(b)
-      return
-    }
-    // Cut points where the segment crosses either join line, in order along the segment.
-    const cuts = [-TRACK_JOIN, TRACK_JOIN]
-      .filter((j) => (a[1] - j) * (b[1] - j) < 0)
-      .map((j) => (j - a[1]) / (b[1] - a[1]))
-      .sort((p, q) => p - q)
-    let from = a
-    for (const t of [...cuts, 1]) {
-      const to: Point =
-        t === 1 ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-      const outside = Math.abs((from[1] + to[1]) / 2) >= TRACK_JOIN
-      if (outside) {
-        if (piece.length === 0) piece.push(from)
-        piece.push(to)
-      } else {
-        flush()
-      }
-      from = to
-    }
-  })
-  flush()
-  return pieces
-}
-const rails = railWays
-  .flatMap((w) => outsideStation(wayPoints(w)))
-  .flatMap(clipLineToDiorama)
-
-/**
- * The route a train takes from the station grid at s = ±TRACK_JOIN outward along connected
- * rail ways. At each junction it takes the straightest way.
- */
-const followRoute = (startX: number, direction: 1 | -1): Point[] => {
-  const join = direction * TRACK_JOIN
-  let best: {
-    way: ApiElement
-    next: number
-    point: Point
-    gap: number
-  } | null = null
-  for (const way of railWays) {
-    const ids = way.nodes ?? []
-    for (let i = 1; i < ids.length; i++) {
-      const a = nodePoint(ids[i - 1])
-      const b = nodePoint(ids[i])
-      if (!a || !b || (a[1] - join) * (b[1] - join) > 0 || a[1] === b[1])
-        continue
-      const x = a[0] + ((b[0] - a[0]) * (join - a[1])) / (b[1] - a[1])
-      const gap = Math.abs(x - startX)
-      const next = (b[1] - a[1]) * direction > 0 ? i : i - 1
-      if (!best || gap < best.gap) best = { way, next, point: [x, join], gap }
-    }
-  }
-  if (!best) throw new Error(`no rail crosses s = ${join}`)
-  const route: Point[] = [best.point]
-  const visited = new Set<number>()
-  let way = best.way
-  let index = best.next
-  // Walk the way in the direction that heads outward from the station.
-  const ids0 = way.nodes ?? []
-  const first = nodePoint(ids0[index])
-  const prev = nodePoint(ids0[index - 1])
-  let step: 1 | -1 =
-    first && prev && (first[1] - prev[1]) * direction > 0 ? 1 : -1
-  while (true) {
-    visited.add(way.id)
-    const ids = way.nodes ?? []
-    for (; index >= 0 && index < ids.length; index += step) {
-      const p = nodePoint(ids[index])
-      if (!p) return route
-      route.push(p)
-      if (Math.abs(p[1]) > RAILWAY_REACH) return route
-    }
-    const end = ids[index - step]
-    const last = route.at(-1)
-    const before = route.at(-2)
-    if (end === undefined || !last || !before) return route
-    const heading = Math.atan2(last[0] - before[0], last[1] - before[1])
-    let choice: {
-      way: ApiElement
-      index: number
-      step: 1 | -1
-      turn: number
-    } | null = null
-    for (const candidate of railWays) {
-      if (visited.has(candidate.id)) continue
-      const cids = candidate.nodes ?? []
-      const at = cids.indexOf(end)
-      if (at < 0) continue
-      for (const s of [1, -1] as const) {
-        const p = nodePoint(cids[at + s])
-        if (!p) continue
-        const turn = Math.abs(
-          Math.atan2(
-            Math.sin(Math.atan2(p[0] - last[0], p[1] - last[1]) - heading),
-            Math.cos(Math.atan2(p[0] - last[0], p[1] - last[1]) - heading)
-          )
-        )
-        if (turn < 0.5 && (!choice || turn < choice.turn)) {
-          choice = { way: candidate, index: at + s, step: s, turn }
-        }
-      }
-    }
-    if (!choice) return route
-    way = choice.way
-    index = choice.index
-    step = choice.step
-  }
-}
-
-const trainTrack = rowX('R') + TRACK_OFFSET
-const trainRoute = {
-  south: followRoute(trainTrack, -1),
-  north: followRoute(trainTrack, 1)
-}
 
 type RoadClass = 'major' | 'minor' | 'service' | 'path'
 const ROAD_CLASSES: Record<string, RoadClass> = {
@@ -710,7 +581,35 @@ const metroTunnels = {
   north: tunnel(TUNNEL_START_NORTH, DIORAMA.north + 20)
 }
 
+/**
+ * Terrain levels in decimetres every TERRAIN_STEP metres over the square, row by row from the
+ * south-west corner, from the DGT terrain model. Null over the Tagus and its docks.
+ */
+const TERRAIN_STEP = 4
+const terrainColumns =
+  Math.round((DIORAMA.east - DIORAMA.west) / TERRAIN_STEP) + 1
+const terrainRows =
+  Math.round((DIORAMA.north - DIORAMA.south) / TERRAIN_STEP) + 1
+const terrain = {
+  step: TERRAIN_STEP,
+  columns: terrainColumns,
+  rows: terrainRows,
+  decimetres: Array.from({ length: terrainRows }, (_, j) =>
+    Array.from({ length: terrainColumns }, (_, i) => {
+      const level = terrainLevel(
+        lidar,
+        tm06([
+          DIORAMA.west + i * TERRAIN_STEP,
+          DIORAMA.south + j * TERRAIN_STEP
+        ])
+      )
+      return level === null ? null : Math.round(level * 10)
+    })
+  ).flat()
+}
+
 const out = {
+  terrain,
   attribution: '© OpenStreetMap contributors (ODbL)',
   lidarAttribution: '© Direção-Geral do Território (CC BY 4.0)',
   buildings,
@@ -721,18 +620,15 @@ const out = {
   trees,
   stationRoofs,
   metroPlatforms,
-  metroTunnels,
-  rails,
-  trainRoute
+  metroTunnels
 }
 await Bun.write(OUTPUT, JSON.stringify(out))
 console.log(
   `wrote packages/context/context.json: ${buildings.length} buildings ` +
     `(heights: ${['osm', 'lidar', 'guess'].map((s) => `${buildings.filter((b) => b.heightSource === s).length} ${s}`).join(', ')}), ` +
-    `${dioramaWater.length} water areas, ${rails.length} rail lines, ` +
+    `${dioramaWater.length} water areas, ` +
     `${Object.values(roads).flat().length} road lines, ${greens.length} green areas, ` +
-    `${trees.length} trees, train route ` +
-    `${trainRoute.south.length} + ${trainRoute.north.length} points`
+    `${trees.length} trees`
 )
 if (absent.length > 0)
   console.log(

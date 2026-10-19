@@ -19,13 +19,22 @@ import {
   ROWS,
   type RowName,
   TRACK_GAUGE,
+  TRACK_JOIN,
   VIADUCT_AXES,
   WIND_SCREEN_HEIGHT,
   WIND_SCREEN_LEAN_DEG,
   ZONE_B_END,
   ZONE_C_END
 } from '@nova-oriente/model/dimensions'
-import { DECK_WEST, isNewRow, rowX, tracks } from '@nova-oriente/model/layout'
+import {
+  DECK_WEST,
+  isNewRow,
+  railLevel,
+  railStops,
+  rowX,
+  tracks
+} from '@nova-oriente/model/layout'
+import { segments } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
 import {
   boxMatrix,
@@ -39,8 +48,14 @@ import {
   world
 } from './frame'
 import { materials } from './materials'
+import { terrainAt } from './terrain'
 
 const DECK_TOP = RAIL - 0.55
+const RAIL_HEIGHT = 0.17
+// Thick enough under the highest rail on the deck. Where the rails run lower, the bed reaches
+// into the deck.
+const BED_DEPTH = 0.6
+const RAIL_STOPS = railStops(-TRACK_JOIN, TRACK_JOIN)
 
 const box = (
   x0: number,
@@ -174,26 +189,32 @@ const buildTrackLevel = (group: THREE.Group) => {
   }
 
   const rails = new InstanceBatch(unitBox, materials.rail)
-  for (const { x, from, to } of tracks()) {
-    const bed = box(
-      x - 1.6,
-      x + 1.6,
-      from,
-      to,
-      DECK_TOP,
-      RAIL - 0.17,
-      materials.trackBed
-    )
-    bed.castShadow = false
-    group.add(bed)
-    for (const side of [-1, 1]) {
-      const rx = x + (side * (TRACK_GAUGE + 0.07)) / 2
-      rails.add(
-        boxMatrix([rx - 0.035, rx + 0.035], [from, to], [RAIL - 0.17, RAIL])
+  const beds = new InstanceBatch(unitBox, materials.trackBed)
+  for (const { x } of tracks()) {
+    for (const [s0, s1] of segments(RAIL_STOPS)) {
+      const [z0, z1] = [railLevel(s0), railLevel(s1)]
+      beds.add(
+        memberMatrix(
+          world(x, s0, z0 - RAIL_HEIGHT - BED_DEPTH / 2),
+          world(x, s1, z1 - RAIL_HEIGHT - BED_DEPTH / 2),
+          3.2,
+          BED_DEPTH
+        )
       )
+      for (const side of [-1, 1]) {
+        const rx = x + (side * (TRACK_GAUGE + 0.07)) / 2
+        rails.add(
+          memberMatrix(
+            world(rx, s0, z0 - RAIL_HEIGHT / 2),
+            world(rx, s1, z1 - RAIL_HEIGHT / 2),
+            0.07,
+            RAIL_HEIGHT
+          )
+        )
+      }
     }
   }
-  group.add(rails.build(false))
+  group.add(beds.build(false), rails.build(false))
 }
 
 const buildWindScreens = (group: THREE.Group) => {
@@ -226,11 +247,13 @@ const buildWindScreens = (group: THREE.Group) => {
 
 const buildWires = (group: THREE.Group) => {
   const points: number[] = []
-  for (const { x, from, to } of tracks()) {
-    for (const h of [5.5, 6.7]) {
-      const a = world(x, from, RAIL + h)
-      const b = world(x, to, RAIL + h)
-      points.push(a.x, a.y, a.z, b.x, b.y, b.z)
+  for (const { x } of tracks()) {
+    for (const [s0, s1] of segments(RAIL_STOPS)) {
+      for (const h of [5.5, 6.7]) {
+        const a = world(x, s0, railLevel(s0) + h)
+        const b = world(x, s1, railLevel(s1) + h)
+        points.push(a.x, a.y, a.z, b.x, b.y, b.z)
+      }
     }
   }
   const geometry = new THREE.BufferGeometry()
@@ -290,7 +313,11 @@ const buildSubstructure = (group: THREE.Group) => {
     const x = rowX(row)
     for (let s = ZONE_C_END + 10; s < ZONE_B_END - 5; s += 2 * MODULE) {
       piecesNew.add(
-        boxMatrix([x - 0.8, x + 0.8], [s - 0.8, s + 0.8], [GROUND, DECK_SOFFIT])
+        boxMatrix(
+          [x - 0.8, x + 0.8],
+          [s - 0.8, s + 0.8],
+          [terrainAt(x, s), DECK_SOFFIT]
+        )
       )
     }
   }
@@ -305,7 +332,11 @@ const buildSubstructure = (group: THREE.Group) => {
     )
     for (let x = DECK_WEST + 5; x < EXISTING_DECK_EAST - 3; x += 17) {
       pieces.add(
-        boxMatrix([x - 0.9, x + 0.9], [s - 0.9, s + 0.9], [GROUND, DECK_SOFFIT])
+        boxMatrix(
+          [x - 0.9, x + 0.9],
+          [s - 0.9, s + 0.9],
+          [terrainAt(x, s), DECK_SOFFIT]
+        )
       )
     }
   }

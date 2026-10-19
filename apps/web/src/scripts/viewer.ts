@@ -1,10 +1,10 @@
-import context from '@nova-oriente/context/context.json'
+import { trackRoute } from '@nova-oriente/model/approach-tracks'
 import {
   GROUND,
   TRACK_BEARING_DEG,
   TRACK_OFFSET
 } from '@nova-oriente/model/dimensions'
-import { DIORAMA } from '@nova-oriente/model/diorama'
+import { DIORAMA, insideDiorama } from '@nova-oriente/model/diorama'
 import { rowX } from '@nova-oriente/model/layout'
 import { Annotations } from '@nova-oriente/scene/annotations'
 import { buildArch } from '@nova-oriente/scene/arch'
@@ -12,11 +12,15 @@ import { buildCanopies } from '@nova-oriente/scene/canopies'
 import { buildCanopy } from '@nova-oriente/scene/canopy'
 import { buildContext } from '@nova-oriente/scene/context'
 import { buildDeck } from '@nova-oriente/scene/deck'
-import { buildDiorama, dioramaPlanes } from '@nova-oriente/scene/diorama'
+import {
+  buildDiorama,
+  dioramaPlanes,
+  earthTop
+} from '@nova-oriente/scene/diorama'
 import { earthFace, earthMaterial } from '@nova-oriente/scene/earth'
 import { addEnvironment } from '@nova-oriente/scene/environment'
 import { buildFootbridges } from '@nova-oriente/scene/footbridges'
-import { toPoints, world } from '@nova-oriente/scene/frame'
+import { world } from '@nova-oriente/scene/frame'
 import {
   arrivalCycle,
   Route,
@@ -25,6 +29,7 @@ import {
 } from '@nova-oriente/scene/life'
 import { highlightNew } from '@nova-oriente/scene/materials'
 import { buildRailway } from '@nova-oriente/scene/railway'
+import { terrainAt } from '@nova-oriente/scene/terrain'
 import { buildUnderground, openingsAt } from '@nova-oriente/scene/underground'
 import {
   CameraRig,
@@ -91,12 +96,7 @@ const suburban = new Train(4, 24, {
   band: '#20262c',
   stripe: '#3d8a5a'
 })
-const suburbanRoute = new Route(
-  toPoints([
-    ...[...context.trainRoute.south].reverse(),
-    ...context.trainRoute.north
-  ])
-)
+const suburbanRoute = new Route(trackRoute(rowX('R') + TRACK_OFFSET))
 const suburbanRun = arrivalCycle(
   suburbanRoute.distanceAtS(-48),
   suburbanRoute.distanceAtS(DIORAMA.south) - suburban.length - 5,
@@ -173,6 +173,7 @@ const showEarthCut = (cut: Section | null, at: number) => {
     across ? DIORAMA.east : DIORAMA.north,
     openingsAt({ axis: cut.axis, at }),
     (u, z) => (across ? world(u, at, z) : world(at, u, z)),
+    (u) => (across ? earthTop(u, at) : earthTop(at, u)),
     cutMaterial
   )
   scene.add(earthCut)
@@ -299,8 +300,11 @@ renderer.setAnimationLoop((now) => {
 
   suburban.place(suburbanRoute, suburbanRun(t))
 
-  // World y is the level.
-  viewFromBelow(rig.camera.position.y < GROUND)
+  // World y is the level, and world z is -s. Off the square, the drawings look from the side at
+  // the level of the street.
+  const eye = rig.camera.position
+  const [x, s] = [eye.x, -eye.z]
+  viewFromBelow(eye.y < (insideDiorama(x, s) ? terrainAt(x, s) : GROUND))
   if (pendingCut !== null && activeSection) {
     showEarthCut(activeSection, pendingCut)
     pendingCut = null

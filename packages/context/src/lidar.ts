@@ -162,19 +162,31 @@ const percentile = (sorted: number[], q: number): number =>
   sorted[Math.floor(q * (sorted.length - 1))] ?? Number.NaN
 
 /**
- * Height in metres of a building above the terrain under it, from a footprint ring in PT-TM06.
- * 'absent' when over half the footprint lies within STANDING of the terrain, which is a site
- * built on after the survey or a structure below ground. Null when fewer than MIN_CELLS cells
- * with data lie inside it. Throws when the tiles do not cover the footprint.
+ * Level of the terrain model at a PT-TM06 point. Null over the Tagus and its docks, where the
+ * terrain model reads exactly 0, and where it has no data. Throws outside the tiles.
  */
-export const measuredHeight = (
+export const terrainLevel = (lidar: Lidar, point: Point): number | null => {
+  const v = valueAt(lidar.terrain, point)
+  return v === 0 ? null : v
+}
+
+/**
+ * Absolute levels of a building from a footprint ring in PT-TM06: `ground` is the lowest terrain
+ * inside it and `top` the ROOF_PERCENTILE of its surface. 'absent' when over half the footprint
+ * lies within STANDING of the terrain, which is a site built on after the survey or a structure
+ * below ground. Null when fewer than MIN_CELLS cells with data lie inside it. Throws when the
+ * tiles do not cover the footprint.
+ */
+export const measuredLevels = (
   lidar: Lidar,
   ring: Point[]
-): number | 'absent' | null => {
+): { ground: number; top: number } | 'absent' | null => {
   const { cell } = lidar
   const ms = ring.map((p) => p[0])
   const ps = ring.map((p) => p[1])
   const heights: number[] = []
+  const tops: number[] = []
+  let ground = Number.POSITIVE_INFINITY
   for (
     let i = Math.floor(Math.min(...ms) / cell);
     i * cell < Math.max(...ms);
@@ -189,16 +201,19 @@ export const measuredHeight = (
       if (!inside(centre, ring) || distanceToRing(centre, ring) < INSET)
         continue
       const top = valueAt(lidar.surface, centre)
-      const ground = valueAt(lidar.terrain, centre)
+      const terrain = valueAt(lidar.terrain, centre)
       // Both models read exactly 0 over the Tagus and its docks, the Oceanário on its pier
       // included. A measured surface is never exactly 0, so these cells count as no data.
-      if (top === null || ground === null || (top === 0 && ground === 0))
+      if (top === null || terrain === null || (top === 0 && terrain === 0))
         continue
-      heights.push(top - ground)
+      heights.push(top - terrain)
+      tops.push(top)
+      ground = Math.min(ground, terrain)
     }
   }
   if (heights.length < MIN_CELLS) return null
   heights.sort((a, b) => a - b)
   if (percentile(heights, 0.5) < STANDING) return 'absent'
-  return percentile(heights, ROOF_PERCENTILE)
+  tops.sort((a, b) => a - b)
+  return { ground, top: percentile(tops, ROOF_PERCENTILE) }
 }

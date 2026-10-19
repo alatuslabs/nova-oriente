@@ -214,7 +214,7 @@ const metro = (group: THREE.Group) => {
     6,
     17.3,
     { body: '#f2f2ef', band: '#25303a', stripe: '#c8433a' },
-    METRO_RAIL
+    () => METRO_RAIL
   )
   train.place(straightRoute(METRO_TRACKS_X[1]), 1000 - 52)
   group.add(train.group)

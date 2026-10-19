@@ -1,7 +1,6 @@
 // Trains, for scale.
 
-import { RAIL } from '@nova-oriente/model/dimensions'
-import type { PlanPoint } from '@nova-oriente/model/layout'
+import { type PlanPoint, railLevel } from '@nova-oriente/model/layout'
 import { segments } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
 import { world } from './frame'
@@ -114,7 +113,7 @@ export class Train {
     count: number,
     private readonly carLength: number,
     livery: Livery,
-    private readonly railLevel = RAIL
+    private readonly levelAt: (s: number) => number = railLevel
   ) {
     const m = liveryMaterials(livery)
     const middle = carGeometry(carLength, false)
@@ -170,7 +169,7 @@ export class Train {
       const from = rear + i * (this.carLength + CAR_GAP)
       const [x0, s0] = route.at(from)
       const [x1, s1] = route.at(from + this.carLength)
-      car.position.copy(world(x0, s0, this.railLevel + FLOOR))
+      car.position.copy(world(x0, s0, this.levelAt(s0) + FLOOR))
       car.rotation.y = Math.atan2(-(x1 - x0), s1 - s0)
     })
   }
