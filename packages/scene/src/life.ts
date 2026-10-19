@@ -177,7 +177,7 @@ export class Train {
 }
 
 /**
- * Returns the distance of its rear along the route for a time in seconds.
+ * Time in seconds to the distance of the rear of the train along the route.
  */
 export const arrivalCycle = (stop: number, from: number, to: number) => {
   const speed = 25
@@ -189,7 +189,7 @@ export const arrivalCycle = (stop: number, from: number, to: number) => {
   const runIn = (stop - brakeDistance - from) / speed
   const runOut = (to - stop - brakeDistance) / speed
   const period = runIn + 2 * brake + dwell + runOut + pause
-  // Start the loop 15 s before the stop, so the page opens with the train pulling in.
+  // Start the loop 15 s before the stop, so the train arrives just after the page opens.
   const offset = runIn + brake - 15
   return (t: number): number => {
     let u = (t + offset) % period

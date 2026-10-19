@@ -139,8 +139,8 @@ const clipped = new Set(
     (g) => [...materialsOf(g)]
   )
 )
-// The slider moves one plane. Clipping planes are uniforms, so moving it needs no material
-// update; only turning the cut on or off changes the shaders.
+// Clipping planes are uniforms, so a move of the cut needs no material update. Only a change in
+// the number of planes recompiles the shaders.
 const cutPlane = new THREE.Plane()
 const slabCut = [cutPlane]
 const squareCut = [...dioramaPlanes, cutPlane]
@@ -178,10 +178,8 @@ const showEarthCut = (cut: Section | null, at: number) => {
   scene.add(earthCut)
 }
 
-// The slab floats. Once the camera drops below street level the earth turns to glass and the
-// floors below ground turn translucent, so the underground shows from the sides and from
-// beneath, rooms and trains included. The street plan, which only shows from above, makes way
-// for its underside.
+// From below street level, the rooms and trains below ground must show through the earth and
+// the floors. The street plan shows only from above.
 const fading = (materials: Iterable<THREE.Material>, faded: number) =>
   [...materials].map((m) => ({
     m,
@@ -224,8 +222,7 @@ const cutInput = byId('cut', HTMLInputElement)
 const cutValue = byId('cut-value', HTMLOutputElement)
 const compass = byId('compass', HTMLDivElement)
 
-// Rebuilding the earth face is heavy, so the slider only marks it and the frame loop rebuilds it
-// once per frame.
+// A rebuild of the earth face is too slow for every input event of the slider.
 let pendingCut: number | null = null
 const applyCut = () => {
   if (!activeSection) return
@@ -278,23 +275,8 @@ for (const b of viewButtons) {
 const newInput = byId('show-new', HTMLInputElement)
 newInput.addEventListener('change', () => highlightNew(newInput.checked))
 
-// The stylesheet folds the panel from these buttons' states.
-const minimize = byId('minimize', HTMLButtonElement)
-const aboutToggle = byId('about-toggle', HTMLButtonElement)
-const expanded = (button: HTMLButtonElement) =>
-  button.getAttribute('aria-expanded') === 'true'
-for (const button of [minimize, aboutToggle]) {
-  button.addEventListener('click', () =>
-    button.setAttribute('aria-expanded', String(!expanded(button)))
-  )
-}
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || !expanded(aboutToggle)) return
-  aboutToggle.setAttribute('aria-expanded', 'false')
-  aboutToggle.focus()
-})
-
-// Read here rather than every frame, where reading layout after style writes forces a reflow.
+// The header and the footer can resize the canvas without a window resize. A layout read in the
+// frame loop, after style writes, forces a reflow.
 let width = 0
 let height = 0
 const resize = () => {
@@ -303,7 +285,7 @@ const resize = () => {
   renderer.setSize(width, height, false)
   rig.resize(width / height)
 }
-window.addEventListener('resize', resize)
+new ResizeObserver(resize).observe(canvas)
 resize()
 showView('model', true)
 

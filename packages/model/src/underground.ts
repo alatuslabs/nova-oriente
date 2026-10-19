@@ -1,4 +1,4 @@
-// Sources, referred to below by short name:
+// The comments below cite these sources by short name:
 //   guide         TML / APD wayfinding guide for blind and low-vision passengers, November 2025:
 //                 seven floors, from +2 (train platforms) down to -4 (Metro platforms).
 //   plan -4       2025 set, C060: plan of level -4 (cota -3.70 m), zone A, 1:500, read off a

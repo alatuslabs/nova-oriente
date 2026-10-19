@@ -102,7 +102,7 @@ const readElements = async <T>(path: string): Promise<T[]> => {
   if (!isObject(json) || !Array.isArray(json.elements)) {
     throw new Error(`${path}: expected an object with an "elements" array`)
   }
-  // Both OSM endpoints return this shape; individual fields are checked where they are read.
+  // Both OSM endpoints return this shape. The code checks each field where it reads it.
   return json.elements as T[]
 }
 
@@ -163,7 +163,7 @@ const DEFAULT_HEIGHT = 12
 /** Metres past the deck edges within which a building's centre counts as part of the station. */
 const STATION_MARGIN = 2
 
-// The station itself is modelled; skip anything whose centre falls on the deck.
+// The model draws the station itself.
 const onStation = ([x, s]: Point) =>
   x > DECK_WEST - STATION_MARGIN &&
   x < EXISTING_DECK_EAST + STATION_MARGIN &&
@@ -241,9 +241,9 @@ const partCentres = raw.filter((b) => b.isPart).map((b) => centroid(b.ring))
 const absent: string[] = []
 const buildings = raw
   .filter((b) => !onStation(centroid(b.ring)))
-  // Only buildings that fit inside the diorama, so none is drawn cut open.
+  // The model cuts no building open at the edge of the diorama.
   .filter((b) => b.ring.every(([x, s]) => insideDiorama(x, s)))
-  // An outline that has building:part pieces inside it is drawn by those pieces.
+  // The building:part pieces inside an outline replace it.
   .filter((b) => b.isPart || !partCentres.some((c) => inside(c, b.ring)))
   .flatMap(({ id, ring, tags }) => {
     const footprint = counterClockwise(ring)
@@ -472,7 +472,7 @@ const rails = railWays
 
 /**
  * The route a train takes from the station grid at s = ±TRACK_JOIN outward along connected
- * rail ways, keeping as straight as it can at each junction.
+ * rail ways. At each junction it takes the straightest way.
  */
 const followRoute = (startX: number, direction: 1 | -1): Point[] => {
   const join = direction * TRACK_JOIN
@@ -662,8 +662,8 @@ const metroPlatforms = OSM_METRO_PLATFORMS.map((id) => {
 })
 
 /**
- * Across-track position where a polyline reaches s, taking the crossing nearest to a reference
- * x when the line passes s more than once; null if it never does.
+ * Across-track position where a polyline reaches s. When the line passes s more than once, the
+ * crossing nearest to a reference x wins. Null if the line never reaches s.
  */
 const xAtS = (line: Point[], s: number, near: number): number | null => {
   let best: number | null = null

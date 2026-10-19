@@ -78,8 +78,7 @@ const xAt = (line: PlanPoint[], s: number): number | null => {
 
 /**
  * Both ladders: the new tracks, farthest first, onto the westernmost OSM track. That track drifts
- * a few centimetres along the ladder, so each ladder is laid once to find where it ends and again
- * onto where the track runs there.
+ * a few centimetres along the ladder, so the first pass finds where each ladder ends.
  */
 const connections = (lines: PlanPoint[][]): PlanPoint[][] => {
   const westmost = (s: number) =>
@@ -117,12 +116,12 @@ export const buildRailway = (): THREE.Group => {
     ]
     if (first && second) cutFace(first, second, cuts)
     if (last && beforeLast) cutFace(last, beforeLast, cuts)
-    // A hair of height per line keeps overlapping ballast at junctions from flickering.
+    // Steps of 3 mm, which repeat every seven lines, stop the flicker where ballast overlaps.
     const lift = (index % 7) * 0.003
     for (const [[ax, as], [bx, bs]] of segments(points)) {
       const length = Math.hypot(bx - ax, bs - as)
       if (length === 0) continue
-      // Unit normal to the segment in plan, pointing left of its direction.
+      // Unit normal to the segment in plan, to the left of its direction.
       const nx = -(bs - as) / length
       const ns = (bx - ax) / length
       const at = (x: number, s: number, offset: number, z: number) =>

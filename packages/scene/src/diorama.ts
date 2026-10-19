@@ -84,7 +84,7 @@ const waterSections = (): THREE.Mesh => {
     for (const [a, b] of edges(points)) {
       for (const [axis, value, outward] of squareEdges) {
         if (!onEdge(a, axis, value) || !onEdge(b, axis, value)) continue
-        // A hand's breadth outside the earth layers, so the water face sits in front.
+        // 10 cm outside the earth layers, so the water face is in front of them.
         const push = (p: PlanPoint): PlanPoint =>
           axis === 0
             ? [p[0] + outward * 0.1, p[1]]
@@ -110,7 +110,7 @@ const contactShadow = (): THREE.Mesh => {
   canvas.height = size
   const g = canvas.getContext('2d')
   if (g) {
-    // Stacked translucent squares make a soft edge without relying on canvas filters.
+    // A stack of translucent squares makes a soft edge without canvas filters.
     g.fillStyle = 'rgba(20, 28, 40, 0.035)'
     for (let k = 0; k < 24; k++) {
       const inset = size * 0.14 + k * 1.6
@@ -138,7 +138,7 @@ const contactShadow = (): THREE.Mesh => {
   return mesh
 }
 
-/** Street surfaces lie on the slab in layers; polygon offset keeps each above the last. */
+/** Street surfaces lie on the slab in layers. Polygon offset keeps each above the last. */
 const layered = (color: string, order: number) =>
   new THREE.MeshStandardMaterial({
     color,
@@ -171,7 +171,7 @@ const ribbon = (line: number[][], halfWidth: number, out: number[]) => {
       i === 0 ? d2 : last ? d1 : [d1[0] + d2[0], d1[1] + d2[1]]
     const l = Math.hypot(d[0], d[1]) || 1
     const n: PlanPoint = [-d[1] / l, d[0] / l]
-    // Lengthen the offset at a bend so the ribbon keeps its width, within reason.
+    // Lengthen the offset at a bend, to at most twice its length, so the ribbon keeps its width.
     const segment = last ? d1 : d2
     const cos = Math.max(0.5, n[0] * -segment[1] + n[1] * segment[0])
     return { p, n: [n[0] / cos, n[1] / cos] }
@@ -197,7 +197,7 @@ const streets = (group: THREE.Group) => {
       'position',
       new THREE.Float32BufferAttribute(positions, 3)
     )
-    // Ribbons can wind either way; their normals all point up.
+    // Ribbons can wind either way, so the winding cannot give the normals.
     const normals = new Float32Array(positions.length)
     for (let i = 1; i < normals.length; i += 3) normals[i] = 1
     geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3))
@@ -216,10 +216,9 @@ const streets = (group: THREE.Group) => {
 }
 
 /**
- * How far below the street plan its underside lies. Buildings and columns end at street level,
- * and from far off the depth buffer cannot tell a few centimetres apart; a metre keeps their
- * bottoms hidden behind the underside. The highest room below ground, the bus gallery, stays clear
- * under it.
+ * How far below the street plan its underside lies. Buildings and columns end at street level.
+ * From far off, the depth buffer cannot tell a few centimetres apart, so a metre keeps their
+ * bottoms behind the underside. The highest room below ground, the bus gallery, stays below it.
  */
 const UNDERSIDE_DEPTH = 1
 

@@ -1,4 +1,4 @@
-// Plan frame used throughout: x runs east across the tracks (metres from the OSM origin),
+// The plan frame of all packages: x runs east across the tracks (metres from the OSM origin),
 // s runs north along the tracks (metres from axis 00). Heights are absolute levels.
 
 import {
@@ -88,7 +88,7 @@ const hasTree = (rowIndex: number, k: number): boolean => {
 
 /**
  * Plan extent of one module's roof relative to its trunk. Interior edges stop at the module
- * boundary; edges with no neighbouring module overhang by the measured amounts.
+ * boundary. Edges with no neighbouring module overhang by the measured amounts.
  */
 export const moduleExtent = (tree: Tree) => {
   const r = ROWS.indexOf(tree.row)
@@ -139,9 +139,9 @@ export const archSAtHeight = (z: number): number =>
 export const ARCH_ROWS = NEW_ROWS
 
 /**
- * Whether a point lies inside the rib envelope of the arch, with a clearance margin. Canopy
- * members that would pass through a rib are left out, since the drawings do not show how the
- * trees and ribs meet there.
+ * Whether a point lies inside the rib envelope of the arch, with a clearance margin. The model
+ * leaves out canopy members that would pass through a rib, because the drawings do not show how
+ * the trees and ribs meet there.
  */
 export const insideArch = (
   x: number,

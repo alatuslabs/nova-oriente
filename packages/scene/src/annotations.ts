@@ -15,7 +15,7 @@ import { world } from './frame'
 import { ACCENT } from './materials'
 
 type Label = { anchor: THREE.Vector3; el: HTMLElement; centred: boolean }
-/** A dimension between two points, hidden whenever it is seen too end-on to read. */
+/** Seen too end-on, a dimension is not legible. */
 type Span = {
   a: THREE.Vector3
   b: THREE.Vector3
@@ -27,7 +27,7 @@ const NEW_END = roofEnd('O')
 const OLD_END = roofEnd('Q')
 
 // Off the south-west corner of the canopy the level ruler stands clear of the station in the
-// cross-section, the long section and the elevation alike.
+// cross-section and the long section.
 const RULER_X = rowX('O') - OVERHANG_ACROSS - 12
 const RULER_S = -(NEW_END + 15)
 
@@ -189,13 +189,13 @@ export class Annotations {
     this.floorLines.visible = visible
   }
 
-  /** Cached, because reading a label's size forces a layout. */
+  /** Cached, because a read of a label's size forces a layout. */
   private readonly sizes = new Map<HTMLElement, { w: number; h: number }>()
 
   private sizeOf(el: HTMLElement) {
     const known = this.sizes.get(el)
     if (known) return known
-    // A hidden label measures zero, so it has to show once to be measured.
+    // A hidden label measures zero.
     el.hidden = false
     const size = { w: el.offsetWidth, h: el.offsetHeight }
     if (size.w > 0) this.sizes.set(el, size)
@@ -276,7 +276,7 @@ export class Annotations {
       if (el.style.transform !== transform) el.style.transform = transform
       if (!centred && el.dataset.side !== side) el.dataset.side = side
     }
-    // Setting hidden on every label every frame would restyle the whole label layer each frame.
+    // A write of hidden to every label in every frame would restyle the full label layer.
     for (const { el } of [
       ...this.levelLabels,
       ...this.floorLabels,

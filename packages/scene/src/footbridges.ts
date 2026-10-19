@@ -33,7 +33,7 @@ import { materials } from './materials'
  * (+17.65). The model puts it 3 m above the walkway.
  */
 const MAST_HEAD_LEVEL = CONCOURSE + 3
-/** Section 00 shows the soffit curve rising towards both ends of the deck. */
+/** In section 00 the soffit curve rises towards both ends of the deck. */
 const END_DEPTH = 0.3
 const SEGMENTS = 24
 

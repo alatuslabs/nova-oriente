@@ -25,40 +25,39 @@ const newTrees = 2 * NEW_TREE_RANGE + 1
 const existingRows = ROWS.filter((r) => !isNewRow(r)).length
 const newTracks = tracks().filter((t) => t.isNew).length
 
-/** The table of main dimensions in the About section, one row per element. */
 export const MAIN_DIMENSIONS: [
   element: string,
   value: string,
   source: string
 ][] = [
-  ['Tree grid', `${metres(MODULE)} m square`, 'Axis spacings on all drawings'],
+  ['Tree grid', `${metres(MODULE)} m square`, 'Axis spacings on every sheet'],
   ['Platform level', level(PLATFORM), 'Level marks'],
   ['Roof corners', level(ROOF_TOP), 'Level marks'],
   [
     'Roof low point at each trunk',
     level(ROOF_LOW),
-    'Section 00 and long section'
+    'Section 00 and the long section on axis M'
   ],
-  ['Arch span', `${metres(2 * ARCH_HALF_SPAN)} m`, 'Axes 01 to 08'],
   [
-    'Arch crown',
-    level(ARCH_CROWN_TOP),
-    '2025 drawings, long sections C120 and C221'
+    'Arch span',
+    `${metres(2 * ARCH_HALF_SPAN)} m`,
+    'Axes 01 and 08, sheet A200'
   ],
+  ['Arch crown', level(ARCH_CROWN_TOP), 'Long sections C120 and C221'],
   [
     'Arch ribs',
     `${metres(ARCH_RIB_DEPTH, 1)} m deep, ${metres(ARCH_RIB_WIDTH_SPRING, 1)} to ${metres(ARCH_RIB_WIDTH_CROWN, 1)} m wide`,
-    '2025 drawings, sheets C120 and C220'
+    'Sheets C120 and C220'
   ],
   [
     '1998 roof',
     `${existingRows} rows of ${existingTrees} trees, ${metres(2 * roofEnd('Q'))} m long`,
-    '2025 drawings, roof plan A130'
+    'Roof plan A130'
   ],
   [
     'New rows O and P',
     `${newTrees} trees each, ${metres(2 * roofEnd('O'))} m long`,
-    '2025 drawings, roof plan A130'
+    'Roof plan A130'
   ],
   [
     'Island platforms',
@@ -68,11 +67,11 @@ export const MAIN_DIMENSIONS: [
   [
     'Tracks',
     `${tracks().length - newTracks} existing, ${newTracks} new`,
-    'Section 00 and the 2024 IP brief'
+    'Section 00 and the 2024 brief of Infraestruturas de Portugal'
   ],
   [
     'Footbridges to the Vasco da Gama centre',
     `2 × ${metres(FOOTBRIDGE_LENGTH, 0)} m at ${level(CONCOURSE)}, arch ${metres(FOOTBRIDGE_ARCH_RISE, 1)} m above the walkway`,
-    '2025 drawings, sheets A110 and A210'
+    'Sheets A110 and A210'
   ]
 ]

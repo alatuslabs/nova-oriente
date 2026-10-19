@@ -8,7 +8,7 @@ import { shapeFrom, toPlan, world } from './frame'
 import { materials } from './materials'
 
 const buildings = (group: THREE.Group) => {
-  // Heights from OSM tags or the LiDAR are drawn solid, guessed ones see-through.
+  // See-through buildings mark guessed heights.
   for (const known of [true, false]) {
     const parts = context.buildings
       .filter((b) => (b.heightSource !== 'guess') === known && b.top > b.base)

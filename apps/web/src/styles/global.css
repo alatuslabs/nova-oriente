@@ -27,22 +27,15 @@
   --rule: color-mix(in oklch, var(--ink) 16%, transparent);
   --accent: oklch(81% 0.16 82);
   --accent-ink: oklch(25% 0.04 70);
-  --studio-light: light-dark(oklch(97% 0.012 230), oklch(34% 0.025 245));
-  --studio-dark: light-dark(oklch(83% 0.028 235), oklch(16% 0.018 250));
-  --studio: radial-gradient(
-    120% 95% at 50% 30%,
-    var(--studio-light),
-    var(--studio-dark)
-  );
 
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --step--1: clamp(0.78rem, 0.75rem + 0.1vw, 0.84rem);
   --step-0: clamp(0.88rem, 0.84rem + 0.15vw, 0.97rem);
+  --step-1: clamp(1.05rem, 0.98rem + 0.3vw, 1.2rem);
+  --step-2: clamp(1.25rem, 1.1rem + 0.6vw, 1.55rem);
   --step-3: clamp(1.6rem, 1.2rem + 1.6vw, 2.5rem);
   --gutter: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
   --radius: 1.1rem;
-  /* Just above the view bar, which stands 3.6rem tall with its gutter. */
-  --above-bar: calc(var(--gutter) + 3.6rem + env(safe-area-inset-bottom, 0px));
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -55,15 +48,12 @@
   color-scheme: dark;
 }
 
-html,
 body {
-  height: 100%;
-}
-
-body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-block-size: 100dvh;
   margin: 0;
-  overflow: clip;
-  background: var(--studio);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font);
   font-size: var(--step-0);
@@ -88,461 +78,126 @@ button {
   -webkit-user-select: none;
 }
 
+a {
+  color: inherit;
+  text-decoration-thickness: max(1px, 0.07em);
+  text-underline-offset: 0.18em;
+}
+
 :focus-visible {
   outline: max(2px, 0.08em) solid currentColor;
   outline-offset: 0.2em;
 }
 
-#scene {
-  position: fixed;
-  inset: 0;
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  touch-action: none;
-}
-
-/* Annotation labels, placed by script at their 3D anchors. */
-.labels {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  overflow: clip;
-}
-
-.annotation {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  padding: 0.12em 0.45em 0.16em;
-  border-radius: 0.25em;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: var(--step--1);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  white-space: nowrap;
-  box-shadow: 0 1px 6px oklch(20% 0.02 245 / 0.25);
-}
-
-.annotation-dimension {
-  translate: -50% -50%;
-}
-
-.annotation-level {
-  translate: 0.7rem -50%;
-  background: color-mix(in oklch, var(--paper) 92%, transparent);
-  color: var(--ink);
-  border-inline-start: 3px solid var(--accent);
-}
-
-/* The accent edge stays against the ruler. */
-.annotation-level[data-side='left'] {
-  translate: calc(-100% - 0.7rem) -50%;
-  border-inline-start: 0;
-  border-inline-end: 3px solid var(--accent);
-}
-
-.glass {
-  background: var(--glass);
-  backdrop-filter: blur(24px) saturate(1.6);
-  -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  border: 1px solid var(--glass-edge);
-  box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    var(--glass-shadow);
-}
-
-.title-block {
-  position: fixed;
-  inset-block-start: calc(var(--gutter) + env(safe-area-inset-top, 0px));
-  inset-inline-start: var(--gutter);
-  inline-size: min(28rem, calc(100vw - 2 * var(--gutter)));
-  padding: 1.1rem 1.25rem 1rem;
-  border-radius: var(--radius);
-}
-
-/* Reading about the model needs room for the dimension table. */
-.title-block:has(.about-toggle[aria-expanded='true']) {
-  inline-size: min(44rem, calc(100vw - 2 * var(--gutter)));
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.minimize {
-  flex: none;
-  display: grid;
-  place-items: center;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  margin-inline-end: -0.4rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-
-.chevron {
-  flex: none;
-  inline-size: 1.1rem;
-  block-size: 1.1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-[aria-expanded='false'] > .chevron {
-  rotate: 180deg;
-}
-
-/* height: auto cannot animate, so a fold animates its grid row between 1fr and 0fr. */
-.fold {
-  display: grid;
-  grid-template-rows: 1fr;
-}
-
-.title-block:has(.minimize[aria-expanded='false']) .fold-body,
-.title-block:has(.about-toggle[aria-expanded='true']) .fold-main,
-.title-block:has(.about-toggle[aria-expanded='false']) .fold-about {
-  grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-}
-
-/* Clips the content while the row is short. The padding keeps focus rings clear of the clip. */
-.fold-inner {
-  min-block-size: 0;
-  overflow: clip;
-  margin: 0 -0.35rem;
-  padding: 0 0.35rem;
-}
-
-.fold-body > .fold-inner {
-  display: grid;
-  padding-block: 0.75rem 0.35rem;
-  margin-block-end: -0.35rem;
-}
-
-.stack {
-  display: grid;
-  gap: 0.75rem;
-  padding-block-end: 0.75rem;
-}
-
-.fold-about > .fold-inner {
-  padding-block-start: 0.75rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .title-block {
-    transition: inline-size 360ms var(--ease-out);
-  }
-
-  .fold {
-    transition:
-      grid-template-rows 360ms var(--ease-out),
-      opacity 240ms var(--ease-out),
-      visibility 360ms;
-  }
-
-  .chevron {
-    transition: rotate 360ms var(--ease-out);
-  }
-}
-
-.title-block h1 {
-  margin: 0;
-  font-size: var(--step-3);
-  font-weight: 680;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
-}
-
-.summary {
-  margin: 0;
-  color: var(--ink-soft);
-  max-inline-size: 60ch;
-}
-
-.settings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 1.1rem;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--rule);
-}
-
-.settings label {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  cursor: pointer;
-}
-
-.title-block input[type='checkbox'] {
-  flex: none;
-  inline-size: 1.05rem;
-  block-size: 1.05rem;
-  margin: 0;
-  accent-color: var(--ink);
-}
-
-.field {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-.field output {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.about-toggle {
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Below the title, the toggle and the bars, the rest of the screen height is left for reading. */
-.about {
-  display: grid;
-  gap: 0.75rem;
-  max-block-size: calc(100dvh - 19rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.about p {
-  margin: 0;
-  max-inline-size: 70ch;
-}
-
-.about table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.about caption {
-  text-align: start;
-  font-weight: 650;
-  padding-block-end: 0.4rem;
-}
-
-.about th,
-.about td {
-  padding: 0.3rem 0.5rem 0.3rem 0;
-  border-block-end: 1px solid var(--rule);
-  text-align: start;
-  vertical-align: top;
-}
-
-.about thead th {
-  font-weight: 650;
-}
-
-.about tbody th {
-  font-weight: 500;
-}
-
-.views {
-  position: fixed;
-  inset-inline: var(--gutter);
-  inset-block-end: calc(var(--gutter) + env(safe-area-inset-bottom, 0px));
-  inline-size: fit-content;
-  max-inline-size: calc(100vw - 2 * var(--gutter));
-  margin-inline: auto;
-  display: flex;
-  gap: 0.15rem;
-  padding: 0.25rem;
-  border-radius: 999px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.views button {
-  flex: none;
-  padding: 0.5rem 0.95rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  font-weight: 560;
-  cursor: pointer;
-}
-
-.views button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.views button[aria-pressed='true']:focus-visible {
-  outline-color: var(--ink);
-}
-
-/*
- * The section cut grows out of the pressed section button. Without anchor positioning it sits
- * centred above the bar.
- */
-.section-cut {
-  position: fixed;
-  inset-inline: var(--gutter);
-  inset-block-end: var(--above-bar);
-  inline-size: min(19rem, calc(100vw - 2 * var(--gutter)));
-  margin-inline: auto;
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.7rem 0.95rem 0.8rem;
-  border-radius: var(--radius);
-  transform-origin: 50% 100%;
-}
-
-.section-cut[hidden] {
-  display: none;
-  opacity: 0;
-}
-
-.section-cut input[type='range'] {
-  inline-size: 100%;
-  margin: 0;
-  accent-color: var(--ink);
-}
-
-@supports (position-area: top) {
-  .views button[aria-pressed='true'] {
-    anchor-name: --pressed-view;
-  }
-
-  .section-cut {
-    position-anchor: --pressed-view;
-    position-area: top;
-    inset: auto;
-    margin: 0 0 0.75rem;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .section-cut {
-    transition:
-      opacity 220ms var(--ease-out),
-      scale 220ms var(--ease-out),
-      translate 220ms var(--ease-out),
-      display 220ms allow-discrete;
-  }
-
-  .section-cut[hidden] {
-    scale: 0.92;
-    translate: 0 0.6rem;
-  }
-
-  @starting-style {
-    .section-cut {
-      opacity: 0;
-      scale: 0.92;
-      translate: 0 0.6rem;
-    }
-  }
-}
-
-button:active {
+button:active,
+a:active {
   transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  button {
+  button,
+  a {
     transition:
       transform 160ms var(--ease-out),
-      background-color 160ms var(--ease-out);
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out);
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .views button[aria-pressed='false']:hover,
-  .minimize:hover {
-    background: var(--glass-hover);
-  }
-
-  .about-toggle:hover {
-    color: var(--ink-soft);
-  }
+.site-header,
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px))
+    max(var(--gutter), env(safe-area-inset-right, 0px));
 }
 
-.compass {
-  position: fixed;
-  inset-inline-end: var(--gutter);
-  inset-block-end: var(--above-bar);
-  inline-size: 3rem;
-  block-size: 3rem;
-  border-radius: 50%;
+.site-header {
+  padding-block: calc(0.7rem + env(safe-area-inset-top, 0px)) 0.7rem;
+  border-block-end: 1px solid var(--rule);
 }
 
-.compass svg {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-.compass path {
-  fill: var(--ink);
-}
-
-.compass text {
-  fill: var(--ink);
-  font-size: 7px;
-  font-weight: 700;
-  text-anchor: middle;
-}
-
-.loading {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
+.brand {
   margin: 0;
-  background: var(--studio);
-  font-weight: 600;
-  font-size: var(--step-0);
+  font-size: var(--step-1);
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-decoration: none;
 }
 
-.loading[hidden] {
-  display: none;
+.site-header ul {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.attribution {
+.nav-link {
+  display: block;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 560;
+  text-decoration: none;
+  color: var(--ink-soft);
+}
+
+.nav-link[aria-current='page'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.site-footer {
+  padding-block: 0.65rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--rule);
   color: var(--ink-soft);
   font-size: var(--step--1);
 }
 
-/* On phones the view bar tightens so all four views fit. */
-@media (width < 40rem) {
-  .summary {
-    display: none;
-  }
-
-  .views button {
-    padding-inline: 0.55rem;
-    font-size: var(--step--1);
-  }
+.site-footer p {
+  margin: 0;
 }
 
-/* The section cut can stand over the compass whenever its button sits near the right edge. */
-body:has(.section-cut:not([hidden])) .compass {
-  /* Clear of the section cut, which stands about 5.8rem tall over the bar. */
-  inset-block-end: calc(var(--above-bar) + 5.8rem);
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credits a {
+  text-decoration: none;
+}
+
+.alatus {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  text-decoration: none;
+}
+
+.alatus svg {
+  flex: none;
+  align-self: center;
+  inline-size: auto;
+  block-size: 1.35em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:not([aria-current]):hover {
+    background: var(--glass-hover);
+    color: var(--ink);
+  }
+
+  .credits a:hover,
+  .alatus:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
 }

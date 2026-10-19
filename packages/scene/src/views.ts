@@ -35,17 +35,11 @@ const DRAWING_LEVEL = (DRAWING_BOTTOM + DRAWING_TOP) / 2
 const DRAWING_HEIGHT = DRAWING_TOP - DRAWING_BOTTOM
 
 export const VIEWS = {
-  // The three drawings use a parallel projection, which moving the camera around cannot give.
+  // The two drawings use a parallel projection, which no camera position can give.
   model: {
     position: [-1060, -1290, 990],
     target: [90, -10, -15],
     lens: { kind: 'perspective', fov: 28 }
-  },
-  // Off-centre to the south, where the level ruler and its labels stand beside the station.
-  elevation: {
-    position: [1200, -60, DRAWING_LEVEL],
-    target: [0, -60, DRAWING_LEVEL],
-    lens: { kind: 'orthographic', width: 600, height: DRAWING_HEIGHT }
   },
   cross: {
     // Off-centre to the west, where the level ruler and its labels stand beside the section.
@@ -54,6 +48,8 @@ export const VIEWS = {
     lens: { kind: 'orthographic', width: 230, height: DRAWING_HEIGHT },
     section: { axis: 'across', min: -210, max: 210, initial: 0 }
   },
+  // Off-centre to the south, where the level ruler and its labels stand beside the station.
+  // The cut can pass west of the new deck, so this view also gives the west elevation.
   long: {
     position: [-1200, -60, DRAWING_LEVEL],
     target: [0, -60, DRAWING_LEVEL],
@@ -75,8 +71,8 @@ const easeInOut = (t: number) =>
 
 type Pose = { position: THREE.Vector3; target: THREE.Vector3; fov: number }
 
-// Views are framed for a landscape screen. On narrower screens the lens widens so the sides
-// stay in view, up to a limit where distortion would take over.
+// Each view frames a landscape screen. On a narrower screen the lens widens to keep the sides in
+// view, up to a limit where the distortion becomes too large.
 const REFERENCE_ASPECT = 1.3
 const MAX_FOV = 70
 const widen = (fov: number, aspect: number) =>
@@ -94,8 +90,8 @@ const widen = (fov: number, aspect: number) =>
       )
 
 /**
- * Flies between viewpoints. Orthographic views are approached with a long, narrow perspective
- * lens that frames the same area, then swapped for the orthographic camera on arrival.
+ * A perspective camera cannot fly into an orthographic view. A long, narrow perspective lens that
+ * frames the same area comes close to it.
  */
 export class CameraRig {
   readonly orthographic = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 40_000)
@@ -223,7 +219,6 @@ export class CameraRig {
     this.use(this.orthographic)
   }
 
-  /** Hands back to the perspective camera with a lens that frames what was on screen. */
   private leaveOrthographic() {
     const distance = this.orthographic.position.distanceTo(this.controls.target)
     const halfHeight = this.orthographic.top / this.orthographic.zoom

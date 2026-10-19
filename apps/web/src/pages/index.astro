@@ -1,35 +1,29 @@
 ---
 import Compass from '../components/Compass.astro'
+import DisplayToggles from '../components/DisplayToggles.astro'
 import SectionCut from '../components/SectionCut.astro'
-import TitlePanel from '../components/TitlePanel.astro'
 import ViewBar from '../components/ViewBar.astro'
-import '../styles/global.css'
+import Layout from '../layouts/Layout.astro'
+import '../styles/viewer.css'
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    >
-    <meta name="color-scheme" content="light dark">
-    <title>Nova Gare do Oriente</title>
-  </head>
-  <body>
+<Layout
+  title="Nova Gare do Oriente"
+  description="An unofficial interactive 3D model of the planned expansion of the Gare do Oriente in Lisbon for high-speed rail, built from the drawings of its environmental impact study."
+>
+  <main class="viewer">
     <canvas
       id="scene"
       aria-label="Interactive 3D model of the expanded Gare do Oriente"
     ></canvas>
     <div id="labels" class="labels" aria-hidden="true"></div>
-    <TitlePanel />
+    <DisplayToggles />
     <ViewBar />
     <SectionCut />
     <Compass />
     <p class="loading" id="loading">Building the model</p>
-    <script>
-    import '../scripts/viewer'
-    </script>
-  </body>
-</html>
+  </main>
+  <script>
+  import '../scripts/viewer'
+  </script>
+</Layout>

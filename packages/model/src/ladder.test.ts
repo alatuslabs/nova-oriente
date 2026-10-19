@@ -19,7 +19,7 @@ describe('track ladder', () => {
     const tracksStart = [far, ...others].map((line) => line[0])
     expect(tracksStart).toEqual(TRACKS.map((x) => [x, dir * START]))
 
-    // The farthest track ends on the main track, running along it: the curve's last chord lies
+    // The farthest track ends on the main track and runs along it. The last chord of the curve is
     // half a step angle off parallel, well under a tenth of the turnout angle.
     const end = far.at(-1) ?? [0, 0]
     const beforeEnd = far.at(-2) ?? [0, 0]

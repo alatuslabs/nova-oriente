@@ -8,7 +8,7 @@ import * as THREE from 'three'
 export const world = (x: number, s: number, z: number): THREE.Vector3 =>
   new THREE.Vector3(x, z, -s)
 
-/** Plan points from a JSON ring, whose inner arrays the types cannot promise are pairs. */
+/** The types do not guarantee that the inner arrays of a JSON ring are pairs. */
 export const toPoints = (ring: number[][]): PlanPoint[] =>
   ring.map(([x = 0, s = 0]) => [x, s])
 
@@ -61,7 +61,7 @@ export const boxMatrix = (
 /**
  * Matrix that stretches a unit member (centred on the origin, length 1 along +y) between two
  * points. The section's depth (local z) points as close to vertical as the member allows, so a
- * horizontal fin hangs straight down and a sloping beam stands upright.
+ * horizontal fin hangs straight down and an inclined beam stands upright.
  */
 export const memberMatrix = (
   a: THREE.Vector3,

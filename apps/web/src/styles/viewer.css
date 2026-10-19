@@ -1,0 +1,277 @@
+body:has(.viewer) {
+  block-size: 100dvh;
+  overflow: clip;
+}
+
+.viewer {
+  --studio-light: light-dark(oklch(97% 0.012 230), oklch(34% 0.025 245));
+  --studio-dark: light-dark(oklch(83% 0.028 235), oklch(16% 0.018 250));
+  /* Just above the view bar, which stands 3.6rem tall with its gutter. */
+  --above-bar: calc(var(--gutter) + 3.6rem);
+
+  position: relative;
+  overflow: clip;
+  background: radial-gradient(
+    120% 95% at 50% 30%,
+    var(--studio-light),
+    var(--studio-dark)
+  );
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+}
+
+/* Annotation labels, placed by script at their 3D anchors. */
+.labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+}
+
+.annotation {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding: 0.12em 0.45em 0.16em;
+  border-radius: 0.25em;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--step--1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 1px 6px oklch(20% 0.02 245 / 0.25);
+}
+
+.annotation-dimension {
+  translate: -50% -50%;
+}
+
+.annotation-level {
+  translate: 0.7rem -50%;
+  background: color-mix(in oklch, var(--paper) 92%, transparent);
+  color: var(--ink);
+  border-inline-start: 3px solid var(--accent);
+}
+
+/* The accent edge stays against the ruler. */
+.annotation-level[data-side='left'] {
+  translate: calc(-100% - 0.7rem) -50%;
+  border-inline-start: 0;
+  border-inline-end: 3px solid var(--accent);
+}
+
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    var(--glass-shadow);
+}
+
+.toggles {
+  position: absolute;
+  inset-block-start: var(--gutter);
+  inset-inline-start: var(--gutter);
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+}
+
+.toggles label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.toggles input[type='checkbox'] {
+  flex: none;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.field {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.field output {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.views {
+  position: absolute;
+  inset-inline: var(--gutter);
+  inset-block-end: var(--gutter);
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2 * var(--gutter));
+  margin-inline: auto;
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+}
+
+.views button {
+  flex: 0 1 auto;
+  padding: 0.5rem clamp(0.45rem, 0.1rem + 1.8vw, 0.95rem);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.views button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.views button[aria-pressed='true']:focus-visible {
+  outline-color: var(--ink);
+}
+
+/*
+ * The section cut opens from the pressed section button. On a phone, or without anchor
+ * positioning, the stylesheet centres it above the bar.
+ */
+.section-cut {
+  position: absolute;
+  inset-inline: var(--gutter);
+  inset-block-end: var(--above-bar);
+  inline-size: min(19rem, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem 0.95rem 0.8rem;
+  border-radius: var(--radius);
+  transform-origin: 50% 100%;
+}
+
+.section-cut[hidden] {
+  display: none;
+  opacity: 0;
+}
+
+.section-cut input[type='range'] {
+  inline-size: 100%;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+@supports (position-area: top) {
+  @media (width >= 40rem) {
+    .views button[aria-pressed='true'] {
+      anchor-name: --pressed-view;
+    }
+
+    .section-cut {
+      position-anchor: --pressed-view;
+      position-area: top;
+      inset: auto;
+      margin: 0 0 0.75rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .section-cut {
+    transition:
+      opacity 220ms var(--ease-out),
+      scale 220ms var(--ease-out),
+      translate 220ms var(--ease-out),
+      display 220ms allow-discrete;
+  }
+
+  .section-cut[hidden] {
+    scale: 0.92;
+    translate: 0 0.6rem;
+  }
+
+  @starting-style {
+    .section-cut {
+      opacity: 0;
+      scale: 0.92;
+      translate: 0 0.6rem;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .views button[aria-pressed='false']:hover,
+  .toggles label:hover {
+    background: var(--glass-hover);
+  }
+}
+
+.compass {
+  position: absolute;
+  inset-inline-end: var(--gutter);
+  inset-block-end: var(--above-bar);
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 50%;
+}
+
+.compass svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.compass path {
+  fill: var(--ink);
+}
+
+.compass text {
+  fill: var(--ink);
+  font-size: 7px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: inherit;
+  font-weight: 600;
+}
+
+.loading[hidden] {
+  display: none;
+}
+
+@media (width < 40rem) {
+  .views button {
+    font-size: var(--step--1);
+  }
+}
+
+/* The section cut can stand over the compass whenever its button sits near the right edge. */
+.viewer:has(.section-cut:not([hidden])) .compass {
+  /* Clear of the section cut, which stands about 5.8rem tall over the bar. */
+  inset-block-end: calc(var(--above-bar) + 5.8rem);
+}

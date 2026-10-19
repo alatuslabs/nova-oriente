@@ -1,0 +1,34 @@
+---
+const pages = [
+  { href: '/', label: 'Model' },
+  { href: '/about', label: 'About' }
+]
+// The static build can give the About page as /about/.
+const current = Astro.url.pathname.replace(/(.)\/$/, '$1')
+const isHome = current === '/'
+---
+
+<header class="site-header">
+  {isHome ? (
+    <h1 class="brand">Nova Gare do Oriente</h1>
+  ) : (
+    <a class="brand" href="/">
+      Nova Gare do Oriente
+    </a>
+  )}
+  <nav aria-label="Site">
+    <ul>
+      {pages.map(({ href, label }) => (
+        <li>
+          <a
+            class="nav-link"
+            href={href}
+            aria-current={href === current ? 'page' : undefined}
+          >
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</header>

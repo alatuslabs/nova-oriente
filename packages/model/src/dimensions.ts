@@ -1,6 +1,6 @@
-// Every measured dimension of the model lives here, with where it came from.
+// This file holds each measured dimension of the model with its source.
 //
-// Sources, referred to below by short name:
+// The comments below cite these sources by short name:
 //   cross-sections  2025 set, C220: sections on axes 08, 00 and 01, 1:250, read off a
 //                   low-resolution copy of the sheet and an enlarged crop of section 00
 //   long-section    2025 set, C060: long section on axis M, zone A, with the plan of level -4,
@@ -68,8 +68,8 @@ export const NEW_TREE_RANGE = 11
 
 /**
  * Roof overhang past the last trunk. Across the tracks the roof ends 9.74 m past row O and
- * 9.74 m past row U; along them, 8.21 m to 8.32 m past the end trees of both roofs (2025 set,
- * A130). Between the trees the modules meet halfway.
+ * 9.74 m past row U. Along them it ends 8.21 m to 8.32 m past the end trees of both roofs (2025
+ * set, A130). Between the trees the modules meet halfway.
  */
 export const OVERHANG_ACROSS = 9.74
 export const OVERHANG_ALONG = 8.25
@@ -86,9 +86,9 @@ export const RAIL = PLATFORM - 0.76
 export const DECK_SOFFIT = PLATFORM - 3.2
 
 /**
- * Each roof module is four planar glass facets meeting in valleys along the two axes through
- * the trunk: lowest at the trunk, higher at the middle of each module edge, highest at the four
- * corners. Read off the cut and the outline beyond it in section 00 and checked against the
+ * Each roof module is four planar glass facets that meet in valleys along the two axes through
+ * the trunk. The roof is lowest at the trunk, higher at the middle of each module edge and highest
+ * at the four corners. Read off the cut and the outline beyond it in section 00 and checked against the
  * long-section, whose cut 3.28 m off the tree row lands at +38.2 as this shape predicts.
  *
  * The drawings give the roof level as +43.50: the level mark on every section (2025 set, A200,
@@ -97,7 +97,7 @@ export const DECK_SOFFIT = PLATFORM - 3.2
  * corner posts in the long sections (C120, C221). Over the trees the drawn roof outline dips to
  * +40.3 (C220) and +40.45 (C120), against +40.2 at the middle of a module edge in the model. The
  * roof plan draws each module as concentric squares around the trunk (A130), which suggests an
- * inverted pyramid; the model keeps the four facets because they match these drawn levels.
+ * inverted pyramid. The model keeps the four facets because they match these drawn levels.
  */
 export const ROOF_LOW = 36.9
 export const ROOF_TOP = 43.5
@@ -106,7 +106,8 @@ export const ROOF_SLOPE = (ROOF_TOP - ROOF_LOW) / MODULE
 
 /**
  * The four branches of each tree are circular arcs that leave the trunk vertically and meet the
- * neighbouring tree's branch under the middle of the module edge, forming a pointed arch.
+ * neighbouring tree's branch under the middle of the module edge. Together they make a pointed
+ * arch.
  * Section 00: they arrive at +39.8 at about 42° from horizontal.
  */
 export const BRANCH_APEX = 39.8

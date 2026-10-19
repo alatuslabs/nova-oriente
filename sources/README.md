@@ -14,7 +14,7 @@ Each code comment that cites a source uses the short name in the heading of its 
 
 ## 2025 set: environmental impact study PF0103
 
-- Folder: `eia/`, ignored by git.
+- Folder: `eia/`, not in git.
 - Licence: none. The drawing sheets carry "© 2025 Santiago Calatrava LLC. All rights reserved."
 - Retrieved: 2026-10-19.
 - Origin: the public consultation [Quadruplicação da Linha de Cintura e Modernização da Linha do Norte](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte), open from 2026-10-15 to 2026-11-25. Infraestruturas de Portugal is the proponent. The consultation page links each file on `siliamb.apambiente.pt`.
@@ -26,7 +26,7 @@ Each code comment that cites a source uses the short name in the heading of its 
 
 ## Images: copies from the 2025 set
 
-- Folder: `images/`, ignored by git.
+- Folder: `images/`, not in git.
 - Licence: as for the 2025 set.
 - Origin: the 2025 set. The table gives the document and the sheet or figure of each image.
 
@@ -43,14 +43,14 @@ Each code comment that cites a source uses the short name in the heading of its 
 
 ## TML guide: station wayfinding guide
 
-- Folder: `guide/`, ignored by git.
+- Folder: `guide/`, not in git.
 - Licence: none stated, © TML and APD.
 - Retrieved: 2026-10-16 from [apd.org.pt](https://www.apd.org.pt/wp-content/uploads/2026/03/Brochura-Braille-Estacao-do-Oriente_v8.pdf).
 - Content: the guide for blind and low-vision passengers, November 2025, and a text extract of it. It describes the seven floors of the station.
 
 ## LiDAR: DGT survey of 2024
 
-- Folder: `lidar/`, ignored by git. The eight GeoTIFF tiles take 91 MB.
+- Folder: `lidar/`, not in git. The eight GeoTIFF tiles take 91 MB.
 - Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), © Direção-Geral do Território. The dados.gov.pt API and the STAC metadata of the collections MDS-50cm and MDT-50cm both state it.
 - Retrieved: 2026-10-19.
 - Origin: the dataset [Dados LiDAR de Portugal Continental](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/). Downloads from `cdd.dgterritorio.gov.pt` need a free account, and each link works only once. To find tiles without an account, query the public STAC index: `https://dgt-be.a.incd.pt:8081/collections/MDS-50cm/items?bbox=…` (or `MDT-50cm`).

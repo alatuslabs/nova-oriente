@@ -95,7 +95,7 @@ const SLAB = 0.35
 const WALL = 0.4
 
 const floorMaterials: THREE.Material[] = []
-// Public spaces below ground are lit, so their floors glow a little against the earth.
+// Public spaces below ground have lights, so their floors glow a little against the earth.
 const floorMaterial = (color: string) => {
   const material = new THREE.MeshStandardMaterial({
     color,
@@ -273,7 +273,7 @@ const stairs = (group: THREE.Group) => {
       flight([x, side * 39, LEVEL_MINUS_4], [x, side * 28, LEVEL_MINUS_3], 4)
     }
   }
-  // No source draws the escalator runs; they fill the shaft openings on the plan.
+  // No source draws the escalator runs. They fill the shaft openings on the plan.
   for (const [dir, start] of [
     [1, -27],
     [-1, -63.5]
@@ -288,7 +288,7 @@ const stairs = (group: THREE.Group) => {
   group.add(batch.build())
 }
 
-/** The floor materials come back so the view from below can fade them. */
+/** Also gives the floor materials, so the view from below can fade them. */
 export const buildUnderground = (): {
   underground: THREE.Group
   floors: THREE.Material[]

@@ -63,7 +63,7 @@ export const materials = {
   }),
   ground: new THREE.MeshStandardMaterial({ color: '#cbc4b4', roughness: 1 }),
   // Dark, so the lit rooms below ground stand out against it. The sun never reaches it, so it
-  // carries a little light of its own.
+  // has a little emissive light.
   groundUnderside: new THREE.MeshStandardMaterial({
     color: '#5b564e',
     roughness: 1,

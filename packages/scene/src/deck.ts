@@ -239,7 +239,7 @@ const buildWires = (group: THREE.Group) => {
 }
 
 /**
- * The east elevation shows five rows of twin arches between pier nodes under the 1998 deck; the
+ * The east elevation shows five rows of twin arches between pier nodes under the 1998 deck. The
  * drawings show nothing under the new strip and the approaches, so those get plain columns.
  */
 const buildSubstructure = (group: THREE.Group) => {
