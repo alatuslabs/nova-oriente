@@ -1,7 +1,7 @@
 // Sources, referred to below by short name:
 //   guide         TML / APD wayfinding guide for blind and low-vision passengers, November 2025:
 //                 seven floors, from +2 (train platforms) down to -4 (Metro platforms).
-//   plan -4       "Planta do nível -4, cota -3.70 m, zona A" 1:500 (assets/HUrMnAdWoAAHk86.jpeg)
+//   plan -4       "Planta do nível -4, cota -3.70 m, zona A" 1:500 (sources/images/HUrMnAdWoAAHk86.jpeg)
 //   section 00    the 1:250 cross-section, whose level marks give every floor below.
 //   OSM           OpenStreetMap: Metro platforms, tracks and tunnels, and the stairs from the -2
 //                 gallery to the bus bays.

@@ -23,7 +23,7 @@
     "formatter": { "enabled": true }
   },
   "files": {
-    "includes": ["**", "!assets", "!dist", "!src/data"]
+    "includes": ["**", "!dist", "!src/data", "!sources"]
   },
   "vcs": {
     "enabled": true,

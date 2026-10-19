@@ -1,11 +1,11 @@
 // Every measured dimension of the model lives here, with where it came from.
 //
 // Sources, referred to below by short name:
-//   cross-sections  the 1:250 sheet "Corte eixo 08 / 00 / 01" (assets/HUrMnWcXQAAQQNS.jpeg,
-//                   enlarged crop of section 00 in assets/HUsuawuXwAA-8Qy.png)
+//   cross-sections  the 1:250 sheet "Corte eixo 08 / 00 / 01" (sources/images/HUrMnWcXQAAQQNS.jpeg,
+//                   enlarged crop of section 00 in sources/images/HUsuawuXwAA-8Qy.png)
 //   long-section    "Corte longitudinal eixo M zona A" 1:500 with the level -4 plan
-//                   (assets/HUrMnAdWoAAHk86.jpeg)
-//   elevations      "Alçado este / Alçado oeste" 1:1000 (assets/HUrMmpsWAAA8jHQ.jpeg)
+//                   (sources/images/HUrMnAdWoAAHk86.jpeg)
+//   elevations      "Alçado este / Alçado oeste" 1:1000 (sources/images/HUrMmpsWAAA8jHQ.jpeg)
 //   OSM             OpenStreetMap ways of the existing station (rails, platforms, roof outline)
 //   2025 set        the full Calatrava drawing set of 2025 in the environmental impact study
 //                   (consultation PF0103 on participa.pt, Anexo 9.1 C): sheet A110, plan of
