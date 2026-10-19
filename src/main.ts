@@ -14,6 +14,7 @@ import { buildDeck } from './scene/deck'
 import { buildDiorama, dioramaPlanes } from './scene/diorama'
 import { earthFace } from './scene/earth'
 import { addEnvironment } from './scene/environment'
+import { buildFootbridges } from './scene/footbridges'
 import { toPoints, world } from './scene/frame'
 import { arrivalCycle, Route, straightRoute, Train } from './scene/life'
 import { highlightNew } from './scene/materials'
@@ -57,7 +58,13 @@ controls.maxDistance = 3500
 controls.zoomToCursor = true
 
 const station = new THREE.Group()
-station.add(buildDeck(), buildCanopy(), buildArch(), buildCanopies())
+station.add(
+  buildDeck(),
+  buildCanopy(),
+  buildArch(),
+  buildCanopies(),
+  buildFootbridges()
+)
 
 const highSpeed = new Train(8, 25, {
   body: '#f4f4f2',

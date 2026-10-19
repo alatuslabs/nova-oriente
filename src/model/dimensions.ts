@@ -7,6 +7,9 @@
 //                   (assets/HUrMnAdWoAAHk86.jpeg)
 //   elevations      "Alçado este / Alçado oeste" 1:1000 (assets/HUrMmpsWAAA8jHQ.jpeg)
 //   OSM             OpenStreetMap ways of the existing station (rails, platforms, roof outline)
+//   2025 set        the full Calatrava drawing set of 2025 in the environmental impact study
+//                   (consultation PF0103 on participa.pt, Anexo 9.1 C): sheet A110, plan of
+//                   levels 0 and +1 (sheets A100, A110) and sections 00, 02 and 03 (A210), 1:1000
 //
 // Levels are the absolute levels ("cotas", metres) written on the drawings. Lengths read off
 // the drawings by pixel measurement carry roughly ±0.3 m of error at 1:250 and ±0.6 m at 1:500.
@@ -150,6 +153,39 @@ export const ENTRANCE_CROWN = 17.65
 /** Glass lenses on the east façade, seen in the east elevation between +11.7 and +16.9. */
 export const LENS_BOTTOM = 11.7
 export const LENS_TOP = 16.9
+
+/** Floor +1, the ticket hall (2025 set, A110: "Planta do nível +1, cota +14.00"). */
+export const CONCOURSE = 14
+
+/**
+ * The 1998 footbridges from the east façade over Avenida Dom João II to the Vasco da Gama
+ * centre, on axes 04 and 05 at floor +1 (2025 set, A110). Steel, 87 m long (Betar, who
+ * designed their repair). The walkway is 2.4 m wide between 1.1 m glass parapets, over a deck
+ * that is 0.9 m deep at mid-span (A110, A210 section 00).
+ */
+export const FOOTBRIDGE_LENGTH = 87
+export const FOOTBRIDGE_WIDTH = 2.4
+export const FOOTBRIDGE_PARAPET = 1.1
+export const FOOTBRIDGE_DEPTH = 0.9
+/**
+ * An arch beside each deck leans out towards axis 00. In plan it springs 25.5 m and 84.3 m
+ * east of the façade and stands 6.8 m off the deck centre line at mid-span (A110). In section
+ * 00 its crown is 2.9 m above the walkway, and hangers 2.4 m apart carry the deck (A210).
+ */
+export const FOOTBRIDGE_ARCH_FROM = 25.5
+export const FOOTBRIDGE_ARCH_TO = 84.3
+export const FOOTBRIDGE_ARCH_OFFSET = 6.8
+export const FOOTBRIDGE_ARCH_RISE = 2.9
+export const FOOTBRIDGE_HANGER_SPACING = 2.4
+/**
+ * A mast in the plaza steadies the west end of each deck. Its foot stands 11.8 m east of the
+ * façade and 3.1 m outside the deck centre line (2025 set, A100, level 0). Its head leans out to
+ * 5.6 m, and two stays run from it down to the deck edge at the façade and 22.7 m east (A110).
+ */
+export const FOOTBRIDGE_MAST_AT = 11.8
+export const FOOTBRIDGE_MAST_FOOT = 3.1
+export const FOOTBRIDGE_MAST_HEAD = 5.6
+export const FOOTBRIDGE_STAY_TO = 22.7
 
 /**
  * Deck edges. The 1998 deck is about 80 m wide (OSM outline -29.1 to 50.8) and 260 m long

@@ -8,7 +8,7 @@
 //
 // Rooms are boxes in the plan frame (x across, s along, metres) between two levels.
 
-import { GROUND, PLATFORM } from './dimensions'
+import { CONCOURSE, GROUND, PLATFORM } from './dimensions'
 
 /** Floor -1 is a car park, which the model leaves out; its floor caps the -2 gallery. */
 const LEVEL_MINUS_1 = 6.25
@@ -19,7 +19,7 @@ export const LEVEL_MINUS_4 = -3.7
 /** Floor levels, by the station's own floor numbers (guide) and level marks (section 00). */
 export const FLOORS = [
   { floor: '+2', level: PLATFORM, use: 'train platforms' },
-  { floor: '+1', level: 14, use: 'ticket hall' },
+  { floor: '+1', level: CONCOURSE, use: 'ticket hall' },
   { floor: '0', level: GROUND, use: 'bus bays and taxis' },
   {
     floor: '-2',

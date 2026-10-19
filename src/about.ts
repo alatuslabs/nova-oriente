@@ -5,7 +5,10 @@ import {
   ARCH_RIB_DEPTH,
   ARCH_RIB_WIDTH_CROWN,
   ARCH_RIB_WIDTH_SPRING,
+  CONCOURSE,
   EXISTING_TREE_RANGE,
+  FOOTBRIDGE_ARCH_RISE,
+  FOOTBRIDGE_LENGTH,
   MODULE,
   NEW_TREE_RANGE,
   PLATFORM,
@@ -58,6 +61,11 @@ const DIMENSION_ROWS: [element: string, value: string, source: string][] = [
     'Tracks',
     `${tracks().length - newTracks} existing, ${newTracks} new`,
     'Section 00 and the 2024 IP brief'
+  ],
+  [
+    'Footbridges to the Vasco da Gama centre',
+    `2 × ${metres(FOOTBRIDGE_LENGTH, 0)} m at ${level(CONCOURSE)}, arch ${metres(FOOTBRIDGE_ARCH_RISE, 1)} m above the walkway`,
+    '2025 drawings, sheets A110 and A210'
   ]
 ]
 
