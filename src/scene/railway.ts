@@ -11,6 +11,7 @@ import {
 import { DIORAMA } from '../model/diorama'
 import { ladder } from '../model/ladder'
 import type { PlanPoint } from '../model/layout'
+import { segments } from '../model/polygon'
 import { tracks } from './deck'
 import {
   geometryFrom,
@@ -69,9 +70,7 @@ const cutFace = (end: PlanPoint, before: PlanPoint, out: number[]) => {
 }
 
 const xAt = (line: PlanPoint[], s: number): number | null => {
-  for (let i = 1; i < line.length; i++) {
-    const [ax, as] = line[i - 1] ?? [0, 0]
-    const [bx, bs] = line[i] ?? [0, 0]
+  for (const [[ax, as], [bx, bs]] of segments(line)) {
     if (as !== bs && (as - s) * (bs - s) <= 0)
       return ax + ((bx - ax) * (s - as)) / (bs - as)
   }
@@ -121,9 +120,7 @@ export const buildRailway = (): THREE.Group => {
     if (last && beforeLast) cutFace(last, beforeLast, cuts)
     // A hair of height per line keeps overlapping ballast at junctions from flickering.
     const lift = (index % 7) * 0.003
-    for (let i = 1; i < points.length; i++) {
-      const [ax, as] = points[i - 1] ?? [0, 0]
-      const [bx, bs] = points[i] ?? [0, 0]
+    for (const [[ax, as], [bx, bs]] of segments(points)) {
       const length = Math.hypot(bx - ax, bs - as)
       if (length === 0) continue
       // Unit normal to the segment in plan, pointing left of its direction.

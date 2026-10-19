@@ -56,7 +56,7 @@ export const AXIS_00_NORTH = 3.05
  */
 export const ROWS = ['O', 'P', 'Q', 'R', 'T', 'U'] as const
 export type RowName = (typeof ROWS)[number]
-export const NEW_ROWS: readonly RowName[] = ['O', 'P']
+export const NEW_ROWS: readonly [RowName, RowName] = ['O', 'P']
 
 /**
  * Tree index range along the tracks, as multiples of MODULE from axis 00. The roof plan draws 15
@@ -132,9 +132,9 @@ export const ARCH_CROWN_TOP = 73.8
 export const ARCH_RIB_DEPTH = 1.8
 /**
  * Rib width across the tracks. Section 00 shows it end-on above the roof, and its width
- * decreases linearly with height: 5.04 m at +73, 3.95 m at +60, 2.86 m at +47.5 (2025 set, C220). At the deck the plan
- * of level +2 cuts the rib's base 1.12 m wide (C120). The model decreases the width linearly
- * from crown to base, which keeps it within 0.3 m of section 00.
+ * decreases linearly with height: 5.04 m at +73, 3.95 m at +60, 2.86 m at +47.5 (2025 set,
+ * C220). At the deck the plan of level +2 cuts the rib's base 1.12 m wide (C120). The model
+ * decreases the width linearly from crown to base, which keeps it within 0.3 m of section 00.
  */
 export const ARCH_RIB_WIDTH_CROWN = 5
 export const ARCH_RIB_WIDTH_SPRING = 1.1
@@ -165,13 +165,16 @@ export const ARCH_BRACE_BOTTOM = 43.8
 export const PLATFORM_WIDTH = 9
 export const TRACK_OFFSET = 6.29
 /**
- * Platform lengths from tip to tip, centred on axis 00. Every platform ends in a pointed nose
- * about 9 m long. The plan of level +2 draws the 1998 platforms 292.3 m long between the noses
- * and 308.7 m from tip to tip (OSM, Wikipedia: 309 m), and the new ones 421.4 m and 439.3 m
- * (2025 set, A120). The main report gives the new platforms as 420 m long.
+ * Platform lengths from tip to tip, centred on axis 00, and the length of the pointed nose at
+ * each end. The plan of level +2 draws each nose as two arcs that meet on the platform's centre
+ * line. It draws the 1998 platforms 292.3 m long between the noses and 308.7 m from tip to tip
+ * (OSM, Wikipedia: 309 m), and the new ones 421.4 m and 439.3 m (2025 set, A120). The main
+ * report gives the new platforms as 420 m long.
  */
 export const EXISTING_PLATFORM_LENGTH = 308.7
+export const EXISTING_PLATFORM_NOSE = (308.7 - 292.3) / 2
 export const NEW_PLATFORM_LENGTH = 439.3
+export const NEW_PLATFORM_NOSE = (439.3 - 421.4) / 2
 export const TRACK_GAUGE = 1.668
 
 /**

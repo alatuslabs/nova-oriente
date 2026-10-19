@@ -13,7 +13,7 @@ import {
   LENS_TOP
 } from '../model/dimensions'
 import type { PlanPoint } from '../model/layout'
-import { distanceToRing, inside } from '../model/polygon'
+import { distanceToRing, edges, inside } from '../model/polygon'
 import {
   geometryFrom,
   InstanceBatch,
@@ -84,8 +84,7 @@ const busTerminal = (group: THREE.Group, ring: PlanPoint[]) => {
   group.add(meshFrom(positions, materials.glassExisting))
 
   const steel = new InstanceBatch(unitBox, materials.steelExisting)
-  ring.forEach((a, i) => {
-    const b = ring[(i + 1) % ring.length] as PlanPoint
+  for (const [a, b] of edges(ring)) {
     steel.add(
       memberMatrix(
         world(a[0], a[1], BUS_ROOF_EDGE - 0.2),
@@ -94,7 +93,7 @@ const busTerminal = (group: THREE.Group, ring: PlanPoint[]) => {
         0.5
       )
     )
-  })
+  }
   const columns: PlanPoint[] = []
   for (let x = x0; x <= x0 + nx * GRID; x += 1) {
     for (let s = s0; s <= s0 + ns * GRID; s += 1) {
@@ -121,12 +120,11 @@ const busTerminal = (group: THREE.Group, ring: PlanPoint[]) => {
 
 const spanAt = (ring: PlanPoint[], x: number): [number, number] | null => {
   const hits: number[] = []
-  ring.forEach((a, i) => {
-    const b = ring[(i + 1) % ring.length] as PlanPoint
+  for (const [a, b] of edges(ring)) {
     if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) {
       hits.push(a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]))
     }
-  })
+  }
   return hits.length >= 2 ? [Math.min(...hits), Math.max(...hits)] : null
 }
 

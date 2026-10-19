@@ -21,7 +21,7 @@
 
 import {
   AXIS_00_NORTH,
-  NEW_DECK_EDGE_PAST_O,
+  EXISTING_DECK_EAST,
   ORIGIN_LAT,
   ORIGIN_LON,
   OSM_BUS_TERMINAL_ROOF,
@@ -35,8 +35,8 @@ import {
   ZONE_C_END
 } from '../src/model/dimensions'
 import { DIORAMA, insideDiorama } from '../src/model/diorama'
-import { rowX } from '../src/model/layout'
-import { inside } from '../src/model/polygon'
+import { DECK_WEST, rowX } from '../src/model/layout'
+import { edges, inside, segments } from '../src/model/polygon'
 import {
   METRO_TRACKS_X,
   OSM_METRO_PLATFORMS,
@@ -104,15 +104,11 @@ const readElements = async <T>(path: string): Promise<T[]> => {
   return json.elements as T[]
 }
 
-const area = (ring: Point[]): number => {
-  let sum = 0
-  for (let i = 0; i < ring.length; i++) {
-    const [x1, y1] = ring[i] as Point
-    const [x2, y2] = ring[(i + 1) % ring.length] as Point
-    sum += x1 * y2 - x2 * y1
-  }
-  return sum / 2
-}
+const area = (ring: Point[]): number =>
+  edges(ring).reduce(
+    (sum, [[x1, y1], [x2, y2]]) => sum + x1 * y2 - x2 * y1,
+    0
+  ) / 2
 
 const centroid = (ring: Point[]): Point => {
   const n = ring.length
@@ -162,9 +158,15 @@ const metres = (value: string | undefined): number | null => {
 const LEVEL_HEIGHT = 3.2
 const DEFAULT_HEIGHT = 12
 
+/** Metres past the deck edges within which a building's centre counts as part of the station. */
+const STATION_MARGIN = 2
+
 // The station itself is modelled; skip anything whose centre falls on the deck.
 const onStation = ([x, s]: Point) =>
-  x > -55 && x < 53 && s > ZONE_C_END && s < ZONE_B_END
+  x > DECK_WEST - STATION_MARGIN &&
+  x < EXISTING_DECK_EAST + STATION_MARGIN &&
+  s > ZONE_C_END &&
+  s < ZONE_B_END
 
 const buildingsPath = 'sources/osm/buildings.json.gz'
 const mapPaths = [
@@ -254,8 +256,7 @@ const clipHalf = (
 ): Point[] => {
   const isIn = (p: Point) =>
     keep === 'below' ? p[axis] <= limit : p[axis] >= limit
-  return ring.flatMap((a, i): Point[] => {
-    const b = ring[(i + 1) % ring.length] as Point
+  return edges(ring).flatMap(([a, b]): Point[] => {
     const aIn = isIn(a)
     if (aIn === isIn(b)) return aIn ? [a] : []
     const t = (limit - a[axis]) / (b[axis] - a[axis])
@@ -286,9 +287,7 @@ const clipToDiorama = (ring: Point[]): Point[] =>
 const clipLineToDiorama = (line: Point[]): Point[][] => {
   const pieces: Point[][] = []
   let piece: Point[] = []
-  for (let i = 1; i < line.length; i++) {
-    const [ax, as] = line[i - 1] as Point
-    const [bx, bs] = line[i] as Point
+  for (const [[ax, as], [bx, bs]] of segments(line)) {
     let t0 = 0
     let t1 = 1
     const dx = bx - ax
@@ -329,22 +328,22 @@ const round = (n: number) => Math.round(n * 10) / 10
 
 /** Drops points that move a line by less than a tolerance (Douglas–Peucker). */
 const simplify = (line: Point[], tolerance = 0.4): Point[] => {
-  if (line.length < 3) return line
-  const [ax, as] = line[0] as Point
-  const [bx, bs] = line[line.length - 1] as Point
+  const first = line[0]
+  const last = line.at(-1)
+  if (line.length < 3 || !first || !last) return line
+  const [ax, as] = first
+  const [bx, bs] = last
   const length = Math.hypot(bx - ax, bs - as) || 1
   let worst = 0
   let index = 0
-  for (let i = 1; i < line.length - 1; i++) {
-    const [px, ps] = line[i] as Point
+  line.slice(1, -1).forEach(([px, ps], k) => {
     const d = Math.abs((bx - ax) * (as - ps) - (ax - px) * (bs - as)) / length
     if (d > worst) {
       worst = d
-      index = i
+      index = k + 1
     }
-  }
-  if (worst <= tolerance)
-    return [line[0] as Point, line[line.length - 1] as Point]
+  })
+  if (worst <= tolerance) return [first, last]
   return [
     ...simplify(line.slice(0, index + 1), tolerance).slice(0, -1),
     ...simplify(line.slice(index), tolerance)
@@ -362,7 +361,7 @@ const stationRoofs = {
   busTerminal: clipHalf(
     wayRing(OSM_BUS_TERMINAL_ROOF),
     0,
-    rowX('O') - NEW_DECK_EDGE_PAST_O - 1,
+    DECK_WEST - 1,
     'below'
   ),
   entrance: wayRing(OSM_ENTRANCE_ROOF),
@@ -383,8 +382,8 @@ for (const path of mapPaths) {
     }
   }
 }
-const nodePoint = (id: number): Point | null => {
-  const node = nodes.get(id)
+const nodePoint = (id: number | undefined): Point | null => {
+  const node = id === undefined ? undefined : nodes.get(id)
   return node ? project(node) : null
 }
 const wayPoints = (el: ApiElement): Point[] =>
@@ -480,8 +479,8 @@ const followRoute = (startX: number, direction: 1 | -1): Point[] => {
   for (const way of railWays) {
     const ids = way.nodes ?? []
     for (let i = 1; i < ids.length; i++) {
-      const a = nodePoint(ids[i - 1] as number)
-      const b = nodePoint(ids[i] as number)
+      const a = nodePoint(ids[i - 1])
+      const b = nodePoint(ids[i])
       if (!a || !b || (a[1] - join) * (b[1] - join) > 0 || a[1] === b[1])
         continue
       const x = a[0] + ((b[0] - a[0]) * (join - a[1])) / (b[1] - a[1])
@@ -497,22 +496,23 @@ const followRoute = (startX: number, direction: 1 | -1): Point[] => {
   let index = best.next
   // Walk the way in the direction that heads outward from the station.
   const ids0 = way.nodes ?? []
-  const first = nodePoint(ids0[index] as number)
-  const prev = nodePoint(ids0[index - 1] as number)
+  const first = nodePoint(ids0[index])
+  const prev = nodePoint(ids0[index - 1])
   let step: 1 | -1 =
     first && prev && (first[1] - prev[1]) * direction > 0 ? 1 : -1
   while (true) {
     visited.add(way.id)
     const ids = way.nodes ?? []
     for (; index >= 0 && index < ids.length; index += step) {
-      const p = nodePoint(ids[index] as number)
+      const p = nodePoint(ids[index])
       if (!p) return route
       route.push(p)
       if (Math.abs(p[1]) > RAILWAY_REACH) return route
     }
-    const end = ids[index - step] as number
-    const last = route[route.length - 1] as Point
-    const before = route[route.length - 2] as Point
+    const end = ids[index - step]
+    const last = route.at(-1)
+    const before = route.at(-2)
+    if (end === undefined || !last || !before) return route
     const heading = Math.atan2(last[0] - before[0], last[1] - before[1])
     let choice: {
       way: ApiElement
@@ -526,7 +526,7 @@ const followRoute = (startX: number, direction: 1 | -1): Point[] => {
       const at = cids.indexOf(end)
       if (at < 0) continue
       for (const s of [1, -1] as const) {
-        const p = nodePoint(cids[at + s] as number)
+        const p = nodePoint(cids[at + s])
         if (!p) continue
         const turn = Math.abs(
           Math.atan2(
@@ -661,9 +661,7 @@ const metroPlatforms = OSM_METRO_PLATFORMS.map((id) => {
  */
 const xAtS = (line: Point[], s: number, near: number): number | null => {
   let best: number | null = null
-  for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1] as Point
-    const b = line[i] as Point
+  for (const [a, b] of segments(line)) {
     if ((a[1] - s) * (b[1] - s) <= 0 && a[1] !== b[1]) {
       const x = a[0] + ((b[0] - a[0]) * (s - a[1])) / (b[1] - a[1])
       if (best === null || Math.abs(x - near) < Math.abs(best - near)) best = x

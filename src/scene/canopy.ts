@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import {
   ARCH_RIB_DEPTH,
+  HALF_MODULE,
+  OVERHANG_ACROSS,
+  OVERHANG_ALONG,
   PLATFORM,
   ROOF_LOW,
   TRUNK_FORK
@@ -18,10 +21,12 @@ import {
   type Tree,
   trees
 } from '../model/layout'
+import { edges } from '../model/polygon'
 import {
   geometryFrom,
   InstanceBatch,
   memberMatrix,
+  quad,
   unitBox,
   unitRod,
   world
@@ -119,10 +124,13 @@ export const buildCanopy = (): THREE.Group => {
   const steel = [materials.steelExisting, materials.steelNew] as const
   const trunks = pair(trunkGeometry, ...steel)
   const stubs = pair(unitRod, ...steel)
-  const branchShort = branchGeometry(8.485)
-  const branchLong = branchGeometry(9.5)
-  const branches = pair(branchShort, ...steel)
-  const longBranches = pair(branchLong, ...steel)
+  // moduleExtent gives every branch one of these reaches.
+  const branches = new Map(
+    [HALF_MODULE, OVERHANG_ALONG, OVERHANG_ACROSS].map((reach) => [
+      reach,
+      pair(branchGeometry(reach), ...steel)
+    ])
+  )
   const struts = pair(unitRod, ...steel)
   const ribs = pair(unitBox, ...steel)
   const fins = pair(unitBox, ...steel)
@@ -164,7 +172,9 @@ export const buildCanopy = (): THREE.Group => {
       })
       const branchClear = samples.every(Boolean)
       if (branchClear) {
-        const target = reach > 9 ? longBranches : branches
+        const target = branches.get(reach)
+        if (!target)
+          throw new Error(`no branch geometry for a reach of ${reach} m`)
         pick(target, tree).add(
           new THREE.Matrix4().makeRotationY(angle).setPosition(base)
         )
@@ -201,8 +211,7 @@ export const buildCanopy = (): THREE.Group => {
       [-e.west, e.north]
     ]
 
-    corners.forEach((c, i) => {
-      const n = corners[(i + 1) % 4] as [number, number]
+    for (const [c, n] of edges(corners)) {
       const mid: [number, number] = c[0] === n[0] ? [c[0], 0] : [0, c[1]]
       for (const [p, q] of [
         [c, mid],
@@ -221,28 +230,22 @@ export const buildCanopy = (): THREE.Group => {
         if (clear(p[0], p[1], a.y) && clear(q[0], q[1], b.y))
           pick(ribs, tree).add(memberMatrix(a, b, 0.24, 0.4))
       }
-    })
+    }
 
     const target = isNewRow(tree.row) ? glass.fresh : glass.existing
     for (const sx of [-1, 1]) {
       for (const ss of [-1, 1]) {
         const ex = sx > 0 ? e.east : e.west
         const es = ss > 0 ? e.north : e.south
-        const quad = [
-          [0, 0],
-          [sx * ex, 0],
-          [sx * ex, ss * es],
-          [0, ss * es]
-        ].map(([dx = 0, ds = 0]) =>
+        const roof = (dx: number, ds: number) =>
           world(tree.x + dx, tree.s + ds, roofHeight(dx, ds))
+        quad(
+          target,
+          roof(0, 0),
+          roof(sx * ex, 0),
+          roof(sx * ex, ss * es),
+          roof(0, ss * es)
         )
-        const [q0, q1, q2, q3] = quad as [
-          THREE.Vector3,
-          THREE.Vector3,
-          THREE.Vector3,
-          THREE.Vector3
-        ]
-        for (const v of [q0, q1, q2, q0, q2, q3]) target.push(v.x, v.y, v.z)
 
         for (let c = FIN_PITCH; c < ex + es - 0.3; c += FIN_PITCH) {
           const lo = Math.max(0, c - es)
@@ -267,10 +270,9 @@ export const buildCanopy = (): THREE.Group => {
 
   const group = new THREE.Group()
   group.name = 'canopy'
-  for (const p of [trunks, stubs, branches, longBranches, struts, ribs]) {
+  for (const p of [trunks, stubs, ...branches.values(), struts, ribs, fins]) {
     group.add(p.existing.build(), p.fresh.build())
   }
-  for (const p of [fins]) group.add(p.existing.build(), p.fresh.build())
 
   for (const [positions, material] of [
     [glass.existing, materials.glassExisting],

@@ -5,13 +5,14 @@ import {
   EXISTING_DECK_HALF_LENGTH,
   EXISTING_DECK_WEST,
   EXISTING_PLATFORM_LENGTH,
+  EXISTING_PLATFORM_NOSE,
   GROUND,
   HALF_MODULE,
   ISLAND_Q_X,
   LADDER_START,
   MODULE,
-  NEW_DECK_EDGE_PAST_O,
   NEW_PLATFORM_LENGTH,
+  NEW_PLATFORM_NOSE,
   NEW_ROWS,
   PIER_AXES,
   PLATFORM,
@@ -28,20 +29,21 @@ import {
   ZONE_B_END,
   ZONE_C_END
 } from '../model/dimensions'
-import { isNewRow, rowX } from '../model/layout'
+import { DECK_WEST, isNewRow, rowX } from '../model/layout'
 import {
   boxMatrix,
   geometryFrom,
   InstanceBatch,
   memberMatrix,
   quad,
+  shapeFrom,
+  toPlan,
   unitBox,
   world
 } from './frame'
 import { materials } from './materials'
 
 const DECK_TOP = RAIL - 0.55
-const DECK_WEST = rowX('O') - NEW_DECK_EDGE_PAST_O
 
 const box = (
   x0: number,
@@ -61,10 +63,10 @@ const box = (
 }
 
 /**
- * Track centre lines: 8 existing tracks either side of islands Q to T and 3 new ones, with the
- * stretch each runs on the station grid. The existing tracks leave the grid at TRACK_JOIN, where
- * the railway takes over with the OSM alignment; the new ones at LADDER_START, where the railway
- * takes them onto the existing line.
+ * Track centre lines: 8 existing tracks either side of islands Q, R, T and U and 3 new ones,
+ * with the stretch each runs on the station grid. The existing tracks leave the grid at
+ * TRACK_JOIN, where the railway takes over with the OSM alignment. The new ones leave it at
+ * LADDER_START, where the railway takes them onto the existing line.
  */
 export const tracks = (): {
   x: number
@@ -87,6 +89,42 @@ export const tracks = (): {
 
 const platformLength = (row: RowName) =>
   isNewRow(row) ? NEW_PLATFORM_LENGTH : EXISTING_PLATFORM_LENGTH
+const platformNose = (row: RowName) =>
+  isNewRow(row) ? NEW_PLATFORM_NOSE : EXISTING_PLATFORM_NOSE
+
+const NOSE_STEPS = 8
+
+/**
+ * Plan outline of a platform between `west` and `east`, `half` its length from the middle to
+ * each tip. Each nose is two circular arcs, tangent to the long sides, that meet at the tip on
+ * the centre line.
+ */
+const platformOutline = (
+  west: number,
+  east: number,
+  half: number,
+  nose: number
+): number[][] => {
+  const centre = (west + east) / 2
+  const w = (east - west) / 2
+  const r = (w * w + nose * nose) / (2 * w)
+  const sweep = Math.asin(nose / r)
+  const body = half - nose
+  const arc = (side: 1 | -1, dir: 1 | -1, from: number, to: number) =>
+    Array.from({ length: NOSE_STEPS + 1 }, (_, k) => {
+      const t = from + ((to - from) * k) / NOSE_STEPS
+      return [
+        centre + side * (w - r + r * Math.cos(t)),
+        dir * (body + r * Math.sin(t))
+      ]
+    })
+  return [
+    ...arc(1, 1, 0, sweep),
+    ...arc(-1, 1, sweep, 0).slice(1),
+    ...arc(-1, -1, 0, sweep),
+    ...arc(1, -1, sweep, 0).slice(1)
+  ]
+}
 
 const buildTrackLevel = (group: THREE.Group) => {
   group.add(
@@ -131,27 +169,29 @@ const buildTrackLevel = (group: THREE.Group) => {
   for (const row of ROWS) {
     const x = rowX(row)
     const half = platformLength(row) / 2
-    const west = row === 'O' ? DECK_WEST : x - PLATFORM_WIDTH / 2
+    const body = half - platformNose(row)
+    const west = x - PLATFORM_WIDTH / 2
     const east = x + PLATFORM_WIDTH / 2
-    const isNew = isNewRow(row)
-    group.add(
-      box(
-        west,
-        east,
-        -half,
-        half,
-        DECK_TOP,
-        PLATFORM,
-        isNew ? materials.concreteNew : materials.platform
-      )
+    const platform = new THREE.Mesh(
+      toPlan(
+        new THREE.ExtrudeGeometry(
+          shapeFrom(platformOutline(west, east, half, platformNose(row))),
+          { depth: PLATFORM - DECK_TOP, bevelEnabled: false }
+        ),
+        DECK_TOP
+      ),
+      isNewRow(row) ? materials.concreteNew : materials.platform
     )
+    platform.castShadow = true
+    platform.receiveShadow = true
+    group.add(platform)
     for (const edge of [west + 0.6, east - 0.6]) {
       if (row === 'O' && edge < x) continue
       const line = box(
         edge - 0.1,
         edge + 0.1,
-        -half,
-        half,
+        -body,
+        body,
         PLATFORM,
         PLATFORM + 0.01,
         materials.safetyLine

@@ -146,14 +146,13 @@ const rooms = (group: THREE.Group) => {
     batch.add(boxMatrix(room.x, room.s, [room.z[0] - SLAB, room.z[0]]))
     const [x0, x1] = room.x
     const [s0, s1] = room.s
-    for (const [x, s] of [
+    const wallSpans: [x: [number, number], s: [number, number]][] = [
       [[x0, x0 + WALL], room.s],
       [[x1 - WALL, x1], room.s],
       [room.x, [s0, s0 + WALL]],
       [room.x, [s1 - WALL, s1]]
-    ] as [[number, number], [number, number]][]) {
-      walls.add(boxMatrix(x, s, room.z))
-    }
+    ]
+    for (const [x, s] of wallSpans) walls.add(boxMatrix(x, s, room.z))
   }
   for (const batch of floors.values()) group.add(batch.build())
   group.add(walls.build(false))

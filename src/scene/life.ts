@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { RAIL } from '../model/dimensions'
 import type { PlanPoint } from '../model/layout'
+import { segments } from '../model/polygon'
 import { world } from './frame'
 
 const BODY_HEIGHT = 3.3
@@ -62,45 +63,38 @@ const carGeometry = (length: number, nose: boolean): THREE.BufferGeometry => {
   return geometry
 }
 
+type Leg = { a: PlanPoint; b: PlanPoint; start: number; length: number }
+
 /** Distances along a route are metres from its first point. */
 export class Route {
-  private readonly lengths: number[] = [0]
+  private readonly legs: Leg[]
 
-  constructor(private readonly points: PlanPoint[]) {
-    for (let i = 1; i < points.length; i++) {
-      const [ax, as] = points[i - 1] as PlanPoint
-      const [bx, bs] = points[i] as PlanPoint
-      this.lengths.push(
-        (this.lengths[i - 1] ?? 0) + Math.hypot(bx - ax, bs - as)
-      )
-    }
-  }
-
-  get length(): number {
-    return this.lengths[this.lengths.length - 1] ?? 0
+  constructor(points: PlanPoint[]) {
+    let start = 0
+    this.legs = segments(points).map(([a, b]) => {
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1])
+      const leg = { a, b, start, length }
+      start += length
+      return leg
+    })
+    if (this.legs.length === 0) throw new Error('a route needs two points')
   }
 
   /** Plan position at a distance along the route, carried on straight past either end. */
   at(distance: number): PlanPoint {
-    let i = 1
-    while (i < this.points.length - 1 && (this.lengths[i] ?? 0) < distance) i++
-    const [ax, as] = this.points[i - 1] as PlanPoint
-    const [bx, bs] = this.points[i] as PlanPoint
-    const start = this.lengths[i - 1] ?? 0
-    const span = (this.lengths[i] ?? 0) - start || 1
-    const t = (distance - start) / span
-    return [ax + (bx - ax) * t, as + (bs - as) * t]
+    const leg =
+      this.legs.find((l) => l.start + l.length >= distance) ?? this.legs.at(-1)
+    if (!leg) throw new Error('a route needs two points')
+    const { a, b } = leg
+    const t = (distance - leg.start) / (leg.length || 1)
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
   }
 
   /** Distance along the route where it first reaches a given s, heading north. */
   distanceAtS(s: number): number {
-    for (let i = 1; i < this.points.length; i++) {
-      const [, as] = this.points[i - 1] as PlanPoint
-      const [, bs] = this.points[i] as PlanPoint
-      if ((as - s) * (bs - s) <= 0 && as !== bs) {
-        const start = this.lengths[i - 1] ?? 0
-        return start + (((this.lengths[i] ?? 0) - start) * (s - as)) / (bs - as)
-      }
+    for (const { a, b, start, length } of this.legs) {
+      if ((a[1] - s) * (b[1] - s) <= 0 && a[1] !== b[1])
+        return start + (length * (s - a[1])) / (b[1] - a[1])
     }
     throw new Error(`route never reaches s = ${s}`)
   }

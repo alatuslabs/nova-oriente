@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GROUND } from '../model/dimensions'
 import { DIORAMA } from '../model/diorama'
+import { segments } from '../model/polygon'
 
 /** Decorative, not a survey of the ground. */
 const EARTH_LAYERS: [bottom: number, color: string][] = [
@@ -39,14 +40,26 @@ const cuts = (from: number, to: number, values: number[]) =>
     (a, b) => a - b
   )
 
+export const earthMaterial = (): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.95,
+    side: THREE.DoubleSide,
+    // A little light of its own, so a cut face in the shade still shows its layers.
+    emissive: '#3a3026',
+    emissiveIntensity: 0.5
+  })
+
 /**
- * `place` maps face coordinates (u along the face, z level) into world space.
+ * `place` maps face coordinates (u along the face, z level) into world space. `material` comes
+ * from earthMaterial.
  */
 export const earthFace = (
   u0: number,
   u1: number,
   openings: Opening[],
-  place: (u: number, z: number) => THREE.Vector3
+  place: (u: number, z: number) => THREE.Vector3,
+  material: THREE.Material
 ): THREE.Mesh => {
   const us = cuts(
     u0,
@@ -60,15 +73,11 @@ export const earthFace = (
   const positions: number[] = []
   const colors: number[] = []
   const color = new THREE.Color()
-  for (let j = 1; j < zs.length; j++) {
-    const za = zs[j - 1] as number
-    const zb = zs[j] as number
+  for (const [za, zb] of segments(zs)) {
     const mid = (za + zb) / 2
     const layer = EARTH_LAYERS.find(([bottom]) => mid > bottom)
     color.set(layer?.[1] ?? '#2c3036')
-    for (let i = 1; i < us.length; i++) {
-      const ua = us[i - 1] as number
-      const ub = us[i] as number
+    for (const [ua, ub] of segments(us)) {
       const umid = (ua + ub) / 2
       const open = openings.some(
         (o) => umid > o.u[0] && umid < o.u[1] && mid > o.z[0] && mid < o.z[1]
@@ -95,15 +104,5 @@ export const earthFace = (
   )
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   geometry.computeVertexNormals()
-  return new THREE.Mesh(
-    geometry,
-    new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.95,
-      side: THREE.DoubleSide,
-      // A little light of its own, so a cut face in the shade still shows its layers.
-      emissive: '#3a3026',
-      emissiveIntensity: 0.5
-    })
-  )
+  return new THREE.Mesh(geometry, material)
 }

@@ -158,7 +158,9 @@ export const buildArch = (): THREE.Group => {
     }
   }
 
-  const [west, east] = ARCH_ROWS.map(rowX) as [number, number]
+  const [westRow, eastRow] = ARCH_ROWS
+  const west = rowX(westRow)
+  const east = rowX(eastRow)
   const upper = archSAtHeight(ARCH_BRACE_TOP)
   const lower = archSAtHeight(ARCH_BRACE_BOTTOM)
   for (const side of [-1, 1]) {

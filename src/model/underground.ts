@@ -53,9 +53,9 @@ type Room = {
 }
 
 export const ROOMS: Room[] = [
-  // Metro station (plan -4, which agrees with OSM's station outline x -61..-29, s -71..105). The plan of
-  // level -4 puts the outer faces of the box's long walls at x -62.4 and -27.9 and of its end
-  // walls at s 71.6 and -71.6 (2025 set, A060).
+  // Metro station (plan -4, which agrees with OSM's station outline x -61..-29, s -71..105).
+  // The plan of level -4 puts the outer faces of the box's long walls at x -62.4 and -27.9 and
+  // of its end walls at s 71.6 and -71.6 (2025 set, A060).
   {
     name: 'Metro platform hall',
     use: 'metro',

@@ -16,7 +16,7 @@ import {
 } from './scene/context'
 import { buildDeck } from './scene/deck'
 import { buildDiorama, dioramaPlanes } from './scene/diorama'
-import { earthFace } from './scene/earth'
+import { earthFace, earthMaterial } from './scene/earth'
 import { addEnvironment } from './scene/environment'
 import { buildFootbridges } from './scene/footbridges'
 import { toPoints, world } from './scene/frame'
@@ -153,7 +153,8 @@ const setClip = (on: boolean) => {
 }
 
 // Clipping leaves the earth hollow, so a section draws its cut face, open where it passes rooms
-// and tunnels.
+// and tunnels. The face lies on the cut plane, so it keeps out of the clipped materials.
+const cutMaterial = earthMaterial()
 let earthCut: THREE.Mesh | null = null
 const showEarthCut = (cut: Section | null, at: number) => {
   if (earthCut) {
@@ -167,7 +168,8 @@ const showEarthCut = (cut: Section | null, at: number) => {
     across ? DIORAMA.west : DIORAMA.south,
     across ? DIORAMA.east : DIORAMA.north,
     openingsAt({ axis: cut.axis, at }),
-    (u, z) => (across ? world(u, at, z) : world(at, u, z))
+    (u, z) => (across ? world(u, at, z) : world(at, u, z)),
+    cutMaterial
   )
   scene.add(earthCut)
 }
@@ -184,7 +186,10 @@ const fading = (materials: Iterable<THREE.Material>, faded: number) =>
     depthWrite: m.depthWrite,
     faded: Math.min(m.opacity, faded)
   }))
-const glass = [...fading(slabMaterials, 0.14), ...fading(floors, 0.3)]
+const glass = [
+  ...fading([...slabMaterials, cutMaterial], 0.14),
+  ...fading(floors, 0.3)
+]
 let fromBelow = false
 const viewFromBelow = (below: boolean) => {
   if (below === fromBelow) return

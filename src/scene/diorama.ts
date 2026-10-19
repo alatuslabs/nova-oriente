@@ -3,7 +3,8 @@ import context from '../data/context.json'
 import { GROUND } from '../model/dimensions'
 import { DIORAMA } from '../model/diorama'
 import type { PlanPoint } from '../model/layout'
-import { earthFace } from './earth'
+import { edges, segments } from '../model/polygon'
+import { earthFace, earthMaterial } from './earth'
 import { geometryFrom, quad, shapeFrom, toPlan, toPoints, world } from './frame'
 import { materials } from './materials'
 import { openingsAt } from './underground'
@@ -22,32 +23,39 @@ export const dioramaPlanes = [
 
 const RIVERBED = GROUND - 9
 
-const sides = (): THREE.Mesh[] => [
-  earthFace(
-    DIORAMA.west,
-    DIORAMA.east,
-    openingsAt({ axis: 'across', at: DIORAMA.south }),
-    (u, z) => world(u, DIORAMA.south, z)
-  ),
-  earthFace(
-    DIORAMA.west,
-    DIORAMA.east,
-    openingsAt({ axis: 'across', at: DIORAMA.north }),
-    (u, z) => world(u, DIORAMA.north, z)
-  ),
-  earthFace(
-    DIORAMA.south,
-    DIORAMA.north,
-    openingsAt({ axis: 'along', at: DIORAMA.west }),
-    (u, z) => world(DIORAMA.west, u, z)
-  ),
-  earthFace(
-    DIORAMA.south,
-    DIORAMA.north,
-    openingsAt({ axis: 'along', at: DIORAMA.east }),
-    (u, z) => world(DIORAMA.east, u, z)
-  )
-]
+const sides = (): THREE.Mesh[] => {
+  const material = earthMaterial()
+  return [
+    earthFace(
+      DIORAMA.west,
+      DIORAMA.east,
+      openingsAt({ axis: 'across', at: DIORAMA.south }),
+      (u, z) => world(u, DIORAMA.south, z),
+      material
+    ),
+    earthFace(
+      DIORAMA.west,
+      DIORAMA.east,
+      openingsAt({ axis: 'across', at: DIORAMA.north }),
+      (u, z) => world(u, DIORAMA.north, z),
+      material
+    ),
+    earthFace(
+      DIORAMA.south,
+      DIORAMA.north,
+      openingsAt({ axis: 'along', at: DIORAMA.west }),
+      (u, z) => world(DIORAMA.west, u, z),
+      material
+    ),
+    earthFace(
+      DIORAMA.south,
+      DIORAMA.north,
+      openingsAt({ axis: 'along', at: DIORAMA.east }),
+      (u, z) => world(DIORAMA.east, u, z),
+      material
+    )
+  ]
+}
 
 const flat = (
   rings: number[][][],
@@ -65,7 +73,7 @@ const waterSections = (): THREE.Mesh => {
   const positions: number[] = []
   const onEdge = (p: PlanPoint, axis: 0 | 1, value: number) =>
     Math.abs(p[axis] - value) < 0.2
-  const edges: [0 | 1, number, number][] = [
+  const squareEdges: [0 | 1, number, number][] = [
     [0, DIORAMA.west, -1],
     [0, DIORAMA.east, 1],
     [1, DIORAMA.south, -1],
@@ -73,9 +81,8 @@ const waterSections = (): THREE.Mesh => {
   ]
   for (const ring of context.water) {
     const points = toPoints(ring)
-    points.forEach((a, i) => {
-      const b = points[(i + 1) % points.length] as PlanPoint
-      for (const [axis, value, outward] of edges) {
+    for (const [a, b] of edges(points)) {
+      for (const [axis, value, outward] of squareEdges) {
         if (!onEdge(a, axis, value) || !onEdge(b, axis, value)) continue
         // A hand's breadth outside the earth layers, so the water face sits in front.
         const push = (p: PlanPoint): PlanPoint =>
@@ -91,7 +98,7 @@ const waterSections = (): THREE.Mesh => {
           world(pa[0], pa[1], GROUND + 0.05)
         )
       }
-    })
+    }
   }
   return new THREE.Mesh(geometryFrom(positions), materials.waterSection)
 }
@@ -150,7 +157,7 @@ const ROAD_STYLE = {
 
 const ribbon = (line: number[][], halfWidth: number, out: number[]) => {
   const points = toPoints(line)
-  const normals = points.map((p, i) => {
+  const stations = points.map((p, i): { p: PlanPoint; n: PlanPoint } => {
     const prev = points[i - 1] ?? p
     const next = points[i + 1] ?? p
     const dir = (a: PlanPoint, b: PlanPoint): PlanPoint => {
@@ -167,13 +174,9 @@ const ribbon = (line: number[][], halfWidth: number, out: number[]) => {
     // Lengthen the offset at a bend so the ribbon keeps its width, within reason.
     const segment = last ? d1 : d2
     const cos = Math.max(0.5, n[0] * -segment[1] + n[1] * segment[0])
-    return [n[0] / cos, n[1] / cos] as PlanPoint
+    return { p, n: [n[0] / cos, n[1] / cos] }
   })
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1] as PlanPoint
-    const b = points[i] as PlanPoint
-    const na = normals[i - 1] as PlanPoint
-    const nb = normals[i] as PlanPoint
+  for (const [{ p: a, n: na }, { p: b, n: nb }] of segments(stations)) {
     quad(
       out,
       world(a[0] - na[0] * halfWidth, a[1] - na[1] * halfWidth, GROUND),

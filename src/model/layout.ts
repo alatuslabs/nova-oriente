@@ -14,6 +14,7 @@ import {
   HALF_MODULE,
   ISLAND_Q_X,
   MODULE,
+  NEW_DECK_EDGE_PAST_O,
   NEW_ROWS,
   NEW_TREE_RANGE,
   OVERHANG_ACROSS,
@@ -28,6 +29,9 @@ export type PlanPoint = [x: number, s: number]
 
 export const rowX = (row: RowName): number =>
   ISLAND_Q_X + (ROWS.indexOf(row) - 2) * MODULE
+
+/** West edge of the new deck strip. */
+export const DECK_WEST = rowX('O') - NEW_DECK_EDGE_PAST_O
 
 export const isNewRow = (row: RowName): boolean => NEW_ROWS.includes(row)
 
@@ -104,7 +108,7 @@ export const archSAtHeight = (z: number): number =>
   ARCH_HALF_SPAN *
   Math.sqrt(Math.max(0, 1 - (z - ARCH_SPRING) / archCentreRise))
 
-export const ARCH_ROWS: readonly RowName[] = NEW_ROWS
+export const ARCH_ROWS = NEW_ROWS
 
 /**
  * Whether a point lies inside the rib envelope of the arch, with a clearance margin. Canopy
