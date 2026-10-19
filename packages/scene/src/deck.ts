@@ -312,6 +312,8 @@ const buildSubstructure = (group: THREE.Group) => {
   for (const row of NEW_ROWS) {
     const x = rowX(row)
     for (let s = ZONE_C_END + 10; s < ZONE_B_END - 5; s += 2 * MODULE) {
+      // Where the deck stands on the ground, it needs no column.
+      if (terrainAt(x, s) >= DECK_SOFFIT) continue
       piecesNew.add(
         boxMatrix(
           [x - 0.8, x + 0.8],
@@ -331,6 +333,7 @@ const buildSubstructure = (group: THREE.Group) => {
       )
     )
     for (let x = DECK_WEST + 5; x < EXISTING_DECK_EAST - 3; x += 17) {
+      if (terrainAt(x, s) >= DECK_SOFFIT) continue
       pieces.add(
         boxMatrix(
           [x - 0.9, x + 0.9],

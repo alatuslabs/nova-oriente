@@ -2,6 +2,7 @@
 
 import context from '@nova-oriente/context/context.json'
 import { DIORAMA } from '@nova-oriente/model/diorama'
+import { groundCeiling } from '@nova-oriente/model/earthworks'
 import type { PlanPoint } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
 import { toPoints, world } from './frame'
@@ -13,30 +14,59 @@ export const RIVERBED = WATER - 9
 
 const { step, columns, rows, decimetres } = context.terrain
 
-/** Terrain level at grid node (i, j), or null over the water. */
-const node = (i: number, j: number): number | null => {
-  const ci = Math.max(0, Math.min(columns - 1, i))
-  const cj = Math.max(0, Math.min(rows - 1, j))
-  const v = decimetres[cj * columns + ci]
-  return v === null || v === undefined ? null : v / 10
-}
+const nodeX = (i: number) => DIORAMA.west + i * step
+const nodeS = (j: number) => DIORAMA.south + j * step
 
-/** Terrain level at a plan point, linear between grid nodes, with water nodes at `overWater`. */
-export const terrainAt = (x: number, s: number, overWater = WATER): number => {
-  const u = (x - DIORAMA.west) / step
-  const v = (s - DIORAMA.south) / step
-  const i = Math.floor(u)
-  const j = Math.floor(v)
-  const fu = u - i
-  const fv = v - j
-  const corners = [
-    [node(i, j), (1 - fu) * (1 - fv)],
-    [node(i + 1, j), fu * (1 - fv)],
-    [node(i, j + 1), (1 - fu) * fv],
-    [node(i + 1, j + 1), fu * fv]
-  ] as const
-  return corners.reduce((sum, [level, w]) => sum + (level ?? overWater) * w, 0)
-}
+/** The surveyed levels, and the same levels where the works cut the ground down. */
+const surveyed = decimetres.map((v) => (v === null ? null : v / 10))
+const built = surveyed.map((level, k) => {
+  if (level === null) return null
+  const ceiling = groundCeiling(
+    nodeX(k % columns),
+    nodeS(Math.floor(k / columns))
+  )
+  return ceiling === null ? level : Math.min(level, ceiling)
+})
+
+/** Terrain level at grid node (i, j), or null over the water. */
+const nodeOf =
+  (levels: (number | null)[]) =>
+  (i: number, j: number): number | null => {
+    const ci = Math.max(0, Math.min(columns - 1, i))
+    const cj = Math.max(0, Math.min(rows - 1, j))
+    return levels[cj * columns + ci] ?? null
+  }
+const node = nodeOf(built)
+
+const sample =
+  (at: (i: number, j: number) => number | null) =>
+  (x: number, s: number, overWater = WATER): number => {
+    const u = (x - DIORAMA.west) / step
+    const v = (s - DIORAMA.south) / step
+    const i = Math.floor(u)
+    const j = Math.floor(v)
+    const fu = u - i
+    const fv = v - j
+    const corners = [
+      [at(i, j), (1 - fu) * (1 - fv)],
+      [at(i + 1, j), fu * (1 - fv)],
+      [at(i, j + 1), (1 - fu) * fv],
+      [at(i + 1, j + 1), fu * fv]
+    ] as const
+    return corners.reduce(
+      (sum, [level, w]) => sum + (level ?? overWater) * w,
+      0
+    )
+  }
+
+/**
+ * Ground level at a plan point after the works, linear between grid nodes, with water nodes at
+ * `overWater`.
+ */
+export const terrainAt = sample(node)
+
+/** Ground level at a plan point before the works, as surveyed. */
+export const surveyedAt = sample(nodeOf(surveyed))
 
 const ROADS = {
   path: { halfWidth: 1.2, color: '#e6dfd0' },
@@ -108,8 +138,8 @@ const terrainGeometry = (offset: number): THREE.BufferGeometry => {
   const uvs: number[] = []
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < columns; i++) {
-      const x = Math.min(DIORAMA.east, DIORAMA.west + i * step)
-      const s = Math.min(DIORAMA.north, DIORAMA.south + j * step)
+      const x = Math.min(DIORAMA.east, nodeX(i))
+      const s = Math.min(DIORAMA.north, nodeS(j))
       const v = world(x, s, (node(i, j) ?? RIVERBED) + offset)
       positions.push(v.x, v.y, v.z)
       uvs.push(

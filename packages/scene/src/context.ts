@@ -2,10 +2,12 @@
 // LiDAR survey.
 
 import context from '@nova-oriente/context/context.json'
+import { distanceToTrack, groundCeiling } from '@nova-oriente/model/earthworks'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { shapeFrom, toPlan, world } from './frame'
 import { materials } from './materials'
+import { BALLAST_HALF_WIDTH } from './railway'
 import { terrainAt } from './terrain'
 
 const buildings = (group: THREE.Group) => {
@@ -42,8 +44,19 @@ const hash = (x: number, s: number) => {
 
 const CROWNS = ['#6f8f55', '#7d9a5c', '#62834f', '#88a266', '#728c4e']
 
+/** Half the width of the ballast and the widest crown: closer to a track, a crown hangs over it. */
+const CROWN_RADIUS = 2.2
+const CROWN_SPREAD = 1.4
+const TRACK_CLEARANCE = BALLAST_HALF_WIDTH + CROWN_RADIUS + CROWN_SPREAD
+
+// The works clear the trees that stand on the tracks to be or inside the cut.
+const standing = context.trees.filter(
+  ([x = 0, s = 0]) =>
+    groundCeiling(x, s) === null && distanceToTrack([x, s]) > TRACK_CLEARANCE
+)
+
 const trees = (group: THREE.Group) => {
-  const count = context.trees.length
+  const count = standing.length
   const trunk = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.18, 0.26, 1, 6),
     materials.treeTrunk,
@@ -55,10 +68,10 @@ const trees = (group: THREE.Group) => {
     count
   )
   const color = new THREE.Color()
-  context.trees.forEach(([x = 0, s = 0], i) => {
+  standing.forEach(([x = 0, s = 0], i) => {
     const r = hash(x, s)
     const height = 6 + r * 4
-    const radius = 2.2 + r * 1.4
+    const radius = CROWN_RADIUS + r * CROWN_SPREAD
     const base = world(x, s, terrainAt(x, s))
     trunk.setMatrixAt(
       i,

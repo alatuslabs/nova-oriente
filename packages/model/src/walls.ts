@@ -23,3 +23,26 @@ export const WALL_M10 = {
   stemTop: 0.3,
   stemBase: 0.8
 } as const
+
+/**
+ * The wall that holds the hill west of the new tracks north of the station, from Anexo 9.1 A,
+ * sheet 020 (traced like approach-tracks.json), running north. Sheet 020 does not name it, and
+ * the model takes its crown from the terrain behind it.
+ */
+export const WALL_NORTH: readonly PlanPoint[] = [
+  [-42.19, 282.93],
+  [-41.53, 288.35],
+  [-40.0, 299.9],
+  [-38.5, 311.46],
+  [-37.0, 323.0],
+  [-35.66, 333.51],
+  [-33.99, 348.33],
+  [-32.46, 363.23],
+  [-31.13, 378.1],
+  [-30.02, 393.01],
+  [-29.08, 407.92],
+  [-28.3, 422.88],
+  [-27.69, 437.79],
+  [-27.3, 452.76],
+  [-27.11, 467.68]
+]

@@ -5,9 +5,14 @@ import {
   ZONE_B_END,
   ZONE_C_END
 } from '@nova-oriente/model/dimensions'
-import { type PlanPoint, railLevel, tracks } from '@nova-oriente/model/layout'
+import {
+  DECK_WEST,
+  type PlanPoint,
+  railLevel,
+  tracks
+} from '@nova-oriente/model/layout'
 import { segments } from '@nova-oriente/model/polygon'
-import { WALL_M10 } from '@nova-oriente/model/walls'
+import { WALL_M10, WALL_NORTH } from '@nova-oriente/model/walls'
 import * as THREE from 'three'
 import {
   geometryFrom,
@@ -18,9 +23,9 @@ import {
   world
 } from './frame'
 import { materials } from './materials'
-import { terrainAt } from './terrain'
+import { surveyedAt, terrainAt } from './terrain'
 
-const BALLAST_HALF_WIDTH = 1.7
+export const BALLAST_HALF_WIDTH = 1.7
 const BALLAST_DEPTH = 0.17
 const ballastTop = (s: number) => railLevel(s) - BALLAST_DEPTH
 
@@ -131,6 +136,49 @@ const wall = (stems: number[], fill: number[]) => {
   }
 }
 
+/** Metres between samples along the edge of the cut. */
+const EDGE_STEP = 2
+/** A smaller step between the cut and the ground beside it is the grid rounding the edge. */
+const LEAST_STEP = 0.3
+
+/**
+ * The face that closes the cut on its west side, from the cut ground up to the surveyed ground
+ * beside it: along the edge of the deck, then along WALL_NORTH.
+ */
+const cutFaces = (out: number[]) => {
+  const edge: PlanPoint[] = [[DECK_WEST, ZONE_C_END], ...WALL_NORTH]
+  const [start] = WALL_NORTH
+  if (start) edge.splice(1, 0, [DECK_WEST, start[1]])
+  for (const [a, b] of segments(edge)) {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (d === 0) continue
+    // West of a line running north.
+    const west: PlanPoint = [-(b[1] - a[1]) / d, (b[0] - a[0]) / d]
+    const n = Math.ceil(d / EDGE_STEP)
+    const at = (t: number): PlanPoint => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t
+    ]
+    for (let k = 0; k < n; k++) {
+      const [p, q] = [at(k / n), at((k + 1) / n)]
+      const levels = (r: PlanPoint) => ({
+        low: terrainAt(r[0] - west[0], r[1] - west[1]),
+        high: surveyedAt(r[0] + west[0], r[1] + west[1])
+      })
+      const [lp, lq] = [levels(p), levels(q)]
+      if (lp.high - lp.low < LEAST_STEP && lq.high - lq.low < LEAST_STEP)
+        continue
+      quad(
+        out,
+        world(p[0], p[1], lp.low),
+        world(q[0], q[1], lq.low),
+        world(q[0], q[1], Math.max(lq.low, lq.high)),
+        world(p[0], p[1], Math.max(lp.low, lp.high))
+      )
+    }
+  }
+}
+
 export const buildRailway = (): THREE.Group => {
   const group = new THREE.Group()
   group.name = 'railway'
@@ -190,6 +238,7 @@ export const buildRailway = (): THREE.Group => {
     }
   })
   wall(stems, fill)
+  cutFaces(stems)
 
   for (const [positions, material] of [
     [ballast, materials.trackBed],

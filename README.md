@@ -43,7 +43,9 @@ The tracks outside the station come from the track drawings of the same study (A
 
 Outside the deck the tracks stand on the existing embankment, which the terrain model records. South of the station the new tracks leave that embankment. There the wall M10 of the same study holds new fill on their west side (07_MUROS, sheets PF0103.PE.01.09.04.00.002 and 003). `packages/model/src/walls.ts` holds the wall.
 
-The script leaves out each building that crosses the edge of the square, for example the MEO Arena and the main building of the Oceanário.
+The works cut the surveyed ground down where the project builds. Under the new deck strip south of axis 08 the ground lies at level 0, +9.2 (Anexo 9.1 C, C240 and C280). North of axis 08 the new tracks run at track level on the hill (C240). `packages/model/src/earthworks.ts` holds these rules. The trees that stand in the cut or on the tracks go.
+
+The script leaves out each building that crosses the edge of the square, for example the MEO Arena.
 
 `packages/model/src/dimensions.ts` and `packages/model/src/underground.ts` hold each value with its source. [`sources/README.md`](sources/README.md) lists each source file, its licence and where to get it.
 
@@ -55,10 +57,10 @@ The model uses its own values for the items in this list, because the drawings d
 - Sheet 019 draws wall M10 227.6 m long, and the wall sheets give 250.02 m. The model follows sheet 019.
 - Between the north end of M10 and the south abutment of the transition viaduct, the ballast reaches down to the terrain. Sheets C240–C245 of Anexo 9.1 C show the abutment.
 - Under the new deck strip and the viaducts the model draws plain columns. The E series of Anexo 9.1 C and the transition viaduct sheets C280–C286 show the structure.
+- North of the station a wall on sheet 020 holds the hill west of the new tracks. The sheet gives no levels, so the wall reaches from the cut up to the surveyed ground behind it. The same holds for the edge of the cut along the deck.
 - The river bed lies 9 m below the water.
 - Each tree is 6 m to 10 m tall. The surface model of the LiDAR survey records the real heights.
 - The earth layers and the escalator runs follow no source yet. Anexo 2 shows the ground under the station, and the D series of Anexo 9.1 C shows the escalators.
-- The LiDAR has no data for one building at the north end of the Oceanário. The model draws it 12 m tall and see-through.
 - In section 00 the entrance vault hides the heads of the footbridge masts. The model puts them 3 m above the walkway. Figura 3.86 of the main report shows the masts in perspective, but the model does not use that figure yet.
 - In section 00 the roof hides the arch ribs between the roof and the deck. The model decreases their width linearly from the crown to the base.
 
