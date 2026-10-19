@@ -3,16 +3,13 @@ import { level, metres } from '../format'
 import {
   ARCH_CROWN_TOP,
   ARCH_HALF_SPAN,
-  EXISTING_TREE_RANGE,
   MODULE,
-  NEW_TREE_RANGE,
   OVERHANG_ACROSS,
-  OVERHANG_ALONG,
   PLATFORM,
   ROOF_LOW,
   ROOF_TOP
 } from '../model/dimensions'
-import { rowX } from '../model/layout'
+import { roofEnd, rowX } from '../model/layout'
 import { FLOORS } from '../model/underground'
 import { world } from './frame'
 import { ACCENT } from './materials'
@@ -26,8 +23,8 @@ type Span = {
   label: Label
 }
 
-const NEW_END = NEW_TREE_RANGE * MODULE + OVERHANG_ALONG
-const OLD_END = EXISTING_TREE_RANGE * MODULE + OVERHANG_ALONG
+const NEW_END = roofEnd('O')
+const OLD_END = roofEnd('Q')
 
 // Off the south-west corner of the canopy the level ruler stands clear of the station in the
 // cross-section, the long section and the elevation alike.
@@ -43,7 +40,7 @@ const CHAINS = [
 export const CHAINS_TOP = CHAINS[2]
 
 /** Level labels point away from here, out from the station. */
-const STATION_CENTRE = world((rowX('O') + rowX('T')) / 2, 0, PLATFORM)
+const STATION_CENTRE = world((rowX('O') + rowX('U')) / 2, 0, PLATFORM)
 
 const lineMaterial = new THREE.LineBasicMaterial({
   color: ACCENT,
@@ -77,7 +74,7 @@ export class Annotations {
   constructor(private readonly layer: HTMLElement) {
     this.group.name = 'annotations'
     const xO = rowX('O')
-    const xT = rowX('T')
+    const xU = rowX('U')
     const [low, mid, high] = CHAINS
 
     this.span(
@@ -92,8 +89,8 @@ export class Annotations {
       0.22
     )
     this.span(
-      world(xT, -OLD_END, high),
-      world(xT, OLD_END, high),
+      world(xU, -OLD_END, high),
+      world(xU, OLD_END, high),
       `${metres(2 * OLD_END)} m, the 1998 roof`,
       0.78
     )
@@ -105,7 +102,7 @@ export class Annotations {
     )
     this.span(
       world(xO - OVERHANG_ACROSS, across, mid),
-      world(xT + OVERHANG_ACROSS, across, mid),
+      world(xU + OVERHANG_ACROSS, across, mid),
       `${metres(5 * MODULE + 2 * OVERHANG_ACROSS)} m across six rows`,
       0.25
     )

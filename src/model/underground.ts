@@ -1,10 +1,14 @@
 // Sources, referred to below by short name:
 //   guide         TML / APD wayfinding guide for blind and low-vision passengers, November 2025:
 //                 seven floors, from +2 (train platforms) down to -4 (Metro platforms).
-//   plan -4       "Planta do nível -4, cota -3.70 m, zona A" 1:500 (sources/images/HUrMnAdWoAAHk86.jpeg)
-//   section 00    the 1:250 cross-section, whose level marks give every floor below.
+//   plan -4       2025 set, C060: plan of level -4 (cota -3.70 m), zone A, 1:500, read off a
+//                 low-resolution copy
+//   section 00    2025 set, C220: section 00, 1:250, whose level marks give every floor below,
+//                 read off a low-resolution copy
 //   OSM           OpenStreetMap: Metro platforms, tracks and tunnels, and the stairs from the -2
 //                 gallery to the bus bays.
+//   2025 set      the Calatrava drawing set of 2025 (see dimensions.ts): plans of levels -5 and -4
+//                 (A050, A060), 1:1000, and section 08 (C220), 1:250.
 //
 // Rooms are boxes in the plan frame (x across, s along, metres) between two levels.
 
@@ -29,7 +33,11 @@ export const FLOORS = [
   { floor: '-3', level: LEVEL_MINUS_3, use: 'Metro ticket hall' },
   { floor: '-4', level: LEVEL_MINUS_4, use: 'Metro platforms' }
 ] as const
-/** Underside of the Metro structure (section 00, lowest level mark). */
+/**
+ * Level -5 under the Metro platforms, the lowest floor of the station and the floor of the
+ * model's Metro rooms (2025 set, A050: "Planta do nível -5, cota -6.20 m"; spot levels there go
+ * down to -6.88).
+ */
 export const METRO_BASE = -6.2
 /** Top of the Metro rails: platforms stand about a metre above them (Lisbon Metro). */
 export const METRO_RAIL = LEVEL_MINUS_4 - 0.95
@@ -45,26 +53,28 @@ type Room = {
 }
 
 export const ROOMS: Room[] = [
-  // Metro station (plan -4, matching OSM's station outline x -61..-29, s -71..105).
+  // Metro station (plan -4, which agrees with OSM's station outline x -61..-29, s -71..105). The plan of
+  // level -4 puts the outer faces of the box's long walls at x -62.4 and -27.9 and of its end
+  // walls at s 71.6 and -71.6 (2025 set, A060).
   {
     name: 'Metro platform hall',
     use: 'metro',
     x: [-62.2, -28.4],
-    s: [-71.6, 72.5],
+    s: [-71.6, 71.6],
     z: [METRO_BASE, LEVEL_MINUS_3]
   },
   {
     name: 'Metro ticket hall',
     use: 'concourse',
     x: [-62.2, -28.4],
-    s: [-71.6, 72.5],
+    s: [-71.6, 71.6],
     z: [LEVEL_MINUS_3, LEVEL_MINUS_2]
   },
   {
     name: 'Metro tracks to axis 08',
     use: 'metro',
     x: [-49, -41],
-    s: [72.5, 107],
+    s: [71.6, 107],
     z: [METRO_BASE, LEVEL_MINUS_3]
   },
   {
@@ -145,11 +155,11 @@ export const METRO_GAUGE = 1.435
 
 /**
  * Double-track Metro tunnel, as section 08 draws it where it leaves the station northward:
- * 10.9 m wide, 8.5 m high, from -9.0 to -0.5.
+ * 10.5 m wide, from -8.50 to +0.05, centred on axis M (2025 set, C220).
  */
-export const TUNNEL_WIDTH = 10.9
-export const TUNNEL_HEIGHT = 8.5
-export const TUNNEL_CENTRE = -4.75
+export const TUNNEL_WIDTH = 10.5
+export const TUNNEL_HEIGHT = 8.55
+export const TUNNEL_CENTRE = -4.22
 
 /** The two Metro platforms, which the model reads from OpenStreetMap. */
 export const OSM_METRO_PLATFORMS = [1495700628, 1495700629] as const

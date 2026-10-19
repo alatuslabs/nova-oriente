@@ -1,10 +1,13 @@
 import * as THREE from 'three'
 import {
+  ARCH_BASE_LENGTH,
+  ARCH_BASE_TOP,
   ARCH_BRACE_BOTTOM,
   ARCH_BRACE_TOP,
   ARCH_HALF_SPAN,
   ARCH_HANGER_RANGE,
   ARCH_RIB_DEPTH,
+  ARCH_RIB_WIDTH_SPRING,
   MODULE,
   PLATFORM,
   ROOF_LOW
@@ -17,7 +20,14 @@ import {
   archWidth,
   rowX
 } from '../model/layout'
-import { geometryFrom, memberMatrix, unitBox, unitRod, world } from './frame'
+import {
+  geometryFrom,
+  memberMatrix,
+  quad,
+  unitBox,
+  unitRod,
+  world
+} from './frame'
 import { materials } from './materials'
 
 const SEGMENTS = 220
@@ -62,6 +72,54 @@ const ribGeometry = (x: number): THREE.BufferGeometry => {
   return geometryFrom(positions, index)
 }
 
+/**
+ * Triangular base under one end of the rib over x: from the springing on the deck back to the
+ * trunk of the last tree, where it rises to ARCH_BASE_TOP. side is 1 for the north end.
+ */
+const baseGeometry = (x: number, side: 1 | -1): THREE.BufferGeometry => {
+  const half = ARCH_RIB_WIDTH_SPRING / 2
+  const tip = side * ARCH_HALF_SPAN
+  const back = side * (ARCH_HALF_SPAN - ARCH_BASE_LENGTH)
+  const corners = (dx: number) =>
+    [
+      world(x + dx, tip, PLATFORM),
+      world(x + dx, back, PLATFORM),
+      world(x + dx, back, ARCH_BASE_TOP)
+    ] as const
+  const [w0, w1, w2] = corners(-half)
+  const [e0, e1, e2] = corners(half)
+  const centre = new THREE.Vector3()
+    .add(w0)
+    .add(w1)
+    .add(w2)
+    .add(e0)
+    .add(e1)
+    .add(e2)
+    .divideScalar(6)
+  const positions: number[] = []
+  // The steel material renders front faces only, so each face turns away from the centre.
+  const face = (
+    a: THREE.Vector3,
+    b: THREE.Vector3,
+    c: THREE.Vector3,
+    d: THREE.Vector3
+  ) => {
+    const normal = new THREE.Vector3()
+      .subVectors(b, a)
+      .cross(new THREE.Vector3().subVectors(c, a))
+    if (normal.dot(new THREE.Vector3().subVectors(a, centre)) > 0)
+      quad(positions, a, b, c, d)
+    else quad(positions, a, d, c, b)
+  }
+  // Each triangular end is a quad with its last corner twice. The second half has no area.
+  face(w0, w1, w2, w2)
+  face(e0, e1, e2, e2)
+  face(w0, w1, e1, e0)
+  face(w1, w2, e2, e1)
+  face(w2, w0, e0, e2)
+  return geometryFrom(positions)
+}
+
 const ribUnderside = (s: number) =>
   archCentre(s) - (ARCH_RIB_DEPTH / 2) * Math.hypot(1, archSlope(s))
 
@@ -76,15 +134,11 @@ export const buildArch = (): THREE.Group => {
     rib.receiveShadow = true
     group.add(rib)
 
-    for (const side of [-1, 1]) {
-      const shoe = new THREE.Mesh(unitBox, materials.concreteNew)
-      shoe.scale.set(5.2, 2.6, 9)
-      shoe.position.copy(
-        world(rowX(row), side * (ARCH_HALF_SPAN - 2.5), PLATFORM + 1.3)
-      )
-      shoe.castShadow = true
-      shoe.receiveShadow = true
-      group.add(shoe)
+    for (const side of [-1, 1] as const) {
+      const base = new THREE.Mesh(baseGeometry(rowX(row), side), steel)
+      base.castShadow = true
+      base.receiveShadow = true
+      group.add(base)
     }
 
     for (let k = -ARCH_HANGER_RANGE; k <= ARCH_HANGER_RANGE; k++) {

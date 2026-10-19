@@ -81,7 +81,7 @@ const alfa = new Train(6, 26, {
   band: '#2a2d33',
   stripe: '#c8102e'
 })
-alfa.place(straightRoute(rowX('S') - TRACK_OFFSET), 1000 - 78)
+alfa.place(straightRoute(rowX('T') - TRACK_OFFSET), 1000 - 78)
 const suburban = new Train(4, 24, {
   body: '#e8ebe7',
   band: '#20262c',

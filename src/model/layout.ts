@@ -45,6 +45,10 @@ export const trees = (): Tree[] =>
     })
   })
 
+/** Distance from axis 00 to either end of a row's roof. */
+export const roofEnd = (row: RowName): number =>
+  treeRange(row) * MODULE + OVERHANG_ALONG
+
 const hasTree = (rowIndex: number, k: number): boolean => {
   const row = ROWS[rowIndex]
   return row !== undefined && Math.abs(k) <= treeRange(row)
@@ -87,11 +91,11 @@ export const archCentre = (s: number): number =>
 export const archSlope = (s: number): number =>
   (-2 * archCentreRise * s) / ARCH_HALF_SPAN ** 2
 
+/** Rib width across the tracks, linear in the centreline's height above the springing. */
 export const archWidth = (s: number): number => {
   const f = Math.max(0, 1 - (s / ARCH_HALF_SPAN) ** 2)
   return (
-    ARCH_RIB_WIDTH_SPRING +
-    (ARCH_RIB_WIDTH_CROWN - ARCH_RIB_WIDTH_SPRING) * f * f
+    ARCH_RIB_WIDTH_SPRING + (ARCH_RIB_WIDTH_CROWN - ARCH_RIB_WIDTH_SPRING) * f
   )
 }
 

@@ -18,7 +18,7 @@ import {
   ROWS,
   TRACK_OFFSET
 } from './model/dimensions'
-import { isNewRow } from './model/layout'
+import { isNewRow, roofEnd } from './model/layout'
 import { tracks } from './scene/deck'
 
 const existingTrees = 2 * EXISTING_TREE_RANGE + 1
@@ -36,21 +36,25 @@ const DIMENSION_ROWS: [element: string, value: string, source: string][] = [
     'Section 00 and long section'
   ],
   ['Arch span', `${metres(2 * ARCH_HALF_SPAN)} m`, 'Axes 01 to 08'],
-  ['Arch crown', level(ARCH_CROWN_TOP), 'Long section and both elevations'],
+  [
+    'Arch crown',
+    level(ARCH_CROWN_TOP),
+    '2025 drawings, long sections C120 and C221'
+  ],
   [
     'Arch ribs',
     `${metres(ARCH_RIB_DEPTH, 1)} m deep, ${metres(ARCH_RIB_WIDTH_SPRING, 1)} to ${metres(ARCH_RIB_WIDTH_CROWN, 1)} m wide`,
-    'Section 00 and long section'
+    '2025 drawings, sheets C120 and C220'
   ],
   [
     '1998 roof',
-    `${existingRows} rows of ${existingTrees} trees, ${metres(existingTrees * MODULE)} m long`,
-    'OpenStreetMap roof outline'
+    `${existingRows} rows of ${existingTrees} trees, ${metres(2 * roofEnd('Q'))} m long`,
+    '2025 drawings, roof plan A130'
   ],
   [
     'New rows O and P',
-    `${newTrees} trees each, ${metres(newTrees * MODULE)} m long`,
-    'Both elevations'
+    `${newTrees} trees each, ${metres(2 * roofEnd('O'))} m long`,
+    '2025 drawings, roof plan A130'
   ],
   [
     'Island platforms',
