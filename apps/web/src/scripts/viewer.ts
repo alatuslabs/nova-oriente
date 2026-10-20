@@ -103,14 +103,20 @@ controls.minDistance = 2
 controls.maxDistance = 3500
 controls.zoomToCursor = true
 
+// Each builder runs in its own task, so the page answers input while the model builds.
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve))
+
 const station = new THREE.Group()
-station.add(
-  buildDeck(),
-  buildCanopy(),
-  buildArch(),
-  buildCanopies(),
-  buildFootbridges()
-)
+for (const build of [
+  buildDeck,
+  buildCanopy,
+  buildArch,
+  buildCanopies,
+  buildFootbridges
+]) {
+  station.add(build())
+  await nextTask()
+}
 
 const highSpeed = new Train(8, 25, {
   body: '#f4f4f2',
@@ -138,9 +144,13 @@ const suburbanRun = arrivalCycle(
 station.add(highSpeed.group, alfa.group, suburban.group)
 
 const { slab, ground, underside } = buildDiorama()
+await nextTask()
 const { underground, floors } = buildUnderground()
+await nextTask()
 const surroundings = buildContext()
+await nextTask()
 const railway = buildRailway()
+await nextTask()
 scene.add(slab, ground, underside, underground, surroundings, railway, station)
 
 const annotations = new Annotations(byId('labels', HTMLDivElement), locale)

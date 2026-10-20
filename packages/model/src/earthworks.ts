@@ -67,27 +67,25 @@ export const groundCeiling = (x: number, s: number): number | null => {
   return null
 }
 
-const distanceToLine = (p: PlanPoint, line: readonly PlanPoint[]): number => {
-  let best = Number.POSITIVE_INFINITY
-  for (const [[ax, as], [bx, bs]] of segments(line)) {
-    const dx = bx - ax
-    const ds = bs - as
-    const t = Math.max(
-      0,
-      Math.min(1, ((p[0] - ax) * dx + (p[1] - as) * ds) / (dx * dx + ds * ds))
-    )
-    best = Math.min(best, Math.hypot(ax + t * dx - p[0], as + t * ds - p[1]))
-  }
-  return best
+type Segment = [PlanPoint, PlanPoint]
+
+const trackSegments: Segment[] = [...gridTracks, ...APPROACH_TRACKS].flatMap(
+  (line) => segments(line)
+)
+
+const distanceToSegment = (p: PlanPoint, [[ax, as], [bx, bs]]: Segment) => {
+  const dx = bx - ax
+  const ds = bs - as
+  const t = Math.max(
+    0,
+    Math.min(1, ((p[0] - ax) * dx + (p[1] - as) * ds) / (dx * dx + ds * ds))
+  )
+  return Math.hypot(ax + t * dx - p[0], as + t * ds - p[1])
 }
 
 /** Distance from a plan point to the centre line of the nearest track. */
 export const distanceToTrack = (p: PlanPoint): number =>
-  Math.min(
-    ...[...gridTracks, ...APPROACH_TRACKS].map((line) =>
-      distanceToLine(p, line)
-    )
-  )
+  Math.min(...trackSegments.map((segment) => distanceToSegment(p, segment)))
 
 /** Metres between the points that test a footprint. */
 const FOOTPRINT_STEP = 2
@@ -96,13 +94,24 @@ const FOOTPRINT_STEP = 2
 export const inWorks = (ring: readonly PlanPoint[]): boolean => {
   const xs = ring.map((p) => p[0])
   const ss = ring.map((p) => p[1])
+  const [west, east] = [Math.min(...xs), Math.max(...xs)]
+  const [south, north] = [Math.min(...ss), Math.max(...ss)]
   const points: PlanPoint[] = [...ring]
-  for (let x = Math.min(...xs); x <= Math.max(...xs); x += FOOTPRINT_STEP)
-    for (let s = Math.min(...ss); s <= Math.max(...ss); s += FOOTPRINT_STEP)
+  for (let x = west; x <= east; x += FOOTPRINT_STEP)
+    for (let s = south; s <= north; s += FOOTPRINT_STEP)
       if (inside([x, s], ring)) points.push([x, s])
+  // A segment whose box stays more than the ballast half-width from the box of the footprint
+  // cannot come that close to any point of it.
+  const near = trackSegments.filter(
+    ([[ax, as], [bx, bs]]) =>
+      Math.max(ax, bx) >= west - BALLAST_HALF_WIDTH &&
+      Math.min(ax, bx) <= east + BALLAST_HALF_WIDTH &&
+      Math.max(as, bs) >= south - BALLAST_HALF_WIDTH &&
+      Math.min(as, bs) <= north + BALLAST_HALF_WIDTH
+  )
   return points.some(
     (p) =>
       groundCeiling(p[0], p[1]) !== null ||
-      distanceToTrack(p) < BALLAST_HALF_WIDTH
+      near.some((segment) => distanceToSegment(p, segment) < BALLAST_HALF_WIDTH)
   )
 }
