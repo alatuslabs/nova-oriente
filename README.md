@@ -20,13 +20,7 @@ bun run dev
 
 ## Deployment
 
-Cloudflare Pages builds each push to `main` and serves the site at `https://oriente.alatus.dev`. The Pages project `nova-oriente` uses these settings:
-
-- Build command: `bun install --frozen-lockfile && bun run build`
-- Build output directory: `apps/web/dist`
-- `NODE_VERSION`: `24.16.0`, because Astro 7 needs Node 22.22 or later
-- `BUN_VERSION`: `1.4.3`
-- `SKIP_DEPENDENCY_INSTALL`: `1`, because npm cannot install the `workspace:*` dependencies
+Cloudflare Pages deploys each push to `main` to https://oriente.alatus.dev.
 
 ## Structure
 
