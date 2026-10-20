@@ -36,9 +36,10 @@ const DRAWING_HEIGHT = DRAWING_TOP - DRAWING_BOTTOM
 
 export const VIEWS = {
   // The two drawings use a parallel projection, which no camera position can give.
+  // From the south-west, over the bus station, with the arch and the new rows in the middle.
   model: {
-    position: [-715, -906, 689],
-    target: [90, -10, -15],
+    position: [-336, -181, 222],
+    target: [-64, 14, 29],
     lens: { kind: 'perspective', fov: 28 }
   },
   cross: {
