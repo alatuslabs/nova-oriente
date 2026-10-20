@@ -18,7 +18,7 @@ import {
   earthTop
 } from '@nova-oriente/scene/diorama'
 import { earthFace, earthMaterial } from '@nova-oriente/scene/earth'
-import { addEnvironment } from '@nova-oriente/scene/environment'
+import { Lighting, skyOpacity } from '@nova-oriente/scene/environment'
 import { buildFootbridges } from '@nova-oriente/scene/footbridges'
 import { world } from '@nova-oriente/scene/frame'
 import {
@@ -40,6 +40,7 @@ import {
 } from '@nova-oriente/scene/views'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { isDark, onThemeChange } from './theme'
 
 const byId = <T extends HTMLElement>(id: string, type: new () => T): T => {
   const el = document.getElementById(id)
@@ -117,7 +118,15 @@ const shadowBounds = new THREE.Box3().setFromPoints([
   world(DIORAMA.west, DIORAMA.south, DIORAMA.base),
   world(DIORAMA.east, DIORAMA.north, 80)
 ])
-addEnvironment(renderer, scene, shadowBounds)
+const lighting = new Lighting(renderer, scene, shadowBounds)
+// The dark theme shows the station at night. A change of theme fades the light over this time.
+const CHANGE_SECONDS = 0.9
+let nightTarget = isDark() ? 1 : 0
+let nightLevel = nightTarget
+lighting.set(nightLevel)
+onThemeChange(() => {
+  nightTarget = isDark() ? 1 : 0
+})
 
 const materialsOf = (group: THREE.Object3D) => {
   const found = new Set<THREE.Material>()
@@ -243,12 +252,15 @@ const viewButtons = [
 const isViewName = (v: string | undefined): v is ViewName =>
   v !== undefined && v in VIEWS
 
+// The drawings show no sky.
+let perspective = true
 const showView = (name: ViewName, instant: boolean) => {
   const view = VIEWS[name]
   for (const b of viewButtons)
     b.setAttribute('aria-pressed', String(b.dataset.view === name))
   // The drawings leave out the buildings in front, as the published ones do.
-  surroundings.visible = view.lens.kind !== 'orthographic'
+  perspective = view.lens.kind !== 'orthographic'
+  surroundings.visible = perspective
   if ('section' in view) {
     activeSection = view.section
     cutInput.min = String(view.section.min)
@@ -295,6 +307,14 @@ const timer = new THREE.Timer()
 renderer.setAnimationLoop((now) => {
   timer.update(now)
   const t = timer.getElapsed()
+  if (nightLevel !== nightTarget) {
+    const step = reducedMotion.matches ? 1 : timer.getDelta() / CHANGE_SECONDS
+    nightLevel =
+      nightTarget > nightLevel
+        ? Math.min(nightTarget, nightLevel + step)
+        : Math.max(nightTarget, nightLevel - step)
+    lighting.set(nightLevel)
+  }
   rig.update(performance.now())
   if (!rig.flying) controls.update()
 
@@ -304,7 +324,12 @@ renderer.setAnimationLoop((now) => {
   // the level of the street.
   const eye = rig.camera.position
   const [x, s] = [eye.x, -eye.z]
-  viewFromBelow(eye.y < (insideDiorama(x, s) ? terrainAt(x, s) : GROUND))
+  const street = insideDiorama(x, s) ? terrainAt(x, s) : GROUND
+  viewFromBelow(eye.y < street)
+  lighting.frame(
+    rig.camera,
+    perspective && !fromBelow ? skyOpacity(eye.y - street) : 0
+  )
   if (pendingCut !== null && activeSection) {
     showEarthCut(activeSection, pendingCut)
     pendingCut = null

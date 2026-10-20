@@ -4,6 +4,7 @@ import { type PlanPoint, railLevel } from '@nova-oriente/model/layout'
 import { segments } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
 import { world } from './frame'
+import { shade } from './shading'
 
 const BODY_HEIGHT = 3.3
 const BODY_WIDTH = 2.9
@@ -19,11 +20,15 @@ const liveryMaterials = (l: Livery) => ({
     roughness: 0.35,
     metalness: 0.2
   }),
-  band: new THREE.MeshStandardMaterial({
-    color: l.band,
-    roughness: 0.15,
-    metalness: 0.5
-  }),
+  // The window band. At night the lit cars show through it.
+  band: shade(
+    new THREE.MeshStandardMaterial({
+      color: l.band,
+      roughness: 0.15,
+      metalness: 0.5
+    }),
+    { glow: '#7a5a34' }
+  ),
   stripe: new THREE.MeshStandardMaterial({ color: l.stripe, roughness: 0.5 }),
   under: new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.8 })
 })

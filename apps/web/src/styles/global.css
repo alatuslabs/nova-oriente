@@ -220,3 +220,51 @@ a:active {
     text-decoration: underline;
   }
 }
+
+/* The theme toggle keeps to the right edge, also when the footer wraps. */
+.footer-end {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.theme-toggle {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 1px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}
+
+.theme-toggle button {
+  display: grid;
+  place-items: center;
+  inline-size: 1.6rem;
+  block-size: 1.3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.theme-toggle svg {
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+}
+
+.theme-toggle button[aria-pressed='true'] {
+  background: var(--rule);
+  color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle button[aria-pressed='false']:hover {
+    color: var(--ink);
+  }
+}

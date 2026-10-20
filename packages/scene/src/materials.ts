@@ -1,68 +1,94 @@
 import * as THREE from 'three'
+import { type Shading, shade } from './shading'
 
 /** Lisbon tram yellow: the one accent, for dimensions and the new structure. */
 export const ACCENT = new THREE.Color('#f2b51d')
 
-const steel = (color: string) =>
-  new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.12 })
-
-const glass = (color: string) =>
-  new THREE.MeshPhysicalMaterial({
-    color,
-    roughness: 0.06,
-    metalness: 0,
-    transparent: true,
-    opacity: 0.38,
-    reflectivity: 0.6,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    envMapIntensity: 1.4
-  })
-
-const STEEL_WHITE = '#f3f4f1'
+const STEEL_WHITE = '#e6e6e1'
 const GLASS_TINT = '#8cc0da'
 const CONCRETE = '#d8d4cb'
+
+/** Warm white of the lamps under the roof at night. */
+const LAMP = '#ffd9a8'
+
+// The steel is painted, so it has no metal reflection. At night the lamps light it from below.
+const steel = (color: string) =>
+  shade(
+    new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0 }),
+    {
+      lamp: { color: LAMP, fromBelow: 1.2, fromAbove: 0.1, around: 0.25 }
+    }
+  )
+
+const glass = (color: string) =>
+  shade(
+    new THREE.MeshPhysicalMaterial({
+      color,
+      roughness: 0.06,
+      metalness: 0,
+      transparent: true,
+      opacity: 0.24,
+      reflectivity: 0.6,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      envMapIntensity: 1.4
+    }),
+    { fresnel: true, glow: '#34506e' }
+  )
+
+const concrete = (side: THREE.Side) =>
+  shade(
+    new THREE.MeshStandardMaterial({ color: CONCRETE, roughness: 0.92, side }),
+    {
+      grain: { size: 2.5, amount: 0.07 },
+      lamp: { color: LAMP, fromBelow: 0.6, fromAbove: 0.3, around: 0.03 }
+    }
+  )
+
+/** Downlights over the platforms at night. */
+const PLATFORM_LAMP: Shading['lamp'] = {
+  color: LAMP,
+  fromBelow: 0,
+  fromAbove: 0.9,
+  around: 0.05
+}
 
 export const materials = {
   steelExisting: steel(STEEL_WHITE),
   steelNew: steel(STEEL_WHITE),
   glassExisting: glass(GLASS_TINT),
   glassNew: glass(GLASS_TINT),
-  concrete: new THREE.MeshStandardMaterial({
-    color: CONCRETE,
-    roughness: 0.92
-  }),
-  concreteNew: new THREE.MeshStandardMaterial({
-    color: CONCRETE,
-    roughness: 0.92,
-    // Wall M10 is single faces, seen from both sides.
-    side: THREE.DoubleSide
-  }),
-  platform: new THREE.MeshStandardMaterial({
-    color: '#bdb9b1',
-    roughness: 0.85
-  }),
-  safetyLine: new THREE.MeshStandardMaterial({
-    color: '#e9c433',
-    roughness: 0.7
-  }),
-  trackBed: new THREE.MeshStandardMaterial({
-    color: '#57534e',
-    roughness: 0.95
-  }),
+  concrete: concrete(THREE.FrontSide),
+  // Wall M10 is single faces, seen from both sides.
+  concreteNew: concrete(THREE.DoubleSide),
+  platform: shade(
+    new THREE.MeshStandardMaterial({ color: '#bdb9b1', roughness: 0.85 }),
+    { grain: { size: 1.5, amount: 0.08 }, lamp: PLATFORM_LAMP }
+  ),
+  safetyLine: shade(
+    new THREE.MeshStandardMaterial({ color: '#e9c433', roughness: 0.7 }),
+    { lamp: PLATFORM_LAMP }
+  ),
+  trackBed: shade(
+    new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.95 }),
+    { grain: { size: 0.35, amount: 0.35 } }
+  ),
   rail: new THREE.MeshStandardMaterial({
     color: '#9aa0a6',
     roughness: 0.3,
     metalness: 0.85
   }),
-  screen: new THREE.MeshPhysicalMaterial({
-    color: '#cfe2ea',
-    roughness: 0.1,
-    transparent: true,
-    opacity: 0.22,
-    side: THREE.DoubleSide,
-    depthWrite: false
-  }),
+  screen: shade(
+    new THREE.MeshPhysicalMaterial({
+      color: '#cfe2ea',
+      roughness: 0.1,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    }),
+    { fresnel: true, glow: '#16202b' }
+  ),
   // Dark, so the lit rooms below ground stand out against it. The sun never reaches it, so it
   // has a little emissive light.
   groundUnderside: new THREE.MeshStandardMaterial({
@@ -71,11 +97,14 @@ export const materials = {
     emissive: '#5b564e',
     emissiveIntensity: 0.6
   }),
-  embankment: new THREE.MeshStandardMaterial({
-    color: '#a39e86',
-    roughness: 1,
-    side: THREE.DoubleSide
-  }),
+  embankment: shade(
+    new THREE.MeshStandardMaterial({
+      color: '#a39e86',
+      roughness: 1,
+      side: THREE.DoubleSide
+    }),
+    { grain: { size: 1, amount: 0.12 } }
+  ),
   water: new THREE.MeshStandardMaterial({
     color: '#5f8ea3',
     roughness: 0.18,
@@ -92,10 +121,10 @@ export const materials = {
     color: '#7d6a55',
     roughness: 0.9
   }),
-  building: new THREE.MeshStandardMaterial({
-    color: '#dcd8d0',
-    roughness: 0.88
-  }),
+  building: shade(
+    new THREE.MeshStandardMaterial({ color: '#dcd8d0', roughness: 0.88 }),
+    { windows: '#a8743a' }
+  ),
   buildingApprox: new THREE.MeshStandardMaterial({
     color: '#efede8',
     roughness: 0.9,

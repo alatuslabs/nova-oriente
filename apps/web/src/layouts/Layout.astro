@@ -1,6 +1,7 @@
 ---
 import Footer from '../components/Footer.astro'
 import Header from '../components/Header.astro'
+import { THEME_KEY } from '../scripts/theme-choice'
 import '../styles/global.css'
 
 interface Props {
@@ -22,6 +23,16 @@ const { title, description } = Astro.props
     <meta name="color-scheme" content="light dark">
     <meta name="description" content={description}>
     <title>{title}</title>
+    <!-- Before the first paint, so a stored theme shows without a flash. -->
+    <script is:inline define:vars={{ key: THEME_KEY }}>
+    try {
+      const theme = localStorage.getItem(key)
+      if (theme === 'light' || theme === 'dark')
+        document.documentElement.dataset.theme = theme
+    } catch {
+      // Without storage, the page follows the system setting.
+    }
+    </script>
   </head>
   <body>
     <Header />

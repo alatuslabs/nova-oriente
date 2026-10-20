@@ -1,17 +1,63 @@
 import { TRACK_BEARING_DEG } from '@nova-oriente/model/dimensions'
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { night } from './shading'
+import { SKY_COLORS, type SkyColor, SkyDome } from './sky'
 
-/** The sun over Lisbon at 16:45 on a mid-October afternoon, degrees from true north. */
-const SUN_AZIMUTH = 236
-const SUN_ELEVATION = 23
+type Look = {
+  /** The sun or the moon, in degrees from true north and above the horizon. */
+  light: {
+    azimuth: number
+    elevation: number
+    color: string
+    intensity: number
+  }
+  fill: { sky: string; ground: string; intensity: number }
+  sky: Record<SkyColor, string>
+  environment: number
+  exposure: number
+}
+
+/**
+ * The sun over Lisbon at 17:45 on 15 October, from the NOAA solar position equations. It stands
+ * low in the west-south-west, so its light reaches under the roof and across the tracks.
+ */
+const DAY: Look = {
+  light: { azimuth: 247.5, elevation: 12.8, color: '#ffd3a6', intensity: 3.4 },
+  fill: { sky: '#9fb8d8', ground: '#a89a88', intensity: 0.4 },
+  sky: {
+    zenith: '#3f72b5',
+    horizon: '#c9d7e3',
+    ground: '#7a7568',
+    halo: '#ffae62',
+    disc: '#fff4e0'
+  },
+  environment: 0.32,
+  exposure: 1.1
+}
+
+/** A moon high in the south-east. Its place follows no date. */
+const NIGHT: Look = {
+  light: { azimuth: 140, elevation: 38, color: '#a8bdf0', intensity: 0.45 },
+  fill: { sky: '#33456b', ground: '#1b1712', intensity: 0.4 },
+  sky: {
+    zenith: '#050a17',
+    horizon: '#1e2536',
+    ground: '#0f0e0d',
+    halo: '#2a3550',
+    disc: '#c9d4ea'
+  },
+  environment: 0.6,
+  exposure: 1.15
+}
 
 const LIGHT_DISTANCE = 2500
+/** Less than the far plane of the camera. */
+const SKY_RADIUS = 20_000
 
-/** Unit vector toward the sun in world space (the station frame is turned by the track bearing). */
-const sunDirection = (): THREE.Vector3 => {
-  const az = THREE.MathUtils.degToRad(SUN_AZIMUTH - TRACK_BEARING_DEG)
-  const el = THREE.MathUtils.degToRad(SUN_ELEVATION)
+/** Unit vector toward a light in world space (the station frame is turned by the track bearing). */
+const direction = ({ azimuth, elevation }: Look['light']): THREE.Vector3 => {
+  const az = THREE.MathUtils.degToRad(azimuth - TRACK_BEARING_DEG)
+  const el = THREE.MathUtils.degToRad(elevation)
   return new THREE.Vector3(
     Math.sin(az) * Math.cos(el),
     Math.sin(el),
@@ -44,35 +90,74 @@ const fitShadowCamera = (sun: THREE.DirectionalLight, bounds: THREE.Box3) => {
   cam.updateProjectionMatrix()
 }
 
+/** The sky dome is full at this camera height above the ground, in metres. */
+const SKY_FULL = 80
+/** The sky dome is gone at this height. Above it, the page background shows. */
+const SKY_NONE = 260
+
+/** Opacity of the sky dome for a camera this many metres above the ground. */
+export const skyOpacity = (height: number): number =>
+  1 - THREE.MathUtils.smoothstep(height, SKY_FULL, SKY_NONE)
+
 /**
- * Adds sun and fill light to the scene. `shadowBounds` is the world-space box the shadow map
- * covers. The page background shows through behind the model.
+ * The sun or the moon, the fill light, the sky and the night lamps. `shadowBounds` is the
+ * world-space box the shadow map covers.
  */
-export const addEnvironment = (
-  renderer: THREE.WebGLRenderer,
-  scene: THREE.Scene,
-  shadowBounds: THREE.Box3
-): void => {
-  renderer.setClearColor(0x000000, 0)
-  // Glass and steel reflect a neutral photo studio rather than a sky.
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(
-    new RoomEnvironment(),
-    0.04
-  ).texture
-  scene.environmentIntensity = 0.35
+export class Lighting {
+  private readonly sun = new THREE.DirectionalLight()
+  private readonly fill = new THREE.HemisphereLight()
+  private readonly sky: SkyDome
+  private readonly centre: THREE.Vector3
+  private level = -1
 
-  const sun = new THREE.DirectionalLight('#fff0dc', 3.2)
-  const centre = shadowBounds.getCenter(new THREE.Vector3())
-  sun.target.position.copy(centre)
-  sun.position.copy(centre).addScaledVector(sunDirection(), LIGHT_DISTANCE)
-  sun.castShadow = true
-  sun.shadow.mapSize.set(4096, 4096)
-  sun.shadow.bias = -0.0004
-  sun.shadow.normalBias = 0.4
-  fitShadowCamera(sun, shadowBounds)
+  constructor(
+    private readonly renderer: THREE.WebGLRenderer,
+    private readonly scene: THREE.Scene,
+    private readonly shadowBounds: THREE.Box3
+  ) {
+    renderer.setClearColor(0x000000, 0)
+    this.sky = new SkyDome(renderer, SKY_RADIUS)
+    this.centre = shadowBounds.getCenter(new THREE.Vector3())
+    this.sun.target.position.copy(this.centre)
+    this.sun.castShadow = true
+    this.sun.shadow.mapSize.set(4096, 4096)
+    this.sun.shadow.bias = -0.0004
+    this.sun.shadow.normalBias = 0.4
+    scene.add(this.sun, this.sun.target, this.fill, this.sky.mesh)
+  }
 
-  const fill = new THREE.HemisphereLight('#dfe8f2', '#b9ad98', 0.45)
+  /** Sets the light between day (0) and night (1). */
+  set(level: number): void {
+    if (level === this.level) return
+    this.level = level
+    const color = (day: string, dark: string, out: THREE.Color) =>
+      out.set(day).lerp(new THREE.Color(dark), level)
+    const mix = (day: number, dark: number) => day + (dark - day) * level
 
-  scene.add(sun, sun.target, fill)
-  renderer.toneMappingExposure = 0.9
+    const toward = direction(DAY.light)
+      .lerp(direction(NIGHT.light), level)
+      .normalize()
+    this.sun.position.copy(this.centre).addScaledVector(toward, LIGHT_DISTANCE)
+    fitShadowCamera(this.sun, this.shadowBounds)
+    color(DAY.light.color, NIGHT.light.color, this.sun.color)
+    this.sun.intensity = mix(DAY.light.intensity, NIGHT.light.intensity)
+    color(DAY.fill.sky, NIGHT.fill.sky, this.fill.color)
+    color(DAY.fill.ground, NIGHT.fill.ground, this.fill.groundColor)
+    this.fill.intensity = mix(DAY.fill.intensity, NIGHT.fill.intensity)
+
+    for (const name of SKY_COLORS) {
+      color(DAY.sky[name], NIGHT.sky[name], this.sky.colors[name])
+    }
+    this.sky.toward.copy(toward)
+    this.scene.environment = this.sky.reflect()
+    this.scene.environmentIntensity = mix(DAY.environment, NIGHT.environment)
+    this.renderer.toneMappingExposure = mix(DAY.exposure, NIGHT.exposure)
+    // The lamps come on in the second half of the change.
+    night.value = THREE.MathUtils.smoothstep(level, 0.4, 1)
+  }
+
+  /** Call once per frame, with the sky dome's opacity for the camera. */
+  frame(camera: THREE.Camera, skyOpacity: number): void {
+    this.sky.follow(camera, skyOpacity)
+  }
 }

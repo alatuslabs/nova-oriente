@@ -37,6 +37,8 @@ The underground follows the TML wayfinding guide, the plans of levels −5 and �
 
 The ground follows the terrain model of the LiDAR survey that the Direção-Geral do Território flew in 2024, on a grid of 4 m. The streets, greens and paving of OSM lie on it as one texture. The water lies at 0, because the terrain model reads 0 over the Tagus and its docks.
 
+The sun stands where the NOAA solar position equations put it over Lisbon at 17:45 on 15 October. The dark theme of the page shows the station at night. The control in the footer sets the theme, or gives it back to the system setting.
+
 Each building stands on the lowest terrain inside its outline. Its top is the 70th percentile of the surface model inside the outline, as in the 3D BAG. Where a mapper gave an OSM `height` tag, the top is that height above the ground.
 
 The tracks outside the station come from the track drawings of the same study (Anexo 9.1 A, sheets 019 and 020). These sheets draw each project track, each turnout and the long profile of the rail. `packages/model/src/approach-tracks.json` holds the tracks traced from them.
@@ -62,6 +64,8 @@ The model uses its own values for the items in this list, because the drawings d
 - Each tree is 6 m to 10 m tall. The surface model of the LiDAR survey records the real heights.
 - The earth layers and the escalator runs follow no source yet. Anexo 2 shows the ground under the station, and the D series of Anexo 9.1 C shows the escalators.
 - In section 00 the entrance vault hides the heads of the footbridge masts. The model puts them 3 m above the walkway. Figura 3.86 of the main report shows the masts in perspective, but the model does not use that figure yet.
+- The light at night follows no source. The station takes light from lamps that the model does not draw, and windows in the city light up at random.
+- No source gives the colours of the steel, the glass and the concrete, or their grain. The model chooses them by eye.
 - In section 00 the roof hides the arch ribs between the roof and the deck. The model decreases their width linearly from the crown to the base.
 
 ## Credits
