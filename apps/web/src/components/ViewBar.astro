@@ -1,9 +1,18 @@
-<nav class="views glass" aria-label="Views">
-  <button type="button" data-view="model" aria-pressed="true">3D model</button>
+---
+import { pageLocale } from '../i18n/routes'
+import { UI } from '../i18n/ui'
+
+const ui = UI[pageLocale(Astro.currentLocale)].model.views
+---
+
+<nav class="views glass" aria-label={ui.label}>
+  <button type="button" data-view="model" aria-pressed="true">
+    {ui.model}
+  </button>
   <button type="button" data-view="cross" aria-pressed="false">
-    Cross-section
+    {ui.cross}
   </button>
   <button type="button" data-view="long" aria-pressed="false">
-    Long section
+    {ui.long}
   </button>
 </nav>

@@ -1,34 +1,74 @@
 ---
+import { LANGUAGE_TAG, LOCALES } from '@nova-oriente/model/locale'
+import { localePath, pageLocale, pagePath } from '../i18n/routes'
+import { UI } from '../i18n/ui'
+
+const locale = pageLocale(Astro.currentLocale)
+const ui = UI[locale]
+const current = pagePath(Astro.url.pathname, locale)
 const pages = [
-  { href: '/', label: 'Model' },
-  { href: '/about', label: 'About' }
+  { page: '/', label: ui.nav.model },
+  { page: '/about', label: ui.nav.about }
 ]
-// The static build can give the About page as /about/.
-const current = Astro.url.pathname.replace(/(.)\/$/, '$1')
-const isHome = current === '/'
+const languages = LOCALES.filter((l) => l !== locale).map((l) => ({
+  locale: l,
+  tag: LANGUAGE_TAG[l],
+  href: localePath(l, current)
+}))
 ---
 
 <header class="site-header">
-  {isHome ? (
-    <h1 class="brand">Gare do Oriente expansion</h1>
+  {current === '/' ? (
+    <h1 class="brand">{ui.siteName}</h1>
   ) : (
-    <a class="brand" href="/">
-      Gare do Oriente expansion
+    <a class="brand" href={localePath(locale, '/')}>
+      {ui.siteName}
     </a>
   )}
-  <nav aria-label="Site">
+  <nav aria-label={ui.nav.label}>
     <ul>
-      {pages.map(({ href, label }) => (
+      {pages.map(({ page, label }) => (
         <li>
           <a
             class="nav-link"
-            href={href}
-            aria-current={href === current ? 'page' : undefined}
+            href={localePath(locale, page)}
+            aria-current={page === current ? 'page' : undefined}
           >
             {label}
+          </a>
+        </li>
+      ))}
+      {languages.map(({ locale: l, tag, href }) => (
+        <li class="language">
+          <a
+            class="nav-link"
+            href={href}
+            hreflang={tag}
+            lang={tag}
+            data-locale-choice={l}
+          >
+            {l.toUpperCase()}
           </a>
         </li>
       ))}
     </ul>
   </nav>
 </header>
+
+<script>
+import { LOCALE_KEY } from '../scripts/locale-choice'
+
+for (const link of document.querySelectorAll<HTMLAnchorElement>(
+  '[data-locale-choice]'
+)) {
+  link.addEventListener('click', () => {
+    const choice = link.dataset.localeChoice
+    if (!choice) return
+    try {
+      localStorage.setItem(LOCALE_KEY, choice)
+    } catch {
+      // Without storage, the English pages follow the browser language again.
+    }
+  })
+}
+</script>

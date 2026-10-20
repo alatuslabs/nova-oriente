@@ -5,7 +5,9 @@ import {
   TRACK_OFFSET
 } from '@nova-oriente/model/dimensions'
 import { DIORAMA, insideDiorama } from '@nova-oriente/model/diorama'
+import { metres } from '@nova-oriente/model/format'
 import { rowX } from '@nova-oriente/model/layout'
+import { LANGUAGE_TAG, LOCALES } from '@nova-oriente/model/locale'
 import { Annotations } from '@nova-oriente/scene/annotations'
 import { buildArch } from '@nova-oriente/scene/arch'
 import { buildCanopies } from '@nova-oriente/scene/canopies'
@@ -40,6 +42,7 @@ import {
 } from '@nova-oriente/scene/views'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { UI } from '../i18n/ui'
 import { isDark, onThemeChange } from './theme'
 
 const byId = <T extends HTMLElement>(id: string, type: new () => T): T => {
@@ -48,6 +51,14 @@ const byId = <T extends HTMLElement>(id: string, type: new () => T): T => {
     throw new Error(`#${id} is missing or not a ${type.name}`)
   return el
 }
+
+// The layout writes the language tag of the page locale into `lang`.
+const locale = LOCALES.find(
+  (l) => LANGUAGE_TAG[l] === document.documentElement.lang
+)
+if (!locale)
+  throw new Error(`No locale has the tag "${document.documentElement.lang}"`)
+const ui = UI[locale].model
 
 const canvas = byId('scene', HTMLCanvasElement)
 const renderer = new THREE.WebGLRenderer({
@@ -111,7 +122,7 @@ const surroundings = buildContext()
 const railway = buildRailway()
 scene.add(slab, ground, underside, underground, surroundings, railway, station)
 
-const annotations = new Annotations(byId('labels', HTMLDivElement))
+const annotations = new Annotations(byId('labels', HTMLDivElement), locale)
 scene.add(annotations.group)
 
 const shadowBounds = new THREE.Box3().setFromPoints([
@@ -241,8 +252,8 @@ const applyCut = () => {
   pendingCut = at
   cutValue.value =
     activeSection.axis === 'across'
-      ? `${Math.abs(at).toFixed(1)} m ${at >= 0 ? 'north' : 'south'} of axis 00`
-      : `${(at - rowX('O')).toFixed(1)} m east of row O`
+      ? ui.cutAcross(metres(Math.abs(at), locale, 1), at >= 0)
+      : ui.cutAlong(metres(at - rowX('O'), locale, 1))
 }
 cutInput.addEventListener('input', applyCut)
 

@@ -1,29 +1,5 @@
 ---
-import Compass from '../components/Compass.astro'
-import DisplayToggles from '../components/DisplayToggles.astro'
-import SectionCut from '../components/SectionCut.astro'
-import ViewBar from '../components/ViewBar.astro'
-import Layout from '../layouts/Layout.astro'
-import '../styles/viewer.css'
+import ModelPage from '../components/ModelPage.astro'
 ---
 
-<Layout
-  title="Gare do Oriente expansion"
-  description="An unofficial interactive 3D model of the planned expansion of the Gare do Oriente in Lisbon for high-speed rail, built from the drawings of its environmental impact study."
->
-  <main class="viewer">
-    <canvas
-      id="scene"
-      aria-label="Interactive 3D model of the expanded Gare do Oriente"
-    ></canvas>
-    <div id="labels" class="labels" aria-hidden="true"></div>
-    <DisplayToggles />
-    <ViewBar />
-    <SectionCut />
-    <Compass />
-    <p class="loading" id="loading">Building the model</p>
-  </main>
-  <script>
-  import '../scripts/viewer'
-  </script>
-</Layout>
+<ModelPage />

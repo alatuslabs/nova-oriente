@@ -1,0 +1,102 @@
+---
+import { GROUND, PLATFORM } from '@nova-oriente/model/dimensions'
+import { level } from '@nova-oriente/model/format'
+import DimensionTable from '../../components/DimensionTable.astro'
+import { UI } from '../../i18n/ui'
+import Layout from '../../layouts/Layout.astro'
+import '../../styles/about.css'
+
+const ui = UI.pt
+---
+
+<Layout
+  title={`${ui.about.title} · ${ui.siteName}`}
+  description={ui.about.description}
+>
+  <main class="about">
+    <h1>Sobre o modelo</h1>
+    <p class="lead">
+      A Infraestruturas de Portugal prevê ampliar a Gare do Oriente, em Lisboa,
+      para a alta velocidade, de 8 para 11 vias, e renovar a estação existente.
+      Em fevereiro de 2024 adjudicou o projeto ao gabinete de Santiago
+      Calatrava, que desenhou a estação para a Expo 98 (<a
+        href="https://eco.sapo.pt/2024/02/16/projeto-de-renovacao-da-gare-do-oriente-para-a-alta-velocidade-vai-custar-85-milhoes/"
+        >ECO</a
+      >). Este site mostra um modelo 3D não oficial da ampliação, feito de forma
+      independente a partir de documentos públicos.
+    </p>
+
+    <h2>A estação</h2>
+    <p>
+      A cobertura de 1998 assenta em filas de árvores de aço, pilares que se
+      ramificam no topo para suportar o vidro. A ampliação acrescenta duas filas
+      de árvores do lado oeste, sobre dois novos cais com 420&nbsp;m de
+      comprimento e três vias novas. Um arco duplo vence um vão de 220&nbsp;m
+      sobre as novas filas, e as árvores do meio de cada fila ficam suspensas do
+      arco por cabos.
+    </p>
+    <p>
+      Abaixo da rua, o modelo mostra a estação do Metro da Linha Vermelha nos
+      pisos −3 e −4, os seus túneis e a galeria do piso −2 que leva às paragens
+      dos autocarros. A este, os passadiços de 1998 atravessam a Avenida Dom
+      João&nbsp;II até ao Centro Vasco da Gama.
+    </p>
+
+    <h2>Fontes</h2>
+    <p>
+      O modelo da ampliação segue o conjunto de desenhos de 2025 do estudo de
+      impacte ambiental, que está em{' '}
+      <a
+        href="https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte"
+        >consulta pública</a
+      >{' '}
+      de 15 de outubro a 25 de novembro de 2026. As medições nas suas plantas,
+      cortes e alçados, a escalas de 1:250 a 1:1000, dão as dimensões do modelo
+      com um erro de cerca de meio metro.
+    </p>
+    <p>
+      A estação existente, as ruas e os edifícios à volta vêm do OpenStreetMap.
+      As vias para lá da estação seguem os desenhos de via do mesmo estudo, com
+      todos os aparelhos de via e a cota dos carris. O terreno e a altura de
+      cada edifício vêm do levantamento LiDAR que a Direção-Geral do Território
+      fez em 2024. A sul da estação, um novo muro de suporte dos desenhos de via
+      segura o aterro sob as novas vias. O modelo deixa de fora os edifícios que
+      cruzam o limite do seu quadrado, entre eles a MEO Arena.
+    </p>
+    <p>
+      Abaixo da rua, o modelo segue o guia da estação para passageiros cegos e
+      com baixa visão da TML e da APD, a planta do piso −4 e o OpenStreetMap.
+    </p>
+
+    <h2 id="dimensions">Dimensões principais</h2>
+    <p>
+      As cotas estão em metros, como nos desenhos. A rua está à cota{' '}
+      {level(GROUND, 'pt')}{' '}
+      e os cais à cota {level(PLATFORM, 'pt')}. Os números das folhas referem-se
+      ao conjunto de desenhos de 2025.
+    </p>
+    <DimensionTable labelledby="dimensions" />
+
+    <h2>Estimativas</h2>
+    <p>Nenhum desenho mostra estas partes, por isso o modelo estima-as:</p>
+    <ul>
+      <li>a cota do aterro atrás do novo muro de suporte</li>
+      <li>os pilares sob a nova faixa do tabuleiro e sob os viadutos</li>
+      <li>as camadas de terreno e a profundidade do rio</li>
+      <li>os percursos das escadas rolantes no subsolo</li>
+      <li>o tamanho de cada árvore</li>
+    </ul>
+
+    <h2>Créditos</h2>
+    <p>
+      Dados do mapa ©{' '}
+      <a href="https://www.openstreetmap.org/copyright"
+        >contribuidores do OpenStreetMap</a
+      >, sob a Open Database License. Dados LiDAR © Direção-Geral do Território,
+      sob{' '}
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Os
+      desenhos e as imagens da ampliação pertencem aos seus autores, e as folhas
+      de desenho são © 2025 Santiago Calatrava LLC.
+    </p>
+  </main>
+</Layout>

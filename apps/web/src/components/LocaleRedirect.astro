@@ -1,0 +1,33 @@
+---
+import { DEFAULT_LOCALE } from '@nova-oriente/model/locale'
+import { LOCALE_KEY } from '../scripts/locale-choice'
+
+interface Props {
+  /** The path of this page in each of the other locales. */
+  elsewhere: Record<string, string>
+}
+
+const { elsewhere } = Astro.props
+---
+
+<!-- Before the first paint, so a Portuguese reader does not see the English page first. -->
+<script
+  is:inline
+  define:vars={{ key: LOCALE_KEY, here: DEFAULT_LOCALE, elsewhere }}
+>
+let stored = null
+try {
+  stored = localStorage.getItem(key)
+} catch {
+  // Without storage, the browser language decides.
+}
+const tags = navigator.languages.length
+  ? navigator.languages
+  : [navigator.language]
+const browser = tags
+  .map((tag) => tag.split('-')[0].toLowerCase())
+  .find((l) => l === here || Object.hasOwn(elsewhere, l))
+const wanted = stored ?? browser
+if (wanted && Object.hasOwn(elsewhere, wanted))
+  location.replace(elsewhere[wanted] + location.search + location.hash)
+</script>

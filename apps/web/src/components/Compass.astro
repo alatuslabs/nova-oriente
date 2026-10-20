@@ -1,4 +1,11 @@
-<div class="compass glass" id="compass" role="img" aria-label="North">
+---
+import { pageLocale } from '../i18n/routes'
+import { UI } from '../i18n/ui'
+
+const ui = UI[pageLocale(Astro.currentLocale)].model
+---
+
+<div class="compass glass" id="compass" role="img" aria-label={ui.north}>
   <svg viewBox="-20 -20 40 40" aria-hidden="true">
     <path d="M0 -14 L5 4 L0 1 L-5 4 Z"></path>
     <text y="15">N</text>

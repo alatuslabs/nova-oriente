@@ -1,6 +1,13 @@
 ---
+import {
+  DEFAULT_LOCALE,
+  LANGUAGE_TAG,
+  LOCALES
+} from '@nova-oriente/model/locale'
 import Footer from '../components/Footer.astro'
 import Header from '../components/Header.astro'
+import LocaleRedirect from '../components/LocaleRedirect.astro'
+import { localePath, pageLocale, pagePath } from '../i18n/routes'
 import { THEME_KEY } from '../scripts/theme-choice'
 import '../styles/global.css'
 
@@ -10,16 +17,22 @@ interface Props {
 }
 
 const { title, description } = Astro.props
+const locale = pageLocale(Astro.currentLocale)
+const page = pagePath(Astro.url.pathname, locale)
+const elsewhere = Object.fromEntries(
+  LOCALES.filter((l) => l !== locale).map((l) => [l, localePath(l, page)])
+)
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={LANGUAGE_TAG[locale]}>
   <head>
     <meta charset="utf-8">
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     >
+    {locale === DEFAULT_LOCALE && <LocaleRedirect elsewhere={elsewhere} />}
     <meta name="color-scheme" content="light dark">
     <meta name="description" content={description}>
     <title>{title}</title>

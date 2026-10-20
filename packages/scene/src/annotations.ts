@@ -9,6 +9,7 @@ import {
 } from '@nova-oriente/model/dimensions'
 import { level, metres } from '@nova-oriente/model/format'
 import { roofEnd, rowX } from '@nova-oriente/model/layout'
+import type { Locale } from '@nova-oriente/model/locale'
 import { FLOORS } from '@nova-oriente/model/underground'
 import * as THREE from 'three'
 import { world } from './frame'
@@ -38,6 +39,45 @@ const CHAINS = [
   ARCH_CROWN_TOP + 26
 ] as const
 export const CHAINS_TOP = CHAINS[2]
+
+/** Each length arrives formatted in metres, without the unit. */
+const TEXT: Record<
+  Locale,
+  {
+    archSpan: (m: string) => string
+    newCanopy: (m: string) => string
+    oldRoof: (m: string) => string
+    treeGrid: (m: string) => string
+    acrossRows: (m: string) => string
+    crown: string
+    roofCorners: string
+    roofLow: string
+    floor: (floor: string, use: string) => string
+  }
+> = {
+  en: {
+    archSpan: (m) => `${m} m arch span, axes 01 to 08`,
+    newCanopy: (m) => `${m} m of canopy over the new platforms`,
+    oldRoof: (m) => `${m} m, the 1998 roof`,
+    treeGrid: (m) => `${m} m tree grid`,
+    acrossRows: (m) => `${m} m across six rows`,
+    crown: 'crown',
+    roofCorners: 'roof corners',
+    roofLow: 'roof at the trunks',
+    floor: (floor, use) => `floor ${floor}, ${use}`
+  },
+  pt: {
+    archSpan: (m) => `vão do arco de ${m} m, eixos 01 a 08`,
+    newCanopy: (m) => `${m} m de cobertura sobre os novos cais`,
+    oldRoof: (m) => `${m} m, a cobertura de 1998`,
+    treeGrid: (m) => `malha de árvores de ${m} m`,
+    acrossRows: (m) => `${m} m de largura em seis filas`,
+    crown: 'fecho do arco',
+    roofCorners: 'cantos da cobertura',
+    roofLow: 'cobertura nos troncos',
+    floor: (floor, use) => `piso ${floor}, ${use}`
+  }
+}
 
 /** Level labels point away from here, out from the station. */
 const STATION_CENTRE = world((rowX('O') + rowX('U')) / 2, 0, PLATFORM)
@@ -71,52 +111,60 @@ export class Annotations {
   private readonly projected = new THREE.Vector3()
   private readonly projectedEnd = new THREE.Vector3()
 
-  constructor(private readonly layer: HTMLElement) {
+  constructor(
+    private readonly layer: HTMLElement,
+    private readonly locale: Locale
+  ) {
     this.group.name = 'annotations'
     const xO = rowX('O')
     const xU = rowX('U')
     const [low, mid, high] = CHAINS
+    const text = TEXT[locale]
+    const m = (n: number) => metres(n, locale)
 
     this.span(
       world(xO, -ARCH_HALF_SPAN, low),
       world(xO, ARCH_HALF_SPAN, low),
-      `${metres(2 * ARCH_HALF_SPAN)} m arch span, axes 01 to 08`
+      text.archSpan(m(2 * ARCH_HALF_SPAN))
     )
     this.span(
       world(xO, -NEW_END, mid),
       world(xO, NEW_END, mid),
-      `${metres(2 * NEW_END)} m of canopy over the new platforms`,
+      text.newCanopy(m(2 * NEW_END)),
       0.22
     )
     this.span(
       world(xU, -OLD_END, high),
       world(xU, OLD_END, high),
-      `${metres(2 * OLD_END)} m, the 1998 roof`,
+      text.oldRoof(m(2 * OLD_END)),
       0.78
     )
     const across = -OLD_END - 6
     this.span(
       world(xO, across, low),
       world(rowX('P'), across, low),
-      `${metres(MODULE)} m tree grid`
+      text.treeGrid(m(MODULE))
     )
     this.span(
       world(xO - OVERHANG_ACROSS, across, mid),
       world(xU + OVERHANG_ACROSS, across, mid),
-      `${metres(5 * MODULE + 2 * OVERHANG_ACROSS)} m across six rows`,
+      text.acrossRows(m(5 * MODULE + 2 * OVERHANG_ACROSS)),
       0.25
     )
 
     this.levelLines = this.ruler(
       [
-        [ARCH_CROWN_TOP, 'crown'],
-        [ROOF_TOP, 'roof corners'],
-        [ROOF_LOW, 'roof at the trunks']
+        [ARCH_CROWN_TOP, text.crown],
+        [ROOF_TOP, text.roofCorners],
+        [ROOF_LOW, text.roofLow]
       ],
       this.levelLabels
     )
     this.floorLines = this.ruler(
-      FLOORS.map(({ floor, level: z, use }) => [z, `floor ${floor}, ${use}`]),
+      FLOORS.map(({ floor, level: z, use }) => [
+        z,
+        text.floor(floor, use[locale])
+      ]),
       this.floorLabels
     )
     this.floorLines.visible = false
@@ -175,7 +223,7 @@ export class Annotations {
         new THREE.Vector3(0, 0, 2.5)
       ])
         segment(points, p.clone().sub(d), p.clone().add(d))
-      into.push(this.label(p, `${level(z)} ${text}`, 'level'))
+      into.push(this.label(p, `${level(z, this.locale)} ${text}`, 'level'))
     }
     return linesFrom(points)
   }

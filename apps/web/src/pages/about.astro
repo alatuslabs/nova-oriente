@@ -1,14 +1,17 @@
 ---
 import { GROUND, PLATFORM } from '@nova-oriente/model/dimensions'
 import { level } from '@nova-oriente/model/format'
-import { MAIN_DIMENSIONS } from '@nova-oriente/model/main-dimensions'
+import DimensionTable from '../components/DimensionTable.astro'
+import { UI } from '../i18n/ui'
 import Layout from '../layouts/Layout.astro'
 import '../styles/about.css'
+
+const ui = UI.en
 ---
 
 <Layout
-  title="About · Gare do Oriente expansion"
-  description="The sources, main dimensions and guesses behind the unofficial 3D model of the expanded Gare do Oriente."
+  title={`${ui.about.title} · ${ui.siteName}`}
+  description={ui.about.description}
 >
   <main class="about">
     <h1>About the model</h1>
@@ -70,31 +73,12 @@ import '../styles/about.css'
 
     <h2 id="dimensions">Main dimensions</h2>
     <p>
-      Levels are in metres, as the drawings give them. The street is at
-      {level(GROUND)}
-      and the platforms at {level(PLATFORM)}. Sheet numbers refer to the 2025
-      drawing set.
+      Levels are in metres, as the drawings give them. The street is at{' '}
+      {level(GROUND, 'en')}{' '}
+      and the platforms at {level(PLATFORM, 'en')}. Sheet numbers refer to the
+      2025 drawing set.
     </p>
-    <div class="table-scroll">
-      <table aria-labelledby="dimensions">
-        <thead>
-          <tr>
-            <th scope="col">Element</th>
-            <th scope="col">Value</th>
-            <th scope="col">Source</th>
-          </tr>
-        </thead>
-        <tbody>
-          {MAIN_DIMENSIONS.map(([element, value, source]) => (
-            <tr>
-              <th scope="row">{element}</th>
-              <td>{value}</td>
-              <td>{source}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DimensionTable labelledby="dimensions" />
 
     <h2>Guesses</h2>
     <p>No drawing shows these parts, so the model estimates them:</p>

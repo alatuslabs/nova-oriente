@@ -1,11 +1,15 @@
 ---
+import { pageLocale } from '../i18n/routes'
+import { UI } from '../i18n/ui'
+
 // The page puts this after the view bar, so the stylesheet can place it against the pressed
 // button.
+const ui = UI[pageLocale(Astro.currentLocale)].model
 ---
 
 <div class="section-cut glass" id="section-controls" hidden>
   <div class="field">
-    <label for="cut">Section cut</label>
+    <label for="cut">{ui.sectionCut}</label>
     <output id="cut-value" for="cut"></output>
   </div>
   <input type="range" id="cut" step="0.5">

@@ -1,4 +1,11 @@
+---
+import { pageLocale } from '../i18n/routes'
+import { UI } from '../i18n/ui'
+
+const ui = UI[pageLocale(Astro.currentLocale)].model
+---
+
 <div class="toggles glass">
-  <label><input type="checkbox" id="show-dimensions"> Dimensions</label>
-  <label><input type="checkbox" id="show-new"> New structure</label>
+  <label><input type="checkbox" id="show-dimensions"> {ui.dimensions}</label>
+  <label><input type="checkbox" id="show-new"> {ui.newStructure}</label>
 </div>

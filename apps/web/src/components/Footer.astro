@@ -1,26 +1,30 @@
 ---
 import context from '@nova-oriente/context/context.json'
+import { pageLocale } from '../i18n/routes'
+import { UI } from '../i18n/ui'
 import ThemeToggle from './ThemeToggle.astro'
+
+const ui = UI[pageLocale(Astro.currentLocale)].footer
 ---
 
 <footer class="site-footer">
   <ul class="credits">
-    <li>Unofficial model</li>
+    <li>{ui.unofficial}</li>
     <li>
       <a href="https://www.openstreetmap.org/copyright"
-        >Map data {context.attribution}</a
+        >{ui.mapData} {context.attribution}</a
       >
     </li>
     <li>
       <a
         href="https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/"
-        >LiDAR {context.lidarAttribution}</a
+        >{ui.lidar} {context.lidarAttribution}</a
       >
     </li>
   </ul>
   <div class="footer-end">
     <p>
-      a project by{' '}
+      {ui.projectBy}{' '}
       <a class="alatus" href="https://alatus.dev">
         <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
           <path

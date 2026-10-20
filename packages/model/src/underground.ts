@@ -13,6 +13,7 @@
 // Rooms are boxes in the plan frame (x across, s along, metres) between two levels.
 
 import { CONCOURSE, GROUND, PLATFORM } from './dimensions'
+import type { Locale } from './locale'
 
 /** Floor -1 is a car park, which the model leaves out; its floor caps the -2 gallery. */
 const LEVEL_MINUS_1 = 6.25
@@ -22,17 +23,41 @@ export const LEVEL_MINUS_4 = -3.7
 
 /** Floor levels, by the station's own floor numbers (guide) and level marks (section 00). */
 export const FLOORS = [
-  { floor: '+2', level: PLATFORM, use: 'train platforms' },
-  { floor: '+1', level: CONCOURSE, use: 'ticket hall' },
-  { floor: '0', level: GROUND, use: 'bus bays and taxis' },
+  {
+    floor: '+2',
+    level: PLATFORM,
+    use: { en: 'train platforms', pt: 'cais dos comboios' }
+  },
+  {
+    floor: '+1',
+    level: CONCOURSE,
+    use: { en: 'ticket hall', pt: 'átrio das bilheteiras' }
+  },
+  {
+    floor: '0',
+    level: GROUND,
+    use: { en: 'bus bays and taxis', pt: 'autocarros e táxis' }
+  },
   {
     floor: '-2',
     level: LEVEL_MINUS_2,
-    use: 'gallery to the bus bays'
+    use: { en: 'gallery to the bus bays', pt: 'galeria para os autocarros' }
   },
-  { floor: '-3', level: LEVEL_MINUS_3, use: 'Metro ticket hall' },
-  { floor: '-4', level: LEVEL_MINUS_4, use: 'Metro platforms' }
-] as const
+  {
+    floor: '-3',
+    level: LEVEL_MINUS_3,
+    use: { en: 'Metro ticket hall', pt: 'átrio do Metro' }
+  },
+  {
+    floor: '-4',
+    level: LEVEL_MINUS_4,
+    use: { en: 'Metro platforms', pt: 'cais do Metro' }
+  }
+] as const satisfies readonly {
+  floor: string
+  level: number
+  use: Record<Locale, string>
+}[]
 /**
  * Level -5 under the Metro platforms, the lowest floor of the station and the floor of the
  * model's Metro rooms (2025 set, A050: "Planta do nível -5, cota -6.20 m"; spot levels there go
