@@ -1,4 +1,5 @@
 ---
+import RowOSection from '../assets/row-o-section.svg'
 import { pageLocale } from '../i18n/routes'
 import { UI } from '../i18n/ui'
 import Layout from '../layouts/Layout.astro'
@@ -9,8 +10,11 @@ const ui = UI[pageLocale(Astro.currentLocale)]
 
 <Layout title={ui.siteName} description={ui.description}>
   <main class="story">
-    <h1>{ui.siteName}</h1>
-    <p>{ui.description}</p>
+    <header class="hero">
+      <RowOSection class="hero-art" />
+      <h1>{ui.siteName}</h1>
+      <p>{ui.description}</p>
+    </header>
     <slot />
   </main>
 </Layout>

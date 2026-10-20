@@ -11,8 +11,7 @@
     minmax(0, var(--side)) [breakout-end]
     minmax(var(--gutter), 1fr) [full-end];
   align-content: start;
-  padding-block: clamp(1.5rem, 0.5rem + 5vw, 5.5rem)
-    clamp(3rem, 2rem + 4vw, 6rem);
+  padding-block-end: clamp(3rem, 2rem + 4vw, 6rem);
   font-size: var(--step-1);
   line-height: 1.6;
 }
@@ -26,8 +25,30 @@
   margin-block-start: 1em;
 }
 
-.story > h1 {
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-column: full;
+  grid-template-columns: subgrid;
+  padding-block: clamp(1.5rem, 0.5rem + 5vw, 5.5rem)
+    clamp(5rem, 2rem + 9vw, 11rem);
+}
+
+.hero-art {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: auto;
+  color: var(--ink);
+  opacity: 0.12;
+}
+
+.hero h1 {
   grid-column: breakout;
+  margin: 0;
   font-size: var(--step-4);
   font-weight: 560;
   letter-spacing: -0.015em;
@@ -35,7 +56,7 @@
   text-align: center;
 }
 
-.story > h1 + p {
+.hero p {
   grid-column: breakout;
   max-inline-size: 36em;
   margin: 1.1em auto 0;
@@ -48,7 +69,7 @@
 
 .story > .viewer {
   grid-column: full;
-  margin-block: clamp(2rem, 1rem + 3vw, 4rem) 0;
+  margin-block: 0;
 }
 
 .story > .table-scroll {
