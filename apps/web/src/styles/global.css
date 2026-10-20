@@ -173,6 +173,7 @@ a:active {
   display: inline-flex;
   align-items: baseline;
   gap: 0.3em;
+  font-weight: 700;
   text-decoration: none;
 }
 
