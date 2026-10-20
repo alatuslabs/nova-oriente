@@ -1,4 +1,4 @@
-# Gare do Oriente expansion
+# The new Gare do Oriente
 
 This repository holds an unofficial interactive 3D model of the planned expansion of the Gare do Oriente in Lisbon for high-speed rail. The [environmental impact study](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte) calls the project "Ampliação e Reabilitação da Estação do Oriente". The model uses three.js. Its dimensions come from the drawings of the study and from OpenStreetMap. In February 2024, Infraestruturas de Portugal gave the design to the office of Santiago Calatrava ([ECO](https://eco.sapo.pt/2024/02/16/projeto-de-renovacao-da-gare-do-oriente-para-a-alta-velocidade-vai-custar-85-milhoes/)).
 
