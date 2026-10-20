@@ -195,7 +195,7 @@ a:active {
   }
 }
 
-.theme-toggle {
+.site-footer .theme-toggle {
   display: flex;
   gap: 2px;
   margin: 0;
@@ -204,7 +204,7 @@ a:active {
   border-radius: 999px;
 }
 
-.theme-toggle button {
+.site-footer .theme-toggle button {
   display: grid;
   place-items: center;
   inline-size: 1.6rem;
@@ -217,18 +217,18 @@ a:active {
   cursor: pointer;
 }
 
-.theme-toggle svg {
+.site-footer .theme-toggle svg {
   inline-size: 0.8rem;
   block-size: 0.8rem;
 }
 
-.theme-toggle button[aria-pressed='true'] {
+.site-footer .theme-toggle button[aria-pressed='true'] {
   background: var(--rule);
   color: var(--ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .theme-toggle button[aria-pressed='false']:hover {
+  .site-footer .theme-toggle button[aria-pressed='false']:hover {
     color: var(--ink);
   }
 }

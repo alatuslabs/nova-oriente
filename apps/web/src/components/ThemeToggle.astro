@@ -2,6 +2,11 @@
 import { pageLocale } from '../i18n/routes'
 import { UI } from '../i18n/ui'
 
+interface Props {
+  class?: string
+}
+
+const { class: className } = Astro.props
 const ui = UI[pageLocale(Astro.currentLocale)].theme
 // The scene follows the page theme: the dark theme shows the station at night.
 const options = [
@@ -11,7 +16,7 @@ const options = [
 ] as const
 ---
 
-<fieldset class="theme-toggle" aria-label={ui.label}>
+<fieldset class:list={['theme-toggle', className]} aria-label={ui.label}>
   {options.map(({ choice, label }) => (
     <button
       type="button"
