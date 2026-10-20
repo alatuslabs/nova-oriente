@@ -1,0 +1,64 @@
+---
+import {
+  DEFAULT_LOCALE,
+  LANGUAGE_TAG,
+  LOCALES,
+  type Locale
+} from '@nova-oriente/model/locale'
+import { absoluteUrl, localePath, pageLocale } from '../i18n/routes'
+import { UI } from '../i18n/ui'
+
+interface Props {
+  title: string
+  description: string
+}
+
+const { title, description } = Astro.props
+const locale = pageLocale(Astro.currentLocale)
+const pageUrl = (l: Locale) => absoluteUrl(localePath(l, '/'), Astro.site)
+const ogLocale = (l: Locale) => LANGUAGE_TAG[l].replace('-', '_')
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url: pageUrl(locale),
+  inLanguage: LANGUAGE_TAG[locale],
+  about: {
+    '@type': 'TrainStation',
+    name: 'Gare do Oriente',
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Lisboa',
+      addressCountry: 'PT'
+    }
+  },
+  author: { '@type': 'Organization', name: 'alatus labs' }
+}
+// JSON.stringify leaves `<` as it is, so `</script>` in a value would end the element early.
+const jsonLd = JSON.stringify(structuredData).replaceAll('<', '\\u003c')
+---
+
+<link rel="canonical" href={pageUrl(locale)}>
+{LOCALES.map((l) => (
+  <link rel="alternate" hreflang={LANGUAGE_TAG[l]} href={pageUrl(l)}>
+))}
+<link rel="alternate" hreflang="x-default" href={pageUrl(DEFAULT_LOCALE)}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content={title}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={pageUrl(locale)}>
+<meta property="og:locale" content={ogLocale(locale)}>
+{LOCALES.filter((l) => l !== locale).map((l) => (
+  <meta property="og:locale:alternate" content={ogLocale(l)}>
+))}
+<meta
+  property="og:image"
+  content={absoluteUrl(`/og-${locale}.png`, Astro.site)}
+>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content={UI[locale].shareImageAlt}>
+<meta name="twitter:card" content="summary_large_image">
+<script is:inline type="application/ld+json" set:html={jsonLd} />

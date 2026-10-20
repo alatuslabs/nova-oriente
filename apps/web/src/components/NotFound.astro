@@ -1,0 +1,25 @@
+---
+import { localePath, pageLocale } from '../i18n/routes'
+import { UI } from '../i18n/ui'
+import Layout from '../layouts/Layout.astro'
+import '../styles/story.css'
+
+const locale = pageLocale(Astro.currentLocale)
+const ui = UI[locale]
+---
+
+<Layout
+  title={`${ui.notFound.title} · ${ui.siteName}`}
+  description={ui.description}
+>
+  <meta slot="head" name="robots" content="noindex">
+  <main class="story">
+    <header class="hero">
+      <h1>{ui.notFound.title}</h1>
+      <p>
+        {ui.notFound.text}{' '}
+        <a href={localePath(locale, '/')}>{ui.notFound.home}</a>
+      </p>
+    </header>
+  </main>
+</Layout>

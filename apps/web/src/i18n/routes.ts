@@ -10,3 +10,12 @@ export const pageLocale = (currentLocale: string | undefined): Locale => {
 
 export const localePath = (locale: Locale, page: string): string =>
   getRelativeLocaleUrl(locale, page)
+
+/** Astro takes `site` from astro.config.ts. */
+export const absoluteUrl = (path: string, site: URL | undefined): string => {
+  if (!site)
+    throw new Error(
+      'astro.config.ts sets no site, so the page has no absolute URLs'
+    )
+  return new URL(path, site).href
+}

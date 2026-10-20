@@ -5,6 +5,8 @@ const en = {
   description:
     'An unofficial interactive 3D model of the planned expansion of the Gare do Oriente in Lisbon for high-speed rail.',
   languages: 'Language',
+  shareImageAlt:
+    'The title over a line drawing of the arch and the roof of the new station',
   footer: {
     projectBy: 'a project by'
   },
@@ -28,7 +30,12 @@ const en = {
       `${m} m ${north ? 'north' : 'south'} of axis 00`,
     cutAlong: (m: string) => `${m} m east of row O`
   },
-  table: { element: 'Element', value: 'Value', source: 'Source' }
+  table: { element: 'Element', value: 'Value', source: 'Source' },
+  notFound: {
+    title: 'Page not found',
+    text: 'This page does not exist.',
+    home: 'Go to the model'
+  }
 }
 
 export const UI: Record<Locale, typeof en> = {
@@ -38,6 +45,8 @@ export const UI: Record<Locale, typeof en> = {
     description:
       'Um modelo 3D interativo e não oficial da ampliação prevista da Gare do Oriente, em Lisboa, para a alta velocidade.',
     languages: 'Idioma',
+    shareImageAlt:
+      'O título sobre um desenho do arco e da cobertura da nova estação',
     footer: {
       projectBy: 'um projeto de'
     },
@@ -59,6 +68,11 @@ export const UI: Record<Locale, typeof en> = {
       cutAcross: (m, north) => `${m} m a ${north ? 'norte' : 'sul'} do eixo 00`,
       cutAlong: (m) => `${m} m a este da fila O`
     },
-    table: { element: 'Elemento', value: 'Valor', source: 'Fonte' }
+    table: { element: 'Elemento', value: 'Valor', source: 'Fonte' },
+    notFound: {
+      title: 'Página não encontrada',
+      text: 'Esta página não existe.',
+      home: 'Ir para o modelo'
+    }
   }
 }

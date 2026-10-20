@@ -29,7 +29,7 @@ The repository is a Bun workspace. Each package depends only on the packages abo
 - `packages/model`: the dimensions, the plan layout, the tracks, the walls and the earthworks, with their tests. It does not use three.js.
 - `packages/context`: the script that makes `context.json` from the OpenStreetMap extracts and the LiDAR tiles, and the file itself. `bun run context` makes the file again from `sources/`.
 - `packages/scene`: the three.js builders and the camera rig.
-- `apps/web`: the Astro site in English, and in European Portuguese under `/pt`. The site loads nothing from other hosts.
+- `apps/web`: the Astro site in English, and in European Portuguese under `/pt`. The site loads nothing from other hosts. The share images `public/og-en.png` and `public/og-pt.png` are exports from the Paper file "The new Gare do Oriente".
 
 ## Sources
 

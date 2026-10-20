@@ -35,5 +35,10 @@ export default defineConfig({
       }
     }
   ],
+  site: 'https://oriente.alatus.dev',
+  // Cloudflare Pages serves the nearest 404.html, so pt/404.astro must build to pt/404.html.
+  build: { format: 'preserve' },
+  // Cloudflare Pages redirects /pt to /pt/, so the links name /pt/ directly.
+  trailingSlash: 'always',
   server: { port: 4322 }
 })

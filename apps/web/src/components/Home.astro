@@ -1,14 +1,25 @@
 ---
+import { DEFAULT_LOCALE, LOCALES } from '@nova-oriente/model/locale'
 import RowOSection from '../assets/row-o-section.svg'
-import { pageLocale } from '../i18n/routes'
+import { localePath, pageLocale } from '../i18n/routes'
 import { UI } from '../i18n/ui'
 import Layout from '../layouts/Layout.astro'
+import LocaleRedirect from './LocaleRedirect.astro'
+import ShareTags from './ShareTags.astro'
 import '../styles/story.css'
 
-const ui = UI[pageLocale(Astro.currentLocale)]
+const locale = pageLocale(Astro.currentLocale)
+const ui = UI[locale]
+const elsewhere = Object.fromEntries(
+  LOCALES.filter((l) => l !== locale).map((l) => [l, localePath(l, '/')])
+)
 ---
 
 <Layout title={ui.siteName} description={ui.description}>
+  <Fragment slot="head">
+    {locale === DEFAULT_LOCALE && <LocaleRedirect elsewhere={elsewhere} />}
+    <ShareTags title={ui.siteName} description={ui.description} />
+  </Fragment>
   <main class="story">
     <header class="hero">
       <RowOSection class="hero-art" />

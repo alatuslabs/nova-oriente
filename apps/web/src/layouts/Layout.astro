@@ -1,14 +1,9 @@
 ---
 import { Font } from 'astro:assets'
-import {
-  DEFAULT_LOCALE,
-  LANGUAGE_TAG,
-  LOCALES
-} from '@nova-oriente/model/locale'
+import { LANGUAGE_TAG } from '@nova-oriente/model/locale'
 import Footer from '../components/Footer.astro'
 import Header from '../components/Header.astro'
-import LocaleRedirect from '../components/LocaleRedirect.astro'
-import { localePath, pageLocale } from '../i18n/routes'
+import { pageLocale } from '../i18n/routes'
 import { THEME_KEY } from '../scripts/theme-choice'
 import '../styles/global.css'
 
@@ -19,9 +14,6 @@ interface Props {
 
 const { title, description } = Astro.props
 const locale = pageLocale(Astro.currentLocale)
-const elsewhere = Object.fromEntries(
-  LOCALES.filter((l) => l !== locale).map((l) => [l, localePath(l, '/')])
-)
 ---
 
 <!doctype html>
@@ -32,10 +24,12 @@ const elsewhere = Object.fromEntries(
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     >
-    {locale === DEFAULT_LOCALE && <LocaleRedirect elsewhere={elsewhere} />}
+    <slot name="head" />
     <meta name="color-scheme" content="light dark">
     <meta name="description" content={description}>
     <title>{title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <Font cssVariable="--font-text" preload />
     <Font cssVariable="--font-display" preload />
     <!-- Before the first paint, so a stored theme shows without a flash. -->
@@ -47,6 +41,9 @@ const elsewhere = Object.fromEntries(
     } catch {
       // Without storage, the page follows the system setting.
     }
+    </script>
+    <script>
+    import '../scripts/theme-color'
     </script>
   </head>
   <body>
