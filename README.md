@@ -10,7 +10,7 @@ Install the dependencies:
 bun install
 ```
 
-Start the dev server:
+Start the dev server on `http://localhost:4322`:
 
 ```bash
 bun run dev
@@ -29,11 +29,7 @@ The repository is a Bun workspace. Each package depends only on the packages abo
 
 ## Languages
 
-The site has an English and a Portuguese version. English is the default and has no path prefix. The Portuguese version is under `/pt`. It uses European Portuguese for all Portuguese browser languages, also for `pt-BR`.
-
-`packages/model/src/locale.ts` holds the list of languages. The model and the scene write their labels and numbers in the language of the page. `apps/web/src/i18n/ui.ts` holds the short texts of the site. Each page with long text has one file for each language.
-
-The site is static, so the server cannot read the browser language. A script in the head of each English page reads it before the first paint. The script takes the first browser language that the site has. If that language is Portuguese, the script opens the same page under `/pt`. The language link in the header stores the choice of the visitor in `localStorage`. After that choice, the script follows the stored language and not the browser language. The script does not move a visitor from a page under `/pt`.
+English pages have no prefix, and European Portuguese pages are under `/pt`. A script sends visitors whose browser prefers Portuguese to `/pt`.
 
 ## Sources
 
