@@ -4,15 +4,15 @@ import {
   archCentre,
   archSAtHeight,
   archWidth,
+  columns,
   insideArch,
   moduleExtent,
   roofHeight,
-  rowX,
-  trees
+  rowX
 } from './layout'
 
 describe('roof module surface', () => {
-  // +36.9 at the trunk (section 00), +43.5 at the module corners (the roof level of the 2025
+  // +36.9 at the column (section 00), +43.5 at the module corners (the roof level of the 2025
   // set), and halfway between at the middle of each edge.
   test.each([
     [0, 0, 36.9],
@@ -21,7 +21,7 @@ describe('roof module surface', () => {
     [8.485, 8.485, 43.5],
     [-8.485, 8.485, 43.5],
     [4.2425, 0, 38.55]
-  ])('offset (%p, %p) from the trunk is at +%p', (dx, ds, level) => {
+  ])('offset (%p, %p) from the column is at +%p', (dx, ds, level) => {
     expect(roofHeight(dx, ds)).toBeCloseTo(level, 6)
   })
 })
@@ -62,10 +62,10 @@ describe('arch', () => {
   })
 })
 
-describe('tree layout', () => {
-  test('15 trees in each 1998 row and 23 in each new row', () => {
+describe('column layout', () => {
+  test('15 columns in each 1998 row and 23 in each new row', () => {
     const perRow = Object.fromEntries(
-      ROWS.map((row) => [row, trees().filter((t) => t.row === row).length])
+      ROWS.map((row) => [row, columns().filter((t) => t.row === row).length])
     )
     expect(perRow).toEqual({ O: 23, P: 23, Q: 15, R: 15, T: 15, U: 15 })
   })
@@ -79,7 +79,7 @@ describe('tree layout', () => {
 
   test.each([
     [
-      'an interior tree',
+      'an interior column',
       'Q',
       0,
       { west: 8.485, east: 8.485, south: 8.485, north: 8.485 }
@@ -97,7 +97,7 @@ describe('tree layout', () => {
       { west: 8.485, east: 9.74, south: 8.485, north: 8.485 }
     ],
     [
-      'row P beside the last 1998 tree',
+      'row P beside the last 1998 column',
       'P',
       7,
       { west: 8.485, east: 8.485, south: 8.485, north: 8.485 }
@@ -109,9 +109,9 @@ describe('tree layout', () => {
       { west: 8.485, east: 9.74, south: 8.485, north: 8.485 }
     ]
   ] as const)('roof extent at %s', (_, row, k, extent) => {
-    const tree = trees().find((t) => t.row === row && t.k === k)
-    if (!tree) throw new Error(`no tree ${row}${k}`)
-    const e = moduleExtent(tree)
+    const column = columns().find((t) => t.row === row && t.k === k)
+    if (!column) throw new Error(`no column ${row}${k}`)
+    const e = moduleExtent(column)
     for (const side of ['west', 'east', 'south', 'north'] as const) {
       expect(e[side]).toBeCloseTo(extent[side], 6)
     }

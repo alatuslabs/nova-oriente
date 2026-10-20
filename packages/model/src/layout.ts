@@ -10,13 +10,13 @@ import {
   ARCH_SPRING,
   BRANCH_APEX,
   BRANCH_APEX_ANGLE_DEG,
-  EXISTING_TREE_RANGE,
+  EXISTING_COLUMN_RANGE,
   HALF_MODULE,
   ISLAND_Q_X,
   MODULE,
+  NEW_COLUMN_RANGE,
   NEW_DECK_EDGE_PAST_O,
   NEW_ROWS,
-  NEW_TREE_RANGE,
   OVERHANG_ACROSS,
   OVERHANG_ALONG,
   RAIL_PROFILE,
@@ -73,14 +73,14 @@ export const railStops = (from: number, to: number): number[] => [
   to
 ]
 
-const treeRange = (row: RowName): number =>
-  isNewRow(row) ? NEW_TREE_RANGE : EXISTING_TREE_RANGE
+const columnRange = (row: RowName): number =>
+  isNewRow(row) ? NEW_COLUMN_RANGE : EXISTING_COLUMN_RANGE
 
-export type Tree = { row: RowName; k: number; x: number; s: number }
+export type Column = { row: RowName; k: number; x: number; s: number }
 
-export const trees = (): Tree[] =>
+export const columns = (): Column[] =>
   ROWS.flatMap((row) => {
-    const n = treeRange(row)
+    const n = columnRange(row)
     return Array.from({ length: 2 * n + 1 }, (_, i) => {
       const k = i - n
       return { row, k, x: rowX(row), s: k * MODULE }
@@ -89,37 +89,37 @@ export const trees = (): Tree[] =>
 
 /** Distance from axis 00 to either end of a row's roof. */
 export const roofEnd = (row: RowName): number =>
-  treeRange(row) * MODULE + OVERHANG_ALONG
+  columnRange(row) * MODULE + OVERHANG_ALONG
 
-const hasTree = (rowIndex: number, k: number): boolean => {
+const hasColumn = (rowIndex: number, k: number): boolean => {
   const row = ROWS[rowIndex]
-  return row !== undefined && Math.abs(k) <= treeRange(row)
+  return row !== undefined && Math.abs(k) <= columnRange(row)
 }
 
 /**
- * Plan extent of one module's roof relative to its trunk. Interior edges stop at the module
+ * Plan extent of one module's roof relative to its column. Interior edges stop at the module
  * boundary. Edges with no neighbouring module overhang by the measured amounts.
  */
-export const moduleExtent = (tree: Tree) => {
-  const r = ROWS.indexOf(tree.row)
+export const moduleExtent = (column: Column) => {
+  const r = ROWS.indexOf(column.row)
   return {
-    west: hasTree(r - 1, tree.k) ? HALF_MODULE : OVERHANG_ACROSS,
-    east: hasTree(r + 1, tree.k) ? HALF_MODULE : OVERHANG_ACROSS,
-    south: hasTree(r, tree.k - 1) ? HALF_MODULE : OVERHANG_ALONG,
-    north: hasTree(r, tree.k + 1) ? HALF_MODULE : OVERHANG_ALONG
+    west: hasColumn(r - 1, column.k) ? HALF_MODULE : OVERHANG_ACROSS,
+    east: hasColumn(r + 1, column.k) ? HALF_MODULE : OVERHANG_ACROSS,
+    south: hasColumn(r, column.k - 1) ? HALF_MODULE : OVERHANG_ALONG,
+    north: hasColumn(r, column.k + 1) ? HALF_MODULE : OVERHANG_ALONG
   }
 }
 
-/** Roof surface height at an offset (dx across, ds along) from a trunk. */
+/** Roof surface height at an offset (dx across, ds along) from a column. */
 export const roofHeight = (dx: number, ds: number): number =>
   ROOF_LOW + ROOF_SLOPE * (Math.abs(dx) + Math.abs(ds))
 
-/** Branch arc: leaves the trunk vertically, meets the neighbour's branch at the module edge. */
+/** Branch arc: leaves the shaft vertically, meets the neighbour's branch at the module edge. */
 const branchSweep = ((90 - BRANCH_APEX_ANGLE_DEG) * Math.PI) / 180
 export const BRANCH_RADIUS = HALF_MODULE / (1 - Math.cos(branchSweep))
 const BRANCH_BASE = BRANCH_APEX - BRANCH_RADIUS * Math.sin(branchSweep)
 
-/** Point on a branch at sweep angle phi (0 at the trunk axis, branchSweep at the apex). */
+/** Point on a branch at sweep angle phi (0 at the shaft axis, branchSweep at the apex). */
 export const branchPoint = (phi: number) => ({
   offset: BRANCH_RADIUS * (1 - Math.cos(phi)),
   height: BRANCH_BASE + BRANCH_RADIUS * Math.sin(phi)
@@ -151,7 +151,7 @@ export const ARCH_ROWS = NEW_ROWS
 /**
  * Whether a point lies inside the rib envelope of the arch, with a clearance margin. The model
  * leaves out canopy members that would pass through a rib, because the drawings do not show how
- * the trees and ribs meet there.
+ * the columns and ribs meet there.
  */
 export const insideArch = (
   x: number,

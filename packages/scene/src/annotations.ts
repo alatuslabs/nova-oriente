@@ -47,7 +47,7 @@ const TEXT: Record<
     archSpan: (m: string) => string
     newCanopy: (m: string) => string
     oldRoof: (m: string) => string
-    treeGrid: (m: string) => string
+    columnGrid: (m: string) => string
     acrossRows: (m: string) => string
     crown: string
     roofCorners: string
@@ -59,22 +59,22 @@ const TEXT: Record<
     archSpan: (m) => `${m} m arch span, axes 01 to 08`,
     newCanopy: (m) => `${m} m of canopy over the new platforms`,
     oldRoof: (m) => `${m} m, the 1998 roof`,
-    treeGrid: (m) => `${m} m tree grid`,
+    columnGrid: (m) => `${m} m column grid`,
     acrossRows: (m) => `${m} m across six rows`,
     crown: 'crown',
     roofCorners: 'roof corners',
-    roofLow: 'roof at the trunks',
+    roofLow: 'roof at the columns',
     floor: (floor, use) => `floor ${floor}, ${use}`
   },
   pt: {
     archSpan: (m) => `vão do arco de ${m} m, eixos 01 a 08`,
     newCanopy: (m) => `${m} m de cobertura sobre os novos cais`,
     oldRoof: (m) => `${m} m, a cobertura de 1998`,
-    treeGrid: (m) => `malha de árvores de ${m} m`,
+    columnGrid: (m) => `malha de pilares de ${m} m`,
     acrossRows: (m) => `${m} m de largura em seis filas`,
     crown: 'fecho do arco',
     roofCorners: 'cantos da cobertura',
-    roofLow: 'cobertura nos troncos',
+    roofLow: 'cobertura nos pilares',
     floor: (floor, use) => `piso ${floor}, ${use}`
   }
 }
@@ -143,7 +143,7 @@ export class Annotations {
     this.span(
       world(xO, across, low),
       world(rowX('P'), across, low),
-      text.treeGrid(m(MODULE))
+      text.columnGrid(m(MODULE))
     )
     this.span(
       world(xO - OVERHANG_ACROSS, across, mid),

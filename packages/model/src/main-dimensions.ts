@@ -4,9 +4,9 @@ import {
   ARCH_RIB_DEPTH,
   ARCH_RIB_WIDTH_CROWN,
   ARCH_RIB_WIDTH_SPRING,
-  EXISTING_TREE_RANGE,
+  EXISTING_COLUMN_RANGE,
   MODULE,
-  NEW_TREE_RANGE,
+  NEW_COLUMN_RANGE,
   PLATFORM,
   PLATFORM_WIDTH,
   ROOF_LOW,
@@ -18,8 +18,8 @@ import { level, metres } from './format'
 import { isNewRow, roofEnd, tracks } from './layout'
 import type { Locale } from './locale'
 
-const existingTrees = 2 * EXISTING_TREE_RANGE + 1
-const newTrees = 2 * NEW_TREE_RANGE + 1
+const existingColumns = 2 * EXISTING_COLUMN_RANGE + 1
+const newColumns = 2 * NEW_COLUMN_RANGE + 1
 const existingRows = ROWS.filter((r) => !isNewRow(r)).length
 const newTracks = tracks().filter((t) => t.isNew).length
 const existingTracks = tracks().length - newTracks
@@ -30,11 +30,11 @@ type Level = (z: number) => string
 
 const TABLES: Record<Locale, (m: Metres, l: Level) => DimensionRow[]> = {
   en: (m, l) => [
-    ['Tree grid', `${m(MODULE)} m square`, 'Axis spacings on every sheet'],
+    ['Column grid', `${m(MODULE)} m square`, 'Axis spacings on every sheet'],
     ['Platform level', l(PLATFORM), 'Level marks'],
     ['Roof corners', l(ROOF_TOP), 'Level marks'],
     [
-      'Roof low point at each trunk',
+      'Roof low point at each column',
       l(ROOF_LOW),
       'Section 00 and the long section on axis M'
     ],
@@ -47,12 +47,12 @@ const TABLES: Record<Locale, (m: Metres, l: Level) => DimensionRow[]> = {
     ],
     [
       '1998 roof',
-      `${existingRows} rows of ${existingTrees} trees, ${m(2 * roofEnd('Q'))} m long`,
+      `${existingRows} rows of ${existingColumns} columns, ${m(2 * roofEnd('Q'))} m long`,
       'Roof plan A130'
     ],
     [
       'New rows O and P',
-      `${newTrees} trees each, ${m(2 * roofEnd('O'))} m long`,
+      `${newColumns} columns each, ${m(2 * roofEnd('O'))} m long`,
       'Roof plan A130'
     ],
     [
@@ -68,14 +68,14 @@ const TABLES: Record<Locale, (m: Metres, l: Level) => DimensionRow[]> = {
   ],
   pt: (m, l) => [
     [
-      'Malha das árvores',
+      'Malha dos pilares',
       `quadrado de ${m(MODULE)} m`,
       'Distâncias entre eixos em todas as folhas'
     ],
     ['Cota dos cais', l(PLATFORM), 'Cotas'],
     ['Cantos da cobertura', l(ROOF_TOP), 'Cotas'],
     [
-      'Ponto baixo da cobertura em cada tronco',
+      'Ponto baixo da cobertura em cada pilar',
       l(ROOF_LOW),
       'Corte 00 e corte longitudinal no eixo M'
     ],
@@ -88,12 +88,12 @@ const TABLES: Record<Locale, (m: Metres, l: Level) => DimensionRow[]> = {
     ],
     [
       'Cobertura de 1998',
-      `${existingRows} filas de ${existingTrees} árvores, ${m(2 * roofEnd('Q'))} m de comprimento`,
+      `${existingRows} filas de ${existingColumns} pilares, ${m(2 * roofEnd('Q'))} m de comprimento`,
       'Planta de cobertura A130'
     ],
     [
       'Novas filas O e P',
-      `${newTrees} árvores cada, ${m(2 * roofEnd('O'))} m de comprimento`,
+      `${newColumns} pilares cada, ${m(2 * roofEnd('O'))} m de comprimento`,
       'Planta de cobertura A130'
     ],
     [

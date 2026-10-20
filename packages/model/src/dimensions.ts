@@ -23,7 +23,7 @@
 // as vectors, so readings from them carry about ±0.05 m at 1:250 and 1:500 and ±0.1 m at 1:1000.
 
 /**
- * Plan grid of the canopy trees, square and aligned with the tracks. Every axis spacing on
+ * Plan grid of the roof columns, square and aligned with the tracks. Every axis spacing on
  * the drawings is a whole multiple of half this value (16.97, 25.46, 33.94, 42.43 m). The
  * existing islands in OSM are 17.0, 16.95 and 16.95 m apart.
  */
@@ -44,32 +44,32 @@ export const ORIGIN_LON = -9.0992
 export const ISLAND_Q_X = -14.6
 
 /**
- * Along-track position of axis 00 (metres north of the origin). It is the middle tree of the
+ * Along-track position of axis 00 (metres north of the origin). It is the middle column of the
  * existing 15-module roof, whose OSM outline runs from -124.3 to 130.4.
  */
 export const AXIS_00_NORTH = 3.05
 
 /**
- * Rows of trees from west to east, named by their axes. O and P are new; Q, R, T and U are the
+ * Rows of columns from west to east, named by their axes. O and P are new; Q, R, T and U are the
  * 1998 rows. Axis S runs halfway between R and T, on the centre line of the 1998 station, and
- * has no trees (2025 set, A120, A210).
+ * has no columns (2025 set, A120, A210).
  */
 export const ROWS = ['O', 'P', 'Q', 'R', 'T', 'U'] as const
 export type RowName = (typeof ROWS)[number]
 export const NEW_ROWS: readonly [RowName, RowName] = ['O', 'P']
 
 /**
- * Tree index range along the tracks, as multiples of MODULE from axis 00. The roof plan draws 15
- * trees in each 1998 row and 23 in each new row, whose roof runs 5 modules past axes 08 and 01
+ * Column index range along the tracks, as multiples of MODULE from axis 00. The roof plan draws 15
+ * columns in each 1998 row and 23 in each new row, whose roof runs 5 modules past axes 08 and 01
  * into zones B and C (2025 set, A130).
  */
-export const EXISTING_TREE_RANGE = 7
-export const NEW_TREE_RANGE = 11
+export const EXISTING_COLUMN_RANGE = 7
+export const NEW_COLUMN_RANGE = 11
 
 /**
- * Roof overhang past the last trunk. Across the tracks the roof ends 9.74 m past row O and
- * 9.74 m past row U. Along them it ends 8.21 m to 8.32 m past the end trees of both roofs (2025
- * set, A130). Between the trees the modules meet halfway.
+ * Roof overhang past the last column. Across the tracks the roof ends 9.74 m past row O and
+ * 9.74 m past row U. Along them it ends 8.21 m to 8.32 m past the end columns of both roofs (2025
+ * set, A130). Between the columns the modules meet halfway.
  */
 export const OVERHANG_ACROSS = 9.74
 export const OVERHANG_ALONG = 8.25
@@ -90,16 +90,16 @@ export const DECK_SOFFIT = PLATFORM - 3.2
 
 /**
  * Each roof module is four planar glass facets that meet in valleys along the two axes through
- * the trunk. The roof is lowest at the trunk, higher at the middle of each module edge and highest
+ * the column. The roof is lowest at the column, higher at the middle of each module edge and highest
  * at the four corners. Read off the cut and the outline beyond it in section 00 and checked against the
- * long-section, whose cut 3.28 m off the tree row lands at +38.2 as this shape predicts.
+ * long-section, whose cut 3.28 m off the column row lands at +38.2 as this shape predicts.
  *
  * The drawings give the roof level as +43.50: the level mark on every section (2025 set, A200,
  * C120, C221) and the title of the roof plans (C130, D130 to D133). The drawn corners lie on
  * either side of it: +43.24 at the glass edge in section 00 (C220), +43.83 at the tops of the
- * corner posts in the long sections (C120, C221). Over the trees the drawn roof outline dips to
+ * corner posts in the long sections (C120, C221). Over the columns the drawn roof outline dips to
  * +40.3 (C220) and +40.45 (C120), against +40.2 at the middle of a module edge in the model. The
- * roof plan draws each module as concentric squares around the trunk (A130), which suggests an
+ * roof plan draws each module as concentric squares around the column (A130), which suggests an
  * inverted pyramid. The model keeps the four facets because they match these drawn levels.
  */
 export const ROOF_LOW = 36.9
@@ -108,15 +108,15 @@ export const ROOF_TOP = 43.5
 export const ROOF_SLOPE = (ROOF_TOP - ROOF_LOW) / MODULE
 
 /**
- * The four branches of each tree are circular arcs that leave the trunk vertically and meet the
- * neighbouring tree's branch under the middle of the module edge. Together they make a pointed
+ * The four branches of each column are circular arcs that leave the shaft vertically and meet the
+ * neighbouring column's branch under the middle of the module edge. Together they make a pointed
  * arch.
  * Section 00: they arrive at +39.8 at about 42° from horizontal.
  */
 export const BRANCH_APEX = 39.8
 export const BRANCH_APEX_ANGLE_DEG = 42
-/** Height where the four branches visibly part from the trunk (section 00). */
-export const TRUNK_FORK = 28
+/** Height where the four branches visibly part from the shaft (section 00). */
+export const SHAFT_FORK = 28
 
 /**
  * Twin arch over the new rows O and P. The ribs stand in vertical planes over the two rows and
@@ -144,14 +144,14 @@ export const ARCH_RIB_WIDTH_CROWN = 5
 export const ARCH_RIB_WIDTH_SPRING = 1.1
 /**
  * The base under each end of a rib: a triangle in the arch plane that fills the space between
- * the rib, the deck and the trunk of the last tree. It runs 8.9 m in from the springing axis
- * and rises to +27.0 against the trunk (2025 set, C120, long section and plan of level +2).
+ * the rib, the deck and the shaft of the last column. It runs 8.9 m in from the springing axis
+ * and rises to +27.0 against the shaft (2025 set, C120, long section and plan of level +2).
  */
 export const ARCH_BASE_LENGTH = 8.9
 export const ARCH_BASE_TOP = 27
 /**
- * Hangers from the ribs to the tree heads, one at every tree from axis 07 to axis 02, so at
- * trunks k = -4 … 4 (2025 set, C120). Each tree hangs from four cables (2025 set, Anexo 9.3,
+ * Hangers from the ribs to the column heads, one at every column from axis 07 to axis 02, so at
+ * columns k = -4 … 4 (2025 set, C120). Each column hangs from four cables (2025 set, Anexo 9.3,
  * phase C).
  */
 export const ARCH_HANGER_RANGE = 4
@@ -206,7 +206,7 @@ export const RAIL_PROFILE: readonly (readonly [s: number, level: number])[] = [
 ]
 
 /**
- * Existing canopies outside the trees, by OpenStreetMap way id, with levels from the drawings.
+ * Existing canopies outside the columns, by OpenStreetMap way id, with levels from the drawings.
  * The bus terminal and the façade lenses on the west side partly stand where the new deck strip
  * goes, so the model keeps the bus terminal only west of the new deck edge and the lenses only on
  * the east façade.

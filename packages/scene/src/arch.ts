@@ -74,7 +74,7 @@ const ribGeometry = (x: number): THREE.BufferGeometry => {
 
 /**
  * Triangular base under one end of the rib over x: from the springing on the deck back to the
- * trunk of the last tree, where it rises to ARCH_BASE_TOP. side is 1 for the north end.
+ * shaft of the last column, where it rises to ARCH_BASE_TOP. side is 1 for the north end.
  */
 const baseGeometry = (x: number, side: 1 | -1): THREE.BufferGeometry => {
   const half = ARCH_RIB_WIDTH_SPRING / 2
