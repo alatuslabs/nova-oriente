@@ -9,6 +9,7 @@
     "typecheck": "astro check"
   },
   "dependencies": {
+    "@astrojs/mdx": "8.1.0",
     "@nova-oriente/context": "workspace:*",
     "@nova-oriente/model": "workspace:*",
     "@nova-oriente/scene": "workspace:*",

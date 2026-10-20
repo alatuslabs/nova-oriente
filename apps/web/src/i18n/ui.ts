@@ -31,9 +31,6 @@ const en = {
     cutAlong: (m: string) => `${m} m east of row O`
   },
   about: {
-    title: 'About the model',
-    description:
-      'The sources, main dimensions and guesses behind the unofficial 3D model of the new Gare do Oriente.',
     table: { element: 'Element', value: 'Value', source: 'Source' }
   }
 }
@@ -69,9 +66,6 @@ export const UI: Record<Locale, typeof en> = {
       cutAlong: (m) => `${m} m a este da fila O`
     },
     about: {
-      title: 'Sobre o modelo',
-      description:
-        'As fontes, as dimensões principais e as estimativas do modelo 3D não oficial da nova Gare do Oriente.',
       table: { element: 'Elemento', value: 'Valor', source: 'Fonte' }
     }
   }

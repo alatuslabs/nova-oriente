@@ -273,7 +273,8 @@ const stairs = (group: THREE.Group) => {
       flight([x, side * 39, LEVEL_MINUS_4], [x, side * 28, LEVEL_MINUS_3], 4)
     }
   }
-  // No source draws the escalator runs. They fill the shaft openings on the plan.
+  // The D series of Anexo 9.1 C draws the escalator runs, but the model does not trace them yet.
+  // Here they fill the shaft openings on the plan.
   for (const [dir, start] of [
     [1, -27],
     [-1, -63.5]

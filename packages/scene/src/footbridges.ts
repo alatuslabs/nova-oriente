@@ -30,7 +30,8 @@ import { materials } from './materials'
 
 /**
  * Section 00 hides the mast head behind the entrance vault, so it stands below the vault crown
- * (+17.65). The model puts it 3 m above the walkway.
+ * (+17.65). The model puts it 3 m above the walkway. Figura 3.86 of the Relatório Síntese shows
+ * the masts in perspective, but the model does not use it yet.
  */
 const MAST_HEAD_LEVEL = CONCOURSE + 3
 /** In section 00 the soffit curve rises towards both ends of the deck. */

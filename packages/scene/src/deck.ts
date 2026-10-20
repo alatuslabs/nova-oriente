@@ -263,7 +263,8 @@ const buildWires = (group: THREE.Group) => {
 
 /**
  * The east elevation shows five rows of twin arches between pier nodes under the 1998 deck. The
- * drawings show nothing under the new strip and the approaches, so those get plain columns.
+ * E series of Anexo 9.1 C and sheets C280–C286 show the structure under the new strip and the
+ * viaducts. The model does not trace them yet, so those parts get plain columns.
  */
 const buildSubstructure = (group: THREE.Group) => {
   const archRows = [0, 1, 2, 3, 4].map(

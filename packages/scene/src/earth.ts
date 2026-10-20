@@ -3,7 +3,7 @@ import { DIORAMA } from '@nova-oriente/model/diorama'
 import { segments } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
 
-/** Decorative, not a survey of the ground. */
+/** Decorative, not a survey of the ground. Anexo 2 of the study holds the survey. */
 const EARTH_LAYERS: [bottom: number, color: string][] = [
   [GROUND - 1.5, '#a39d90'],
   [GROUND - 7, '#7a5d42'],

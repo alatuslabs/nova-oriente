@@ -44,7 +44,8 @@ const onGrid = (line: PlanPoint[]): PlanPoint[] =>
 /**
  * The fill behind wall M10, level with the ballast, from the wall east to the existing
  * embankment, every FILL_STEP metres along the wall. In the LiDAR the top of that embankment lies
- * up to half a metre below the ballast, under the existing tracks.
+ * up to half a metre below the ballast, under the existing tracks. No drawing gives the
+ * formation level of the fill.
  */
 const FILL_STEP = 2
 /** Within this depth below the ballast, the terrain counts as the existing embankment. */
@@ -221,7 +222,9 @@ export const buildRailway = (): THREE.Group => {
       }
       if (onDeck(as) && onDeck(bs)) continue
       // The terrain grid rounds the crest of the embankment, so the ballast edge reaches down
-      // to it.
+      // to it. Between wall M10 and the south abutment of the transition viaduct, no drawing
+      // gives the slope, so the ballast reaches down to the terrain there too. Sheets C240–C245
+      // of Anexo 9.1 C show the abutment.
       for (const side of [-1, 1]) {
         const edge = (x: number, s: number) => {
           const p = at(x, s, side * w, 0)

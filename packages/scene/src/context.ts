@@ -77,6 +77,7 @@ const trees = (group: THREE.Group) => {
   const color = new THREE.Color()
   standing.forEach(([x = 0, s = 0], i) => {
     const r = hash(x, s)
+    // The LiDAR surface model records the real heights, but the context file does not carry them.
     const height = 6 + r * 4
     const radius = CROWN_RADIUS + r * CROWN_SPREAD
     const base = world(x, s, terrainAt(x, s))
