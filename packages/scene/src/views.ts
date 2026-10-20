@@ -37,7 +37,7 @@ const DRAWING_HEIGHT = DRAWING_TOP - DRAWING_BOTTOM
 export const VIEWS = {
   // The two drawings use a parallel projection, which no camera position can give.
   model: {
-    position: [-1060, -1290, 990],
+    position: [-715, -906, 689],
     target: [90, -10, -15],
     lens: { kind: 'perspective', fov: 28 }
   },
