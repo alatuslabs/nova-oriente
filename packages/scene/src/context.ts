@@ -2,18 +2,25 @@
 // LiDAR survey.
 
 import context from '@nova-oriente/context/context.json'
-import { distanceToTrack, groundCeiling } from '@nova-oriente/model/earthworks'
+import {
+  BALLAST_HALF_WIDTH,
+  distanceToTrack,
+  groundCeiling,
+  inWorks
+} from '@nova-oriente/model/earthworks'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { shapeFrom, toPlan, world } from './frame'
+import { shapeFrom, toPlan, toPoints, world } from './frame'
 import { materials } from './materials'
-import { BALLAST_HALF_WIDTH } from './railway'
 import { terrainAt } from './terrain'
+
+// The works demolish the buildings that stand in the cut or on the tracks.
+const kept = context.buildings.filter((b) => !inWorks(toPoints(b.footprint)))
 
 const buildings = (group: THREE.Group) => {
   // See-through buildings mark guessed heights.
   for (const known of [true, false]) {
-    const parts = context.buildings
+    const parts = kept
       .filter((b) => (b.heightSource !== 'guess') === known && b.top > b.base)
       .map((b) =>
         toPlan(

@@ -5,6 +5,7 @@ import {
   ZONE_B_END,
   ZONE_C_END
 } from '@nova-oriente/model/dimensions'
+import { BALLAST_HALF_WIDTH } from '@nova-oriente/model/earthworks'
 import {
   DECK_WEST,
   type PlanPoint,
@@ -25,7 +26,6 @@ import {
 import { materials } from './materials'
 import { surveyedAt, terrainAt } from './terrain'
 
-export const BALLAST_HALF_WIDTH = 1.7
 const BALLAST_DEPTH = 0.17
 const ballastTop = (s: number) => railLevel(s) - BALLAST_DEPTH
 

@@ -43,7 +43,7 @@ The tracks outside the station come from the track drawings of the same study (A
 
 Outside the deck the tracks stand on the existing embankment, which the terrain model records. South of the station the new tracks leave that embankment. There the wall M10 of the same study holds new fill on their west side (07_MUROS, sheets PF0103.PE.01.09.04.00.002 and 003). `packages/model/src/walls.ts` holds the wall.
 
-The works cut the surveyed ground down where the project builds. Under the new deck strip south of axis 08 the ground lies at level 0, +9.2 (Anexo 9.1 C, C240 and C280). North of axis 08 the new tracks run at track level on the hill (C240). `packages/model/src/earthworks.ts` holds these rules. The trees that stand in the cut or on the tracks go.
+The works cut the surveyed ground down where the project builds. Under the new deck strip south of axis 08 the ground lies at level 0, +9.2 (Anexo 9.1 C, C240 and C280). North of axis 08 the new tracks run at track level on the hill (C240). `packages/model/src/earthworks.ts` holds these rules. The buildings and trees that stand in the cut or on the tracks go.
 
 The script leaves out each building that crosses the edge of the square, for example the MEO Arena.
 
