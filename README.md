@@ -32,3 +32,7 @@ The repository is a Bun workspace. Each package depends only on the packages abo
 The About page of the site, in [English](apps/web/src/pages/about.mdx) and [Portuguese](apps/web/src/pages/pt/about.mdx), describes the sources, the method and the guesses of the model.
 
 Each value in `packages/model` that comes from a source cites it in a comment, by its short name in [`sources/README.md`](sources/README.md). That file lists each source file, its licence and where to get it.
+
+## Licence
+
+The code and the text are under the [MIT License](LICENSE). The OpenStreetMap extracts in `sources/osm/` and `packages/context/context.json`, which derives from them, are under the ODbL 1.0 that [`sources/README.md`](sources/README.md) gives for them.
