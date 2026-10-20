@@ -16,7 +16,7 @@ Start the dev server on `http://localhost:4322`:
 bun run dev
 ```
 
-`bun run build` writes the static site to `apps/web/dist/`. The checks are `bun run typecheck`, `bun run lint` and `bun test`.
+`bun run build` writes the static site to `apps/web/dist/`. Astro downloads the Figtree and Fraunces fonts from Google Fonts at build time, and the site serves them itself. The checks are `bun run typecheck`, `bun run lint` and `bun test`.
 
 ## Structure
 
@@ -29,7 +29,7 @@ The repository is a Bun workspace. Each package depends only on the packages abo
 
 ## Sources
 
-The About page of the site, in [English](apps/web/src/pages/about.mdx) and [Portuguese](apps/web/src/pages/pt/about.mdx), describes the sources, the method and the guesses of the model.
+The site is one page in each language. Below the model, the story in [English](apps/web/src/story/en.mdx) and [Portuguese](apps/web/src/story/pt.mdx) describes the sources, the method and the guesses of the model.
 
 Each value in `packages/model` that comes from a source cites it in a comment, by its short name in [`sources/README.md`](sources/README.md). That file lists each source file, its licence and where to get it.
 

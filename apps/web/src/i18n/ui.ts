@@ -2,19 +2,17 @@ import type { Locale } from '@nova-oriente/model/locale'
 
 const en = {
   siteName: 'The new Gare do Oriente',
-  nav: { label: 'Site', model: 'Model', about: 'About' },
+  description:
+    'An unofficial interactive 3D model of the planned expansion of the Gare do Oriente in Lisbon for high-speed rail.',
+  languages: 'Language',
   footer: {
-    unofficial: 'Unofficial model',
-    mapData: 'Map data',
-    lidar: 'LiDAR',
     projectBy: 'a project by'
   },
   theme: { label: 'Theme', light: 'Day', system: 'System', dark: 'Night' },
   model: {
-    description:
-      'An unofficial interactive 3D model of the planned expansion of the Gare do Oriente in Lisbon for high-speed rail, built from the drawings of its environmental impact study.',
     canvas: 'Interactive 3D model of the new Gare do Oriente',
     loading: 'Building the model',
+    zoomHint: 'Hold Ctrl or ⌘ to zoom',
     views: {
       label: 'Views',
       model: '3D model',
@@ -30,28 +28,24 @@ const en = {
       `${m} m ${north ? 'north' : 'south'} of axis 00`,
     cutAlong: (m: string) => `${m} m east of row O`
   },
-  about: {
-    table: { element: 'Element', value: 'Value', source: 'Source' }
-  }
+  table: { element: 'Element', value: 'Value', source: 'Source' }
 }
 
 export const UI: Record<Locale, typeof en> = {
   en,
   pt: {
     siteName: 'A nova Gare do Oriente',
-    nav: { label: 'Navegação', model: 'Modelo', about: 'Sobre' },
+    description:
+      'Um modelo 3D interativo e não oficial da ampliação prevista da Gare do Oriente, em Lisboa, para a alta velocidade.',
+    languages: 'Idioma',
     footer: {
-      unofficial: 'Modelo não oficial',
-      mapData: 'Dados do mapa',
-      lidar: 'LiDAR',
       projectBy: 'um projeto de'
     },
     theme: { label: 'Tema', light: 'Dia', system: 'Sistema', dark: 'Noite' },
     model: {
-      description:
-        'Um modelo 3D interativo e não oficial da ampliação prevista da Gare do Oriente, em Lisboa, para a alta velocidade, feito a partir dos desenhos do seu estudo de impacte ambiental.',
       canvas: 'Modelo 3D interativo da nova Gare do Oriente',
       loading: 'A construir o modelo',
+      zoomHint: 'Mantenha premida a tecla Ctrl ou ⌘ para fazer zoom',
       views: {
         label: 'Vistas',
         model: 'Modelo 3D',
@@ -65,8 +59,6 @@ export const UI: Record<Locale, typeof en> = {
       cutAcross: (m, north) => `${m} m a ${north ? 'norte' : 'sul'} do eixo 00`,
       cutAlong: (m) => `${m} m a este da fila O`
     },
-    about: {
-      table: { element: 'Elemento', value: 'Valor', source: 'Fonte' }
-    }
+    table: { element: 'Elemento', value: 'Valor', source: 'Fonte' }
   }
 }

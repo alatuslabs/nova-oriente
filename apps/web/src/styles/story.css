@@ -1,0 +1,107 @@
+.story {
+  --column: 36rem;
+  --breakout: 50rem;
+  --side: calc((var(--breakout) - var(--column)) / 2);
+
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(var(--gutter), 1fr)
+    [breakout-start] minmax(0, var(--side))
+    [column-start] min(100% - var(--gutter) * 2, var(--column)) [column-end]
+    minmax(0, var(--side)) [breakout-end]
+    minmax(var(--gutter), 1fr) [full-end];
+  align-content: start;
+  padding-block: clamp(1.5rem, 0.5rem + 5vw, 5.5rem)
+    clamp(3rem, 2rem + 4vw, 6rem);
+  font-size: var(--step-1);
+  line-height: 1.6;
+}
+
+.story > * {
+  grid-column: column;
+  margin-block: 0;
+}
+
+.story > * + * {
+  margin-block-start: 1em;
+}
+
+.story > h1 {
+  grid-column: breakout;
+  font-size: var(--step-4);
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  text-align: center;
+}
+
+.story > h1 + p {
+  grid-column: breakout;
+  max-inline-size: 36em;
+  margin: 1.1em auto 0;
+  color: var(--ink-soft);
+  font-size: var(--step-2);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.story > .viewer {
+  grid-column: full;
+  margin-block: clamp(2rem, 1rem + 3vw, 4rem) 0;
+}
+
+.story > .table-scroll {
+  grid-column: breakout;
+  overflow-x: auto;
+}
+
+.story h2 {
+  margin-block-start: 2.4em;
+  font-size: var(--step-2);
+  font-weight: 580;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+}
+
+.story h2 + * {
+  margin-block-start: 0.6em;
+}
+
+.story ul {
+  padding-inline-start: 1.25em;
+}
+
+.story li + li {
+  margin-block-start: 0.3em;
+}
+
+.story table {
+  inline-size: 100%;
+  min-inline-size: 32rem;
+  border-collapse: collapse;
+  font-size: var(--step-0);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.story th,
+.story td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-block-end: 1px solid var(--rule);
+  text-align: start;
+  vertical-align: top;
+}
+
+.story thead th {
+  font-weight: 650;
+  border-block-end-color: var(--ink-soft);
+}
+
+.story tbody th {
+  font-weight: 500;
+}
+
+.story td:last-child {
+  color: var(--ink-soft);
+}

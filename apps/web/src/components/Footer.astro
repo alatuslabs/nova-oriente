@@ -1,5 +1,4 @@
 ---
-import context from '@nova-oriente/context/context.json'
 import { pageLocale } from '../i18n/routes'
 import { UI } from '../i18n/ui'
 import ThemeToggle from './ThemeToggle.astro'
@@ -8,38 +7,22 @@ const ui = UI[pageLocale(Astro.currentLocale)].footer
 ---
 
 <footer class="site-footer">
-  <ul class="credits">
-    <li>{ui.unofficial}</li>
-    <li>
-      <a href="https://www.openstreetmap.org/copyright"
-        >{ui.mapData} {context.attribution}</a
-      >
-    </li>
-    <li>
-      <a
-        href="https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/"
-        >{ui.lidar} {context.lidarAttribution}</a
-      >
-    </li>
-  </ul>
-  <div class="footer-end">
-    <p>
-      {ui.projectBy}{' '}
-      <a class="alatus" href="https://alatus.dev">
-        <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
-          <path
-            d="M8 82C7.6 79 6.6 75.9 6 72C2 46 24 34 50 28C72 23 88 16 96 4C98 26 84 40 58 46C38 51 20 56 10 76C9 78 8.4 80 8 82Z"
-          ></path>
-          <path
-            d="M12 82C14 78 15.5 75 18 72C28 60 46 56 66 54C80 53 90 50 96 44C94 58 84 66 64 68C46 70 30 72 20 76C16.25 77.5 13.5 80 12 82Z"
-          ></path>
-          <path
-            d="M24 82C34 76 50 74 64 75C74 76 82 75 88 72C84 84 72 90 56 90C42 90 32 86 24 82Z"
-          ></path>
-        </svg>
-        alatus labs
-      </a>
-    </p>
-    <ThemeToggle />
-  </div>
+  <p>
+    {ui.projectBy}{' '}
+    <a class="alatus" href="https://alatus.dev">
+      <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+        <path
+          d="M8 82C7.6 79 6.6 75.9 6 72C2 46 24 34 50 28C72 23 88 16 96 4C98 26 84 40 58 46C38 51 20 56 10 76C9 78 8.4 80 8 82Z"
+        ></path>
+        <path
+          d="M12 82C14 78 15.5 75 18 72C28 60 46 56 66 54C80 53 90 50 96 44C94 58 84 66 64 68C46 70 30 72 20 76C16.25 77.5 13.5 80 12 82Z"
+        ></path>
+        <path
+          d="M24 82C34 76 50 74 64 75C74 76 82 75 88 72C84 84 72 90 56 90C42 90 32 86 24 82Z"
+        ></path>
+      </svg>
+      alatus labs
+    </a>
+  </p>
+  <ThemeToggle />
 </footer>

@@ -1,0 +1,26 @@
+---
+import { pageLocale } from '../i18n/routes'
+import { UI } from '../i18n/ui'
+import Compass from './Compass.astro'
+import DisplayToggles from './DisplayToggles.astro'
+import SectionCut from './SectionCut.astro'
+import ViewBar from './ViewBar.astro'
+import '../styles/viewer.css'
+
+const ui = UI[pageLocale(Astro.currentLocale)].model
+---
+
+<section class="viewer">
+  <canvas id="scene" aria-label={ui.canvas}></canvas>
+  <div id="labels" class="labels" aria-hidden="true"></div>
+  <DisplayToggles />
+  <ViewBar />
+  <SectionCut />
+  <Compass />
+  <p class="zoom-hint glass" id="zoom-hint" hidden>{ui.zoomHint}</p>
+  <p class="loading" id="loading">{ui.loading}</p>
+</section>
+
+<script>
+import '../scripts/viewer'
+</script>

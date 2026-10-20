@@ -1,0 +1,16 @@
+---
+import { pageLocale } from '../i18n/routes'
+import { UI } from '../i18n/ui'
+import Layout from '../layouts/Layout.astro'
+import '../styles/story.css'
+
+const ui = UI[pageLocale(Astro.currentLocale)]
+---
+
+<Layout title={ui.siteName} description={ui.description}>
+  <main class="story">
+    <h1>{ui.siteName}</h1>
+    <p>{ui.description}</p>
+    <slot />
+  </main>
+</Layout>

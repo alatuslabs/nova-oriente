@@ -1,45 +1,22 @@
 ---
 import { LANGUAGE_TAG, LOCALES } from '@nova-oriente/model/locale'
-import { localePath, pageLocale, pagePath } from '../i18n/routes'
+import { localePath, pageLocale } from '../i18n/routes'
 import { UI } from '../i18n/ui'
 
 const locale = pageLocale(Astro.currentLocale)
 const ui = UI[locale]
-const current = pagePath(Astro.url.pathname, locale)
-const pages = [
-  { page: '/', label: ui.nav.model },
-  { page: '/about', label: ui.nav.about }
-]
 const languages = LOCALES.filter((l) => l !== locale).map((l) => ({
   locale: l,
   tag: LANGUAGE_TAG[l],
-  href: localePath(l, current)
+  href: localePath(l, '/')
 }))
 ---
 
 <header class="site-header">
-  {current === '/' ? (
-    <h1 class="brand">{ui.siteName}</h1>
-  ) : (
-    <a class="brand" href={localePath(locale, '/')}>
-      {ui.siteName}
-    </a>
-  )}
-  <nav aria-label={ui.nav.label}>
+  <nav aria-label={ui.languages}>
     <ul>
-      {pages.map(({ page, label }) => (
-        <li>
-          <a
-            class="nav-link"
-            href={localePath(locale, page)}
-            aria-current={page === current ? 'page' : undefined}
-          >
-            {label}
-          </a>
-        </li>
-      ))}
       {languages.map(({ locale: l, tag, href }) => (
-        <li class="language">
+        <li>
           <a
             class="nav-link"
             href={href}

@@ -75,6 +75,27 @@ renderer.localClippingEnabled = true
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 40_000)
+
+// The page scrolls past the model, so a plain wheel scrolls the page. Ctrl or ⌘ with the wheel
+// zooms, and so does a trackpad pinch, which browsers send as a wheel event with ctrlKey. This
+// listener comes before the one of OrbitControls, so it can stop the event first.
+const zoomHint = byId('zoom-hint', HTMLParagraphElement)
+const HINT_MS = 1500
+let hideHint = 0
+canvas.addEventListener(
+  'wheel',
+  (event) => {
+    if (event.ctrlKey || event.metaKey) return
+    event.stopImmediatePropagation()
+    zoomHint.hidden = false
+    clearTimeout(hideHint)
+    hideHint = window.setTimeout(() => {
+      zoomHint.hidden = true
+    }, HINT_MS)
+  },
+  { capture: true }
+)
+
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
 controls.dampingFactor = 0.08
@@ -299,7 +320,7 @@ for (const b of viewButtons) {
 const newInput = byId('show-new', HTMLInputElement)
 newInput.addEventListener('change', () => highlightNew(newInput.checked))
 
-// The header and the footer can resize the canvas without a window resize. A layout read in the
+// The layout can resize the canvas without a window resize. A layout read in the
 // frame loop, after style writes, forces a reflow.
 let width = 0
 let height = 0
@@ -315,7 +336,7 @@ showView('model', true)
 
 const forward = new THREE.Vector3()
 const timer = new THREE.Timer()
-renderer.setAnimationLoop((now) => {
+const frame = (now: number) => {
   timer.update(now)
   const t = timer.getElapsed()
   if (nightLevel !== nightTarget) {
@@ -355,6 +376,10 @@ renderer.setAnimationLoop((now) => {
 
   renderer.render(scene, rig.camera)
   annotations.update(rig.camera, width, height)
-})
+}
+// Off screen, the page does not draw the model.
+new IntersectionObserver(([entry]) => {
+  renderer.setAnimationLoop(entry?.isIntersecting ? frame : null)
+}).observe(canvas)
 
 byId('loading', HTMLParagraphElement).hidden = true

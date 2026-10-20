@@ -28,12 +28,12 @@
   --accent: oklch(81% 0.16 82);
   --accent-ink: oklch(25% 0.04 70);
 
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --step--1: clamp(0.78rem, 0.75rem + 0.1vw, 0.84rem);
   --step-0: clamp(0.88rem, 0.84rem + 0.15vw, 0.97rem);
   --step-1: clamp(1.05rem, 0.98rem + 0.3vw, 1.2rem);
   --step-2: clamp(1.25rem, 1.1rem + 0.6vw, 1.55rem);
   --step-3: clamp(1.6rem, 1.2rem + 1.6vw, 2.5rem);
+  --step-4: clamp(2.4rem, 1.4rem + 4.4vw, 5.2rem);
   --gutter: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
   --radius: 1.1rem;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -55,7 +55,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font);
+  font-family: var(--font-text);
   font-size: var(--step-0);
   line-height: 1.45;
 }
@@ -81,6 +81,8 @@ body {
 
 h1,
 h2 {
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 100;
   text-wrap: balance;
 }
 
@@ -135,17 +137,8 @@ a:active {
 }
 
 .site-header {
+  justify-content: end;
   padding-block: calc(0.7rem + env(safe-area-inset-top, 0px)) 0.7rem;
-  border-block-end: 1px solid var(--rule);
-}
-
-.brand {
-  margin: 0;
-  font-size: var(--step-1);
-  font-weight: 680;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  text-decoration: none;
 }
 
 .site-header ul {
@@ -165,17 +158,6 @@ a:active {
   color: var(--ink-soft);
 }
 
-.nav-link[aria-current='page'] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.site-header .language {
-  margin-inline-start: 0.5rem;
-  padding-inline-start: 0.5rem;
-  border-inline-start: 1px solid var(--rule);
-}
-
 .site-footer {
   padding-block: 0.65rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
   border-block-start: 1px solid var(--rule);
@@ -185,19 +167,6 @@ a:active {
 
 .site-footer p {
   margin: 0;
-}
-
-.credits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.credits a {
-  text-decoration: none;
 }
 
 .alatus {
@@ -215,26 +184,15 @@ a:active {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nav-link:not([aria-current]):hover {
+  .nav-link:hover {
     background: var(--glass-hover);
     color: var(--ink);
   }
 
-  .credits a:hover,
   .alatus:hover {
     color: var(--ink);
     text-decoration: underline;
   }
-}
-
-/* The theme toggle keeps to the right edge, also when the footer wraps. */
-.footer-end {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem 1rem;
 }
 
 .theme-toggle {

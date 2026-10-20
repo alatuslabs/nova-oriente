@@ -4,14 +4,13 @@
 
 - If the dev server does not run, start it with `bun run dev`. Astro then runs it in the background and returns.
 - To control that server, run `bunx astro dev status`, `logs` or `stop` in `apps/web`.
-- Do not create `.claude/launch.json`.
 - If the server returns 504 "Outdated Optimize Dep", delete `apps/web/node_modules/.vite` and start the server again.
 - Check changes on the dev server. Do not publish the site as an Artifact.
 
 ## Content rules
 
 - Write each fact in one place:
-  - The About page tells visitors about the sources, the method and the guesses.
+  - The story below the model, in `apps/web/src/story/`, tells visitors about the sources, the method and the guesses.
   - `sources/README.md` lists the source files, their licences and how the scripts use them.
   - `README.md` tells developers about the code.
   - A code comment gives the sheet or source of each value.

@@ -1,14 +1,11 @@
----
-layout: ../../layouts/About.astro
-title: Sobre o modelo
-description: As fontes, as dimensões principais e as estimativas do modelo 3D não oficial da nova Gare do Oriente.
----
-
 import { GROUND, PLATFORM } from '@nova-oriente/model/dimensions'
 import { level } from '@nova-oriente/model/format'
-import DimensionTable from '../../components/DimensionTable.astro'
+import DimensionTable from '../components/DimensionTable.astro'
+import Viewer from '../components/Viewer.astro'
 
-A Infraestruturas de Portugal prevê ampliar a Gare do Oriente, em Lisboa, para a alta velocidade, de 8 para 11 vias, e renovar a estação existente. Em fevereiro de 2024 adjudicou o projeto ao gabinete de Santiago Calatrava, que desenhou a estação para a Expo 98. Este site mostra um modelo 3D não oficial da ampliação, feito de forma independente a partir de documentos públicos.
+<Viewer />
+
+A Infraestruturas de Portugal prevê ampliar a Gare do Oriente, em Lisboa, para a alta velocidade, de 8 para 11 vias, e renovar a estação existente. Em fevereiro de 2024 adjudicou o projeto ao gabinete de Santiago Calatrava, que desenhou a estação para a Expo 98.
 
 ## A estação
 

@@ -1,9 +1,9 @@
 import mdx from '@astrojs/mdx'
 import { DEFAULT_LOCALE, LOCALES } from '@nova-oriente/model/locale'
-import { defineConfig } from 'astro/config'
+import { defineConfig, fontProviders } from 'astro/config'
 
 export default defineConfig({
-  // The toolbar sits over the view bar at the bottom of the page.
+  // The toolbar covers the view bar of the model.
   devToolbar: { enabled: false },
   integrations: [mdx()],
   i18n: {
@@ -11,5 +11,29 @@ export default defineConfig({
     defaultLocale: DEFAULT_LOCALE,
     routing: { prefixDefaultLocale: false }
   },
+  // Astro downloads the files at build time and serves them from the site.
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: 'Figtree',
+      cssVariable: '--font-text',
+      weights: ['300 900'],
+      styles: ['normal'],
+      fallbacks: ['system-ui', 'sans-serif']
+    },
+    {
+      provider: fontProviders.google(),
+      name: 'Fraunces',
+      cssVariable: '--font-display',
+      weights: ['100 900'],
+      styles: ['normal'],
+      fallbacks: ['Georgia', 'serif'],
+      options: {
+        experimental: {
+          variableAxis: { opsz: [['9', '144']], SOFT: [['0', '100']] }
+        }
+      }
+    }
+  ],
   server: { port: 4322 }
 })

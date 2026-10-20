@@ -1,14 +1,11 @@
----
-layout: ../layouts/About.astro
-title: About the model
-description: The sources, main dimensions and guesses behind the unofficial 3D model of the new Gare do Oriente.
----
-
 import { GROUND, PLATFORM } from '@nova-oriente/model/dimensions'
 import { level } from '@nova-oriente/model/format'
 import DimensionTable from '../components/DimensionTable.astro'
+import Viewer from '../components/Viewer.astro'
 
-Infraestruturas de Portugal plans to widen the Gare do Oriente in Lisbon for high-speed rail, from 8 tracks to 11, and to renovate the existing station. In February 2024 it awarded the design to Santiago Calatrava's office, which designed the station for Expo 98. This site shows an unofficial 3D model of the expansion, built independently from public documents.
+<Viewer />
+
+Infraestruturas de Portugal plans to widen the Gare do Oriente in Lisbon for high-speed rail, from 8 tracks to 11, and to renovate the existing station. In February 2024 it awarded the design to Santiago Calatrava's office, which designed the station for Expo 98.
 
 ## The station
 
