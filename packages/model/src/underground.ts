@@ -41,7 +41,10 @@ export const FLOORS = [
   {
     floor: '-2',
     level: LEVEL_MINUS_2,
-    use: { en: 'gallery to the bus bays', pt: 'galeria para os autocarros' }
+    use: {
+      en: 'gallery to the bus bays',
+      pt: 'galeria de acesso aos autocarros'
+    }
   },
   {
     floor: '-3',

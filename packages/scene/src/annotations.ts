@@ -67,14 +67,14 @@ const TEXT: Record<
     floor: (floor, use) => `floor ${floor}, ${use}`
   },
   pt: {
-    archSpan: (m) => `vão do arco de ${m} m, eixos 01 a 08`,
+    archSpan: (m) => `arco com ${m} m de vão, eixos 01 a 08`,
     newCanopy: (m) => `${m} m de cobertura sobre os novos cais`,
     oldRoof: (m) => `${m} m, a cobertura de 1998`,
     columnGrid: (m) => `malha de pilares de ${m} m`,
-    acrossRows: (m) => `${m} m de largura em seis filas`,
+    acrossRows: (m) => `${m} m de largura nas seis filas`,
     crown: 'fecho do arco',
     roofCorners: 'cantos da cobertura',
-    roofLow: 'cobertura nos pilares',
+    roofLow: 'cobertura junto aos pilares',
     floor: (floor, use) => `piso ${floor}, ${use}`
   }
 }

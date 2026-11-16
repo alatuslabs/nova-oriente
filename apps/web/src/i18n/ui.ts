@@ -46,7 +46,7 @@ export const UI: Record<Locale, typeof en> = {
       'Um modelo 3D interativo e não oficial da ampliação prevista da Gare do Oriente, em Lisboa, para a alta velocidade.',
     languages: 'Idioma',
     shareImageAlt:
-      'O título sobre um desenho do arco e da cobertura da nova estação',
+      'O título sobre um desenho a traço do arco e da cobertura da nova estação',
     footer: {
       projectBy: 'um projeto de'
     },
@@ -66,7 +66,7 @@ export const UI: Record<Locale, typeof en> = {
       sectionCut: 'Corte',
       north: 'Norte',
       cutAcross: (m, north) => `${m} m a ${north ? 'norte' : 'sul'} do eixo 00`,
-      cutAlong: (m) => `${m} m a este da fila O`
+      cutAlong: (m) => `${m} m a leste da fila O`
     },
     table: { element: 'Elemento', value: 'Valor', source: 'Fonte' },
     notFound: {

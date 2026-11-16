@@ -5,53 +5,53 @@ import Viewer from '../components/Viewer.astro'
 
 <Viewer />
 
-A Infraestruturas de Portugal prevê ampliar a Gare do Oriente, em Lisboa, para a alta velocidade, de 8 para 11 vias, e renovar a estação existente. Em fevereiro de 2024 adjudicou o projeto ao gabinete de Santiago Calatrava, que desenhou a estação para a Expo 98.
+A Infraestruturas de Portugal prevê ampliar a Gare do Oriente, em Lisboa, de 8 para 11 vias para receber a alta velocidade, e renovar a estação existente. Em fevereiro de 2024, adjudicou o projeto ao atelier de Santiago Calatrava, que já tinha projetado a estação para a Expo 98.
 
 ## A estação
 
-A cobertura de 1998 assenta em filas de pilares de aço que se ramificam no topo para suportar o vidro. A ampliação acrescenta duas filas destes pilares do lado oeste, sobre dois novos cais com 420&nbsp;m de comprimento e três vias novas. Um arco duplo vence um vão de 220&nbsp;m sobre as novas filas, e os pilares do meio de cada fila ficam suspensos do arco por cabos.
+A cobertura de 1998 assenta em filas de pilares de aço que se ramificam no topo para suportar o vidro. A ampliação acrescenta duas filas destes pilares do lado oeste, sobre dois novos cais com 420&nbsp;m de comprimento, servidos por três vias novas. Um arco duplo vence um vão de 220&nbsp;m sobre as novas filas, e os pilares centrais de cada fila ficam suspensos do arco por cabos.
 
-Abaixo da rua, o modelo mostra a estação do Metro da Linha Vermelha nos pisos −3 e −4, os seus túneis e a galeria do piso −2 que leva às paragens dos autocarros. A este, os passadiços de 1998 atravessam a Avenida Dom João&nbsp;II até ao Centro Vasco da Gama.
+No subsolo, o modelo mostra a estação da Linha Vermelha do Metro nos pisos −3 e −4, os respetivos túneis e a galeria do piso −2 que dá acesso às paragens dos autocarros. A leste, os passadiços de 1998 atravessam a Avenida D.&nbsp;João&nbsp;II até ao Centro Vasco da Gama.
 
-## Como o modelo é construído
+## Como foi construído o modelo
 
-O modelo da ampliação segue o conjunto de desenhos de 2025 do estudo de impacte ambiental, que está em consulta pública de 15 de outubro a 25 de novembro de 2026. As medições nas suas plantas, cortes e alçados, a escalas de 1:250 a 1:1000, dão as dimensões do modelo com um erro de cerca de meio metro.
+O modelo da ampliação segue as peças desenhadas de 2025 do estudo de impacte ambiental, que está em consulta pública de 15 de outubro a 25 de novembro de 2026. As medições feitas nas plantas, cortes e alçados, a escalas entre 1:250 e 1:1000, dão as dimensões do modelo com uma margem de cerca de meio metro.
 
-A estação existente, as ruas e os edifícios à volta vêm do OpenStreetMap. As vias para lá da estação seguem os desenhos de via do mesmo estudo, com todos os aparelhos de via e a cota dos carris. O terreno e a altura de cada edifício vêm do levantamento LiDAR que a Direção-Geral do Território fez em 2024. A sul da estação, um novo muro de suporte dos desenhos de via segura o aterro sob as novas vias. Onde a obra escava o terreno, o modelo rebaixa-o e deixa de fora os edifícios e as árvores que estão no caminho. O modelo deixa de fora os edifícios que cruzam o limite do seu quadrado, entre eles a MEO Arena.
+A estação existente, as ruas e os edifícios em redor vêm do OpenStreetMap. As vias para lá da estação seguem os desenhos do traçado de via do mesmo estudo, com todos os aparelhos de via e a cota dos carris. O terreno e a altura de cada edifício vêm do levantamento LiDAR que a Direção-Geral do Território realizou em 2024. A sul da estação, um novo muro de suporte, previsto nos desenhos do traçado de via, segura o aterro sob as novas vias. Onde a obra escava o terreno, o modelo rebaixa-o e retira os edifícios e as árvores que ficam no caminho. O modelo também omite os edifícios que atravessam o limite do seu quadrado, entre eles a MEO Arena.
 
-Abaixo da rua, o modelo segue o guia da estação para passageiros cegos e com baixa visão da TML e da APD, a planta do piso −4 e o OpenStreetMap.
+No subsolo, o modelo baseia-se no guia da estação para pessoas cegas e com baixa visão da TML e da APD, na planta do piso −4 e no OpenStreetMap.
 
-O modelo mostra a luz do sol sobre Lisboa às 17:45 de 15 de outubro.
+O modelo mostra a luz do sol sobre Lisboa às 17h45 do dia 15 de outubro.
 
 ## Dimensões principais
 
-As cotas estão em metros, como nos desenhos. A rua está à cota {level(GROUND, 'pt')} e os cais à cota {level(PLATFORM, 'pt')}. Os números das folhas referem-se ao conjunto de desenhos de 2025.
+As cotas estão em metros, tal como nos desenhos. A rua fica à cota {level(GROUND, 'pt')} e os cais à cota {level(PLATFORM, 'pt')}. Os números das folhas referem-se às peças desenhadas de 2025.
 
 <DimensionTable labelledby="dimensões-principais" />
 
 ## Estimativas
 
-Nenhuma fonte dá estas partes, por isso o modelo estima-as:
+Nenhuma fonte indica estes elementos, por isso o modelo estima-os:
 
 - a cota do aterro atrás do novo muro de suporte
 - a inclinação do leito da via entre o novo muro de suporte e o viaduto a sul da estação
 - os pilares sob a nova faixa do tabuleiro e sob os viadutos
-- a altura do muro a norte da estação e das margens da escavação
-- as camadas de terreno e a profundidade do rio
-- os percursos das escadas rolantes no subsolo
-- a altura dos mastros que seguram os passadiços
+- a altura do muro a norte da estação e dos bordos da escavação
+- as camadas do solo e a profundidade do rio
+- os lanços das escadas rolantes no subsolo
+- a altura dos mastros que sustentam os passadiços
 - a largura das nervuras do arco abaixo da cobertura
 - o tamanho de cada árvore
-- as luzes à noite
-- as cores e as superfícies do aço, do vidro e do betão
+- a iluminação noturna
+- as cores e os acabamentos do aço, do vidro e do betão
 
 ## Créditos
 
-Dados do mapa © [contribuidores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a Open Database License. Dados LiDAR © Direção-Geral do Território, sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Os desenhos e as imagens da ampliação pertencem aos seus autores, e as folhas de desenho são © 2025 Santiago Calatrava LLC.
+Dados do mapa © [contribuidores do OpenStreetMap](https://www.openstreetmap.org/copyright), ao abrigo da Open Database License. Dados LiDAR © Direção-Geral do Território, ao abrigo da licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Os desenhos e as imagens da ampliação pertencem aos respetivos autores, e as folhas de desenho são © 2025 Santiago Calatrava LLC.
 
 ## Fontes
 
-- [Quadruplicação da Linha de Cintura e Modernização da Linha do Norte](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte), a consulta pública do estudo de impacte ambiental, com o conjunto de desenhos de 2025 e os desenhos de via
+- [Quadruplicação da Linha de Cintura e Modernização da Linha do Norte](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte), a consulta pública do estudo de impacte ambiental, com as peças desenhadas de 2025 e os desenhos do traçado de via
 - [OpenStreetMap](https://www.openstreetmap.org/), para a estação existente, as ruas e os edifícios
 - [Dados LiDAR de Portugal Continental](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/), o levantamento LiDAR de 2024 da Direção-Geral do Território, para o terreno e a altura de cada edifício
 - [Guia de apoio à compreensão da Gare do Oriente por Pessoas cegas e com baixa visão](https://www.apd.org.pt/wp-content/uploads/2026/03/Brochura-Braille-Estacao-do-Oriente_v8.pdf), o guia da estação da TML e da APD, novembro de 2025

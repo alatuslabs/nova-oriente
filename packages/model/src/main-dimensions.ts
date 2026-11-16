@@ -69,15 +69,15 @@ const TABLES: Record<Locale, (m: Metres, l: Level) => DimensionRow[]> = {
   pt: (m, l) => [
     [
       'Malha dos pilares',
-      `quadrado de ${m(MODULE)} m`,
+      `quadrados de ${m(MODULE)} m de lado`,
       'Distâncias entre eixos em todas as folhas'
     ],
-    ['Cota dos cais', l(PLATFORM), 'Cotas'],
-    ['Cantos da cobertura', l(ROOF_TOP), 'Cotas'],
+    ['Cota dos cais', l(PLATFORM), 'Cotas altimétricas'],
+    ['Cantos da cobertura', l(ROOF_TOP), 'Cotas altimétricas'],
     [
-      'Ponto baixo da cobertura em cada pilar',
+      'Ponto mais baixo da cobertura junto a cada pilar',
       l(ROOF_LOW),
-      'Corte 00 e corte longitudinal no eixo M'
+      'Corte 00 e corte longitudinal pelo eixo M'
     ],
     ['Vão do arco', `${m(2 * ARCH_HALF_SPAN)} m`, 'Eixos 01 e 08, folha A200'],
     ['Fecho do arco', l(ARCH_CROWN_TOP), 'Cortes longitudinais C120 e C221'],
@@ -93,7 +93,7 @@ const TABLES: Record<Locale, (m: Metres, l: Level) => DimensionRow[]> = {
     ],
     [
       'Novas filas O e P',
-      `${newColumns} pilares cada, ${m(2 * roofEnd('O'))} m de comprimento`,
+      `${newColumns} pilares cada uma, ${m(2 * roofEnd('O'))} m de comprimento`,
       'Planta de cobertura A130'
     ],
     [
