@@ -276,6 +276,13 @@ const cutInput = byId('cut', HTMLInputElement)
 const cutValue = byId('cut-value', HTMLOutputElement)
 const compass = byId('compass', HTMLDivElement)
 
+canvas.addEventListener('keydown', (event) => {
+  if (rig.flying) return
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  event.preventDefault()
+  controls.rotateLeft(((event.key === 'ArrowLeft' ? 1 : -1) * Math.PI) / 12)
+})
+
 // A rebuild of the earth face is too slow for every input event of the slider.
 let pendingCut: number | null = null
 const applyCut = () => {
@@ -294,7 +301,7 @@ const viewButtons = [
   ...document.querySelectorAll<HTMLButtonElement>('.views button')
 ]
 const isViewName = (v: string | undefined): v is ViewName =>
-  v !== undefined && v in VIEWS
+  v !== undefined && Object.hasOwn(VIEWS, v)
 
 // The drawings show no sky.
 let perspective = true
@@ -349,7 +356,8 @@ resize()
 setClip(true)
 await renderer.compileAsync(scene, rig.camera)
 setClip(false)
-showView('model', true)
+const initialView = new URLSearchParams(location.search).get('view')
+showView(initialView && isViewName(initialView) ? initialView : 'model', true)
 
 const forward = new THREE.Vector3()
 const timer = new THREE.Timer()

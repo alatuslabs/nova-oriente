@@ -18,7 +18,7 @@ const en = {
     zoomHint: 'Hold Ctrl or ⌘ to zoom',
     views: {
       label: 'Views',
-      model: '3D model',
+      model: 'Overview',
       platform: 'Platform',
       cross: 'Cross-section',
       long: 'Long section'
@@ -60,7 +60,7 @@ export const UI: Record<Locale, typeof en> = {
       zoomHint: 'Mantenha premida a tecla Ctrl ou ⌘ para fazer zoom',
       views: {
         label: 'Vistas',
-        model: 'Modelo 3D',
+        model: 'Vista geral',
         platform: 'Cais',
         cross: 'Corte transversal',
         long: 'Corte longitudinal'

@@ -12,7 +12,12 @@ const ui = UI[pageLocale(Astro.currentLocale)].model
 ---
 
 <section class="viewer">
-  <canvas id="scene" aria-label={ui.canvas}></canvas>
+  <canvas
+    id="scene"
+    aria-label={ui.canvas}
+    tabindex="0"
+    aria-keyshortcuts="ArrowLeft ArrowRight"
+  ></canvas>
   <div id="labels" class="labels" aria-hidden="true"></div>
   <div class="viewer-top">
     <DisplayToggles />
