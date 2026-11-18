@@ -5,17 +5,24 @@ import { type Shading, shade } from './shading'
 export const ACCENT = new THREE.Color('#f2b51d')
 
 const STEEL_WHITE = '#e6e6e1'
-const GLASS_TINT = '#8cc0da'
+const GLASS_TINT = '#91bdce'
 const CONCRETE = '#d8d4cb'
 
 /** Warm white of the lamps under the roof at night. */
 const LAMP = '#ffd9a8'
 
 // The steel is painted, so it has no metal reflection. At night the lamps light it from below.
-const steel = (color: string) =>
+const steel = (fineFins = false) =>
   shade(
-    new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0 }),
+    new THREE.MeshStandardMaterial({
+      color: STEEL_WHITE,
+      roughness: 0.35,
+      metalness: 0,
+      transparent: fineFins,
+      depthWrite: !fineFins
+    }),
     {
+      ...(fineFins && { fineFins }),
       lamp: { color: LAMP, fromBelow: 1.2, fromAbove: 0.1, around: 0.25 }
     }
   )
@@ -24,11 +31,11 @@ const glass = (color: string) =>
   shade(
     new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.06,
+      roughness: 0.17,
       metalness: 0,
       transparent: true,
-      opacity: 0.24,
-      reflectivity: 0.6,
+      opacity: 0.34,
+      reflectivity: 0.78,
       side: THREE.DoubleSide,
       depthWrite: false,
       envMapIntensity: 1.4
@@ -46,16 +53,18 @@ const concrete = (side: THREE.Side) =>
   )
 
 /** Downlights over the platforms at night. */
-const PLATFORM_LAMP: Shading['lamp'] = {
+export const platformLighting = {
   color: LAMP,
   fromBelow: 0,
   fromAbove: 0.9,
   around: 0.05
-}
+} satisfies Shading['lamp']
 
 export const materials = {
-  steelExisting: steel(STEEL_WHITE),
-  steelNew: steel(STEEL_WHITE),
+  steelExisting: steel(),
+  steelNew: steel(),
+  finsExisting: steel(true),
+  finsNew: steel(true),
   glassExisting: glass(GLASS_TINT),
   glassNew: glass(GLASS_TINT),
   concrete: concrete(THREE.FrontSide),
@@ -63,11 +72,11 @@ export const materials = {
   concreteNew: concrete(THREE.DoubleSide),
   platform: shade(
     new THREE.MeshStandardMaterial({ color: '#bdb9b1', roughness: 0.85 }),
-    { grain: { size: 1.5, amount: 0.08 }, lamp: PLATFORM_LAMP }
+    { grain: { size: 1.5, amount: 0.08 }, lamp: platformLighting }
   ),
   safetyLine: shade(
     new THREE.MeshStandardMaterial({ color: '#e9c433', roughness: 0.7 }),
-    { lamp: PLATFORM_LAMP }
+    { lamp: platformLighting }
   ),
   trackBed: shade(
     new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.95 }),
@@ -123,7 +132,7 @@ export const materials = {
   }),
   building: shade(
     new THREE.MeshStandardMaterial({ color: '#dcd8d0', roughness: 0.88 }),
-    { windows: '#a8743a' }
+    { windows: '#786446' }
   ),
   buildingApprox: new THREE.MeshStandardMaterial({
     color: '#efede8',
@@ -143,6 +152,7 @@ export const highlightNew = (on: boolean): void => {
   // How much of its own colour each material keeps under the accent.
   for (const [material, color, keep] of [
     [materials.steelNew, STEEL_WHITE, 0],
+    [materials.finsNew, STEEL_WHITE, 0],
     [materials.glassNew, GLASS_TINT, 0.35],
     [materials.concreteNew, CONCRETE, 0.45]
   ] as const) {

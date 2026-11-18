@@ -4,34 +4,13 @@ import { type PlanPoint, railLevel } from '@nova-oriente/model/layout'
 import { segments } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
 import { world } from './frame'
-import { shade } from './shading'
+import { carriageMaterial, type Livery } from './train-material'
 
 const BODY_HEIGHT = 3.3
 const BODY_WIDTH = 2.9
 const FLOOR = 0.95
 const NOSE = 11
 const CAR_GAP = 0.6
-
-type Livery = { body: string; band: string; stripe: string }
-
-const liveryMaterials = (l: Livery) => ({
-  body: new THREE.MeshStandardMaterial({
-    color: l.body,
-    roughness: 0.35,
-    metalness: 0.2
-  }),
-  // The window band. At night the lit cars show through it.
-  band: shade(
-    new THREE.MeshStandardMaterial({
-      color: l.band,
-      roughness: 0.15,
-      metalness: 0.5
-    }),
-    { glow: '#7a5a34' }
-  ),
-  stripe: new THREE.MeshStandardMaterial({ color: l.stripe, roughness: 0.5 }),
-  under: new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.8 })
-})
 
 const carGeometry = (length: number, nose: boolean): THREE.BufferGeometry => {
   const shape = new THREE.Shape()
@@ -120,39 +99,31 @@ export class Train {
     livery: Livery,
     private readonly levelAt: (s: number) => number = railLevel
   ) {
-    const m = liveryMaterials(livery)
     const middle = carGeometry(carLength, false)
     const nose = carGeometry(carLength, true)
+    const bodyMaterials = {
+      front: carriageMaterial(livery, carLength, NOSE, 'front'),
+      rear: carriageMaterial(livery, carLength, NOSE, 'rear'),
+      middle: carriageMaterial(livery, carLength, NOSE, 'middle')
+    }
+    const underframe = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, FLOOR - 0.25, carLength - 3),
+      new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.8 })
+    )
+    underframe.position.set(0, -(FLOOR - 0.25) / 2, -carLength / 2)
     for (let i = 0; i < count; i++) {
       const isFront = i === count - 1
       const isRear = i === 0
       // Each car runs from its rear end at the origin forward along -z.
       const car = new THREE.Group()
-      const body = new THREE.Mesh(isFront || isRear ? nose : middle, m.body)
+      const end = isFront ? 'front' : isRear ? 'rear' : 'middle'
+      const body = new THREE.Mesh(
+        isFront || isRear ? nose : middle,
+        bodyMaterials[end]
+      )
       body.castShadow = true
       body.receiveShadow = true
-      car.add(body)
-      // Window band and livery stripe, kept clear of the nose taper.
-      const bandStart = 0.6
-      const bandEnd = isFront || isRear ? carLength - NOSE : carLength - 0.6
-      const span = bandEnd - bandStart
-      for (const [mat, y0, y1] of [
-        [m.band, 1.45, 2.35],
-        [m.stripe, 0.85, 1.05]
-      ] as const) {
-        const strip = new THREE.Mesh(
-          new THREE.BoxGeometry(BODY_WIDTH + 0.04, y1 - y0, span),
-          mat
-        )
-        strip.position.set(0, (y0 + y1) / 2, -(bandStart + span / 2))
-        car.add(strip)
-      }
-      const under = new THREE.Mesh(
-        new THREE.BoxGeometry(2.4, FLOOR - 0.25, carLength - 3),
-        m.under
-      )
-      under.position.set(0, -(FLOOR - 0.25) / 2, -carLength / 2)
-      car.add(under)
+      car.add(body, underframe.clone())
       if (isRear) {
         // Mirror the rear car so its nose faces backwards.
         car.scale.z = -1

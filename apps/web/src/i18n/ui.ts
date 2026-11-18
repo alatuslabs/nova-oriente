@@ -19,6 +19,7 @@ const en = {
     views: {
       label: 'Views',
       model: '3D model',
+      platform: 'Platform',
       cross: 'Cross-section',
       long: 'Long section'
     },
@@ -60,6 +61,7 @@ export const UI: Record<Locale, typeof en> = {
       views: {
         label: 'Vistas',
         model: 'Modelo 3D',
+        platform: 'Cais',
         cross: 'Corte transversal',
         long: 'Corte longitudinal'
       },

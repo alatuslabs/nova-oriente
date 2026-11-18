@@ -150,6 +150,7 @@
 
 @media (width < 40rem) {
   .viewer {
+    --above-bar: calc(var(--gutter) + 2lh + 1.6rem);
     font-size: var(--step--1);
   }
 }
@@ -224,11 +225,13 @@
 
 .views button {
   flex: 0 1 auto;
-  padding: 0.3rem clamp(0.45rem, 0.1rem + 1.8vw, 0.9rem);
+  min-inline-size: min-content;
+  padding: 0.3rem clamp(0.25rem, 1.4vw, 0.9rem);
   border: 0;
   border-radius: 999px;
   background: transparent;
   font-weight: 560;
+  overflow-wrap: normal;
   cursor: pointer;
 }
 

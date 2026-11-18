@@ -88,14 +88,16 @@ export const memberMatrix = (
 }
 
 export class InstanceBatch {
-  readonly matrices: THREE.Matrix4[] = []
+  private readonly matrices: THREE.Matrix4[] = []
+  private readonly colors = new Map<number, THREE.Color>()
 
   constructor(
     private readonly geometry: THREE.BufferGeometry,
     private readonly material: THREE.Material
   ) {}
 
-  add(matrix: THREE.Matrix4): void {
+  add(matrix: THREE.Matrix4, color?: THREE.Color): void {
+    if (color) this.colors.set(this.matrices.length, color)
     this.matrices.push(matrix)
   }
 
@@ -108,6 +110,7 @@ export class InstanceBatch {
     this.matrices.forEach((m, i) => {
       mesh.setMatrixAt(i, m)
     })
+    for (const [i, color] of this.colors) mesh.setColorAt(i, color)
     mesh.instanceMatrix.needsUpdate = true
     mesh.castShadow = castShadow
     mesh.receiveShadow = true

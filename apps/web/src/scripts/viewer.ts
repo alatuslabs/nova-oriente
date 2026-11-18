@@ -30,6 +30,7 @@ import {
   Train
 } from '@nova-oriente/scene/life'
 import { highlightNew } from '@nova-oriente/scene/materials'
+import { buildPassengers } from '@nova-oriente/scene/passengers'
 import { buildRailway } from '@nova-oriente/scene/railway'
 import { terrainAt } from '@nova-oriente/scene/terrain'
 import { buildUnderground, openingsAt } from '@nova-oriente/scene/underground'
@@ -112,7 +113,8 @@ for (const build of [
   buildCanopy,
   buildArch,
   buildCanopies,
-  buildFootbridges
+  buildFootbridges,
+  buildPassengers
 ]) {
   station.add(build())
   await nextTask()

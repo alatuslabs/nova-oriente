@@ -133,7 +133,7 @@ export const buildCanopy = (): THREE.Group => {
   )
   const struts = pair(unitRod, ...steel)
   const ribs = pair(unitBox, ...steel)
-  const fins = pair(unitBox, ...steel)
+  const fins = pair(unitBox, materials.finsExisting, materials.finsNew)
   const glass = { existing: [] as number[], fresh: [] as number[] }
 
   for (const column of columns()) {
@@ -270,9 +270,10 @@ export const buildCanopy = (): THREE.Group => {
 
   const group = new THREE.Group()
   group.name = 'canopy'
-  for (const p of [shafts, stubs, ...branches.values(), struts, ribs, fins]) {
+  for (const p of [shafts, stubs, ...branches.values(), struts, ribs]) {
     group.add(p.existing.build(), p.fresh.build())
   }
+  group.add(fins.existing.build(false), fins.fresh.build(false))
 
   for (const [positions, material] of [
     [glass.existing, materials.glassExisting],

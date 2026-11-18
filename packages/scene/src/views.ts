@@ -1,3 +1,4 @@
+import { PLATFORM } from '@nova-oriente/model/dimensions'
 import { DIORAMA } from '@nova-oriente/model/diorama'
 import { rowX } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
@@ -35,12 +36,15 @@ const DRAWING_LEVEL = (DRAWING_BOTTOM + DRAWING_TOP) / 2
 const DRAWING_HEIGHT = DRAWING_TOP - DRAWING_BOTTOM
 
 export const VIEWS = {
-  // The two drawings use a parallel projection, which no camera position can give.
-  // From the south-west, over the bus station, with the arch and the new rows in the middle.
   model: {
-    position: [-336, -181, 222],
-    target: [-64, 14, 29],
-    lens: { kind: 'perspective', fov: 28 }
+    position: [-260, -139, 114],
+    target: [-48, 0, 29],
+    lens: { kind: 'perspective', fov: 44 }
+  },
+  platform: {
+    position: [rowX('O') + 2.4, 128, PLATFORM + 1.65],
+    target: [rowX('O') + 3.9, 63, PLATFORM + 13],
+    lens: { kind: 'perspective', fov: 57 }
   },
   cross: {
     // Off-centre to the west, where the level ruler and its labels stand beside the section.

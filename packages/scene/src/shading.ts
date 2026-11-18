@@ -1,6 +1,8 @@
 // Additions to the three.js standard shader. The model draws no lamps, so the night light of
 // the station is a term in the shader of each lit material, not a three.js light.
 
+import { MODULE, PLATFORM } from '@nova-oriente/model/dimensions'
+import { roofEnd, rowX } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
 
 /** 0 by day and 1 at night. The lighting sets it, and the materials with night light read it. */
@@ -21,6 +23,8 @@ export type Shading = {
   glow?: string
   /** Glass reflects more light at a grazing view, so it lets less through. */
   fresnel?: boolean
+  /** Glazing fins lose contrast when their spacing approaches a screen pixel. */
+  fineFins?: boolean
   /** Lit windows at random on the walls at night. */
   windows?: string
 }
@@ -101,14 +105,26 @@ const WINDOWS = /* glsl */ `
     vec2 cell = facade / vec2( 3.0, 3.2 );
     vec2 f = fract( cell );
     float pane = step( 0.2, f.x ) * step( f.x, 0.8 ) * step( 0.3, f.y ) * step( f.y, 0.85 );
-    float lit = step( 0.62, fract( sin( dot( floor( cell ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) );
+    vec2 bay = floor(cell);
+    float storey = step(0.36, fract(sin(bay.y * 13.1 + floor(bay.x / 8.0) * 2.73) * 4578.3));
+    float lit = storey * step(0.7, fract(sin(dot(bay, vec2(12.9898, 78.233))) * 43758.5453));
     float far = clamp( 2.0 * length( fwidth( cell ) ) - 0.5, 0.0, 1.0 );
-    totalEmissiveRadiance += night * windowColor * mix( pane * lit, 0.38 * 0.33, far );
+    totalEmissiveRadiance += night * windowColor * mix(pane * lit, 0.64 * 0.30 * 0.33, far);
   }
 `
 
 const LAMP = /* glsl */ `
-  reflectedLight.indirectDiffuse += night * lampColor * material.diffuseColor * (
+  vec2 grid = vec2(vShadeWorld.x - lampGrid.x, vShadeWorld.z);
+  vec2 offset = mod(grid + lampGrid.y * 0.5, lampGrid.y) - lampGrid.y * 0.5;
+  float height = max(0.0, vShadeWorld.y - lampGrid.z);
+  vec2 radius = vec2(3.5, 5.2) + min(height * 0.23, 4.0);
+  float pool = exp(-dot(offset / radius, offset / radius));
+  float roofLimit = grid.x < -0.5 * lampGrid.y ? lampEnds.x : lampEnds.y;
+  float insideRoof = (1.0 - smoothstep(roofLimit, roofLimit + 7.0, abs(grid.y)))
+    * smoothstep(lampEnds.z - 7.0, lampEnds.z, vShadeWorld.x)
+    * (1.0 - smoothstep(lampEnds.w, lampEnds.w + 7.0, vShadeWorld.x));
+  float illumination = 0.14 + insideRoof * pool * 2.5 / (1.0 + height * 0.028);
+  reflectedLight.indirectDiffuse += night * illumination * lampColor * material.diffuseColor * (
     lampWeights.x * max( - shadeNormal.y, 0.0 )
     + lampWeights.y * max( shadeNormal.y, 0.0 )
     + lampWeights.z );
@@ -119,7 +135,7 @@ const FRESNEL = /* glsl */ `
     pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 5.0 ) );
 `
 
-const inject = (source: string, chunk: string, code: string) => {
+export const inject = (source: string, chunk: string, code: string) => {
   const include = `#include <${chunk}>`
   if (!source.includes(include))
     throw new Error(`the shader has no ${include} for the shading code`)
@@ -131,7 +147,7 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
   material: T,
   shading: Shading
 ): T => {
-  const { grain, lamp, glow, fresnel, windows } = shading
+  const { grain, lamp, glow, fresnel, fineFins, windows } = shading
   const uniforms: Record<string, THREE.IUniform> = { night }
   const declarations: string[] = ['uniform float night;']
   if (grain) {
@@ -149,7 +165,21 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
     uniforms.lampWeights = {
       value: new THREE.Vector3(lamp.fromBelow, lamp.fromAbove, lamp.around)
     }
-    declarations.push('uniform vec3 lampColor;', 'uniform vec3 lampWeights;')
+    uniforms.lampGrid = {
+      value: new THREE.Vector3(rowX('Q'), MODULE, PLATFORM)
+    }
+    uniforms.lampEnds = {
+      value: new THREE.Vector4(
+        roofEnd('O'),
+        roofEnd('Q'),
+        rowX('O') - MODULE / 2,
+        rowX('U') + MODULE / 2
+      )
+    }
+    declarations.push(
+      'uniform vec3 lampColor, lampWeights, lampGrid;',
+      'uniform vec4 lampEnds;'
+    )
   }
   if (glow) {
     uniforms.glowColor = { value: new THREE.Color(glow) }
@@ -159,7 +189,7 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
     uniforms.windowColor = { value: new THREE.Color(windows) }
     declarations.push('uniform vec3 windowColor;')
   }
-  const world = Boolean(grain || windows)
+  const world = Boolean(grain || windows || lamp)
   if (world) declarations.push('varying vec3 vShadeWorld;')
 
   const features = Object.keys(shading).sort().join(',')
@@ -187,6 +217,14 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
     fragment = inject(fragment, 'emissivemap_fragment', afterNormal.join('\n'))
     if (lamp) fragment = inject(fragment, 'lights_fragment_end', LAMP)
     if (fresnel) fragment = inject(fragment, 'transmission_fragment', FRESNEL)
+    if (fineFins)
+      fragment = inject(
+        fragment,
+        'transmission_fragment',
+        `
+      vec2 footprint = fwidth(vViewPosition.xy);
+      diffuseColor.a *= mix(0.96, 0.13, smoothstep(0.065, 0.42, max(footprint.x, footprint.y)));`
+      )
     shader.fragmentShader = fragment
   }
   return material
