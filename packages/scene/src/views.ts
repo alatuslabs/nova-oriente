@@ -74,6 +74,11 @@ export const sectionPlane = (section: Section, at: number): THREE.Plane =>
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 
+const FLIGHT_MS = 1700
+// A frame that takes longer, such as one that compiles shaders, advances the flight by this
+// much only. Otherwise the camera jumps to the end of the flight.
+const MAX_FRAME_MS = 50
+
 type Pose = { position: THREE.Vector3; target: THREE.Vector3; fov: number }
 
 // Each view frames a landscape screen. On a narrower screen the lens widens to keep the sides in
@@ -107,7 +112,8 @@ export class CameraRig {
   private flight: {
     from: Pose
     to: Pose
-    start: number
+    elapsed: number
+    last: number
     frame: Orthographic | null
   } | null = null
 
@@ -141,6 +147,11 @@ export class CameraRig {
   }
 
   go(view: View, instant: boolean): void {
+    // Spend the drag inertia now, or the next controls update moves the camera off the view.
+    const damping = this.controls.enableDamping
+    this.controls.enableDamping = false
+    this.controls.update()
+    this.controls.enableDamping = damping
     if (this.active === this.orthographic) this.leaveOrthographic()
     const position = world(...view.position)
     const target = world(...view.target)
@@ -167,15 +178,18 @@ export class CameraRig {
         fov: this.perspective.fov
       },
       to,
-      start: performance.now(),
+      elapsed: 0,
+      last: performance.now(),
       frame
     }
   }
 
   update(now: number): void {
     if (!this.flight) return
-    const { from, to, start, frame } = this.flight
-    const t = Math.min(1, (now - start) / 1700)
+    const { from, to, frame } = this.flight
+    this.flight.elapsed += Math.min(now - this.flight.last, MAX_FRAME_MS)
+    this.flight.last = now
+    const t = Math.min(1, this.flight.elapsed / FLIGHT_MS)
     const e = easeInOut(t)
     // Arc upwards on long flights so the camera does not skim through the canopy.
     const lift =

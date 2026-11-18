@@ -344,6 +344,11 @@ const resize = () => {
 }
 new ResizeObserver(resize).observe(canvas)
 resize()
+// The cut planes change the shaders. Without this compile pass during loading, the first section
+// view compiles them in one frame, and the browser can freeze for the length of the flight.
+setClip(true)
+await renderer.compileAsync(scene, rig.camera)
+setClip(false)
 showView('model', true)
 
 const forward = new THREE.Vector3()
