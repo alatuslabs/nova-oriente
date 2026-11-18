@@ -149,6 +149,7 @@ export class Lighting {
       color(DAY.sky[name], NIGHT.sky[name], this.sky.colors[name])
     }
     this.sky.toward.copy(toward)
+    this.sky.nightfall.value = level
     this.scene.environment = this.sky.reflect()
     this.scene.environmentIntensity = mix(DAY.environment, NIGHT.environment)
     this.renderer.toneMappingExposure = mix(DAY.exposure, NIGHT.exposure)

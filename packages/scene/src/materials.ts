@@ -5,7 +5,7 @@ import { type Shading, shade } from './shading'
 export const ACCENT = new THREE.Color('#f2b51d')
 
 const STEEL_WHITE = '#e6e6e1'
-const GLASS_TINT = '#91bdce'
+const GLASS_TINT = '#b3c9d5'
 const CONCRETE = '#d8d4cb'
 
 /** Warm white of the lamps under the roof at night. */
@@ -31,10 +31,10 @@ const glass = (color: string) =>
   shade(
     new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.17,
+      roughness: 0.085,
       metalness: 0,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.28,
       reflectivity: 0.78,
       side: THREE.DoubleSide,
       depthWrite: false,
@@ -60,6 +60,22 @@ export const platformLighting = {
   around: 0.05
 } satisfies Shading['lamp']
 
+const PLATFORM_STONE = '#b4afa5'
+const paving = () =>
+  shade(
+    new THREE.MeshPhysicalMaterial({
+      color: PLATFORM_STONE,
+      roughness: 0.38,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.26
+    }),
+    {
+      grain: { size: 0.75, amount: 0.12 },
+      lamp: platformLighting,
+      paving: true
+    }
+  )
+
 export const materials = {
   steelExisting: steel(),
   steelNew: steel(),
@@ -70,9 +86,11 @@ export const materials = {
   concrete: concrete(THREE.FrontSide),
   // Wall M10 is single faces, seen from both sides.
   concreteNew: concrete(THREE.DoubleSide),
-  platform: shade(
-    new THREE.MeshStandardMaterial({ color: '#bdb9b1', roughness: 0.85 }),
-    { grain: { size: 1.5, amount: 0.08 }, lamp: platformLighting }
+  platform: paving(),
+  platformNew: paving(),
+  luminaire: shade(
+    new THREE.MeshStandardMaterial({ color: '#ede7d5', roughness: 0.32 }),
+    { glow: '#ffdc91' }
   ),
   safetyLine: shade(
     new THREE.MeshStandardMaterial({ color: '#e9c433', roughness: 0.7 }),
@@ -132,7 +150,7 @@ export const materials = {
   }),
   building: shade(
     new THREE.MeshStandardMaterial({ color: '#dcd8d0', roughness: 0.88 }),
-    { windows: '#786446' }
+    { windows: '#f8ba79' }
   ),
   buildingApprox: new THREE.MeshStandardMaterial({
     color: '#efede8',
@@ -154,6 +172,7 @@ export const highlightNew = (on: boolean): void => {
     [materials.steelNew, STEEL_WHITE, 0],
     [materials.finsNew, STEEL_WHITE, 0],
     [materials.glassNew, GLASS_TINT, 0.35],
+    [materials.platformNew, PLATFORM_STONE, 0.45],
     [materials.concreteNew, CONCRETE, 0.45]
   ] as const) {
     material.color.set(color)

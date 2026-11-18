@@ -29,10 +29,19 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 disc;
   uniform vec3 toward;
   uniform float opacity;
+  uniform sampler2D panorama;
+  uniform float photographed;
+  uniform float nightfall;
   varying vec3 vDirection;
   void main() {
     vec3 d = normalize( vDirection );
     vec3 sky = mix( horizon, zenith, pow( max( d.y, 0.0 ), 0.45 ) );
+    float longitude = fract( atan( d.z, d.x ) / 6.2831853 + 0.09 );
+    float latitude = asin( clamp( d.y, 0.0, 1.0 ) ) / 1.5707963;
+    vec3 cloud = texture2D( panorama, vec2( longitude, latitude ) ).rgb;
+    // By night the clouds show only faintly in the moonlight, over the drawn night sky.
+    vec3 photo = mix( cloud * vec3( 1.18, 1.12, 1.05 ), sky + cloud * vec3( 0.02, 0.026, 0.045 ), nightfall );
+    sky = mix( sky, photo, photographed );
     vec3 color = mix( sky, ground, smoothstep( 0.0, 0.12, - d.y ) );
     float near = max( dot( d, toward ), 0.0 );
     color += halo * ( 0.5 * pow( near, 5.0 ) + 0.4 * pow( near, 60.0 ) ) + disc * smoothstep( 0.99955, 0.9997, near );
@@ -53,6 +62,8 @@ export class SkyDome {
   }
   /** Unit vector toward the sun or the moon. */
   readonly toward = new THREE.Vector3(0, 1, 0)
+  /** 0 by day and 1 at night, in step with the colours. */
+  readonly nightfall = { value: 0 }
   readonly mesh: THREE.Mesh
   private readonly opacity = { value: 1 }
   private readonly envScene = new THREE.Scene()
@@ -67,6 +78,20 @@ export class SkyDome {
     private readonly renderer: THREE.WebGLRenderer,
     radius: number
   ) {
+    const photographed = { value: 0 }
+    const panorama = new THREE.TextureLoader().load(
+      new URL('./textures/evening-sky.webp', import.meta.url).href,
+      () => {
+        photographed.value = 1
+        this.reflect()
+      }
+    )
+    panorama.colorSpace = THREE.SRGBColorSpace
+    panorama.wrapS = THREE.RepeatWrapping
+    // The longitude jumps from 1 to 0 at the seam and changes fast near the zenith. Mipmaps
+    // would pick the smallest level there and draw a line and a grey spot.
+    panorama.generateMipmaps = false
+    panorama.minFilter = THREE.LinearFilter
     const material = (opacity: { value: number }) =>
       new THREE.ShaderMaterial({
         vertexShader: VERTEX,
@@ -78,6 +103,9 @@ export class SkyDome {
           halo: { value: this.colors.halo },
           disc: { value: this.colors.disc },
           toward: { value: this.toward },
+          panorama: { value: panorama },
+          photographed,
+          nightfall: this.nightfall,
           opacity
         },
         side: THREE.BackSide,

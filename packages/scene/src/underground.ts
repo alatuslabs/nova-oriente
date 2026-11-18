@@ -32,6 +32,8 @@ import {
   world
 } from './frame'
 import { straightRoute, Train } from './life'
+import { materials } from './materials'
+import { shade } from './shading'
 
 const tunnelLines: PlanPoint[][] = [
   toPoints(context.metroTunnels.south),
@@ -94,27 +96,26 @@ const FLOOR_COLORS: Record<RoomUse, string> = {
 const SLAB = 0.35
 const WALL = 0.4
 
+const interiorFinish = (color: string) =>
+  shade(
+    new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.6,
+      side: THREE.DoubleSide
+    }),
+    { grain: { size: 1.2, amount: 0.15 }, interior: true }
+  )
+
 const floorMaterials: THREE.Material[] = []
-// Public spaces below ground have lights, so their floors glow a little against the earth.
 const floorMaterial = (color: string) => {
-  const material = new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.9,
-    side: THREE.DoubleSide,
-    emissive: color,
-    emissiveIntensity: 0.35
-  })
+  const material = interiorFinish(color)
   floorMaterials.push(material)
   return material
 }
-const wallMaterial = new THREE.MeshStandardMaterial({
-  color: '#c9c4ba',
-  roughness: 0.9,
-  transparent: true,
-  opacity: 0.3,
-  depthWrite: false,
-  side: THREE.DoubleSide
-})
+const wallMaterial = interiorFinish('#c7b59f')
+wallMaterial.transparent = true
+wallMaterial.opacity = 0.62
+wallMaterial.depthWrite = false
 const tunnelMaterial = new THREE.MeshStandardMaterial({
   color: '#c8433a',
   roughness: 0.6,
@@ -138,6 +139,7 @@ const railMaterial = new THREE.MeshStandardMaterial({
 const rooms = (group: THREE.Group) => {
   const floors = new Map<RoomUse, InstanceBatch>()
   const walls = new InstanceBatch(unitBox, wallMaterial)
+  const lights = new InstanceBatch(unitBox, materials.luminaire)
   for (const room of ROOMS) {
     const batch =
       floors.get(room.use) ??
@@ -153,9 +155,27 @@ const rooms = (group: THREE.Group) => {
       [room.x, [s1 - WALL, s1]]
     ]
     for (const [x, s] of wallSpans) walls.add(boxMatrix(x, s, room.z))
+    if (
+      room.use === 'concourse' ||
+      room.use === 'metro' ||
+      room.use === 'gallery'
+    ) {
+      const ceiling = room.z[1] - SLAB
+      for (let x = Math.ceil((x0 + 1) / 6) * 6; x < x1 - 1; x += 6) {
+        for (let s = Math.ceil((s0 + 2) / 6) * 6; s < s1 - 2; s += 6) {
+          lights.add(
+            boxMatrix(
+              [x - 0.12, x + 0.12],
+              [s - 1.4, s + 1.4],
+              [ceiling - 0.11, ceiling - 0.04]
+            )
+          )
+        }
+      }
+    }
   }
   for (const batch of floors.values()) group.add(batch.build())
-  group.add(walls.build(false))
+  group.add(walls.build(false), lights.build(false))
 }
 
 /** Platform outlines from OSM. */
@@ -256,11 +276,42 @@ const tunnels = (group: THREE.Group) => {
 
 const stairs = (group: THREE.Group) => {
   const batch = new InstanceBatch(unitBox, floorMaterial(FLOOR_COLORS.stairs))
+  const rails = new InstanceBatch(unitBox, materials.steelExisting)
   const flight = (
     a: [number, number, number],
     b: [number, number, number],
     width: number
-  ) => batch.add(memberMatrix(world(...a), world(...b), width, 0.3))
+  ) => {
+    const start = world(...a)
+    const end = world(...b)
+    const steps = Math.ceil((end.y - start.y) / 0.175)
+    const rise = (end.y - start.y) / steps
+    for (let i = 0; i < steps; i++) {
+      const p = start.clone().lerp(end, i / steps)
+      const q = start.clone().lerp(end, (i + 1) / steps)
+      p.y = q.y = q.y - rise / 2
+      batch.add(memberMatrix(p, q, width, rise + 0.04))
+    }
+    const lateral = new THREE.Vector3(
+      end.z - start.z,
+      0,
+      start.x - end.x
+    ).normalize()
+    for (const side of [-1, 1]) {
+      const offset = lateral.clone().multiplyScalar(side * (width / 2 - 0.08))
+      const low = start.clone().add(offset)
+      const high = end.clone().add(offset)
+      for (let i = 0; i <= steps; i += 4) {
+        const foot = low.clone().lerp(high, i / steps)
+        rails.add(
+          memberMatrix(foot, foot.clone().setY(foot.y + 0.95), 0.05, 0.05)
+        )
+      }
+      low.y += 0.95
+      high.y += 0.95
+      rails.add(memberMatrix(low, high, 0.08, 0.08))
+    }
+  }
   // From the bus gallery up to each bus bay, both sides of the gallery (OSM steps).
   for (const x of BUS_BAY_STAIRS_X) {
     for (const side of [-1, 1]) {
@@ -286,7 +337,7 @@ const stairs = (group: THREE.Group) => {
       5
     )
   }
-  group.add(batch.build())
+  group.add(batch.build(), rails.build(false))
 }
 
 /** Also gives the floor materials, so the view from below can fade them. */

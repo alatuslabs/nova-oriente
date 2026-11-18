@@ -27,6 +27,10 @@ export type Shading = {
   fineFins?: boolean
   /** Lit windows at random on the walls at night. */
   windows?: string
+  /** Stone joints, and the platform lamps reflected in the floor at night. Needs `lamp`. */
+  paving?: boolean
+  /** Warm light below ground by day and night, in pools under the 6 m grid of ceiling lights. */
+  interior?: boolean
 }
 
 /** Repeating value noise in three octaves. The seed is fixed, so each load shows one grain. */
@@ -109,7 +113,9 @@ const WINDOWS = /* glsl */ `
     float storey = step(0.36, fract(sin(bay.y * 13.1 + floor(bay.x / 8.0) * 2.73) * 4578.3));
     float lit = storey * step(0.7, fract(sin(dot(bay, vec2(12.9898, 78.233))) * 43758.5453));
     float far = clamp( 2.0 * length( fwidth( cell ) ) - 0.5, 0.0, 1.0 );
-    totalEmissiveRadiance += night * windowColor * mix(pane * lit, 0.64 * 0.30 * 0.33, far);
+    float glass = mix(pane, 0.33, far);
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.23, 0.34, 0.43), glass);
+    totalEmissiveRadiance += night * windowColor * mix(pane * lit, 0.33 * 0.30 * 0.64, far);
   }
 `
 
@@ -123,7 +129,7 @@ const LAMP = /* glsl */ `
   float insideRoof = (1.0 - smoothstep(roofLimit, roofLimit + 7.0, abs(grid.y)))
     * smoothstep(lampEnds.z - 7.0, lampEnds.z, vShadeWorld.x)
     * (1.0 - smoothstep(lampEnds.w, lampEnds.w + 7.0, vShadeWorld.x));
-  float illumination = 0.14 + insideRoof * pool * 2.5 / (1.0 + height * 0.028);
+  float illumination = 0.18 + insideRoof * pool * 4.8 / (1.0 + height * 0.034);
   reflectedLight.indirectDiffuse += night * illumination * lampColor * material.diffuseColor * (
     lampWeights.x * max( - shadeNormal.y, 0.0 )
     + lampWeights.y * max( shadeNormal.y, 0.0 )
@@ -133,6 +139,31 @@ const LAMP = /* glsl */ `
 const FRESNEL = /* glsl */ `
   diffuseColor.a = mix( diffuseColor.a, 1.0,
     pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 5.0 ) );
+`
+
+const PAVING = /* glsl */ `
+  if (shadeNormal.y > 0.8) {
+    vec2 tile = vShadeWorld.xz / vec2(1.1, 0.58);
+    tile.x += mod(floor(tile.y), 2.0) * 0.5;
+    vec2 edge = 0.5 - abs(fract(tile) - 0.5);
+    vec2 footprint = max(fwidth(tile), vec2(0.001));
+    vec2 joint = (1.0 - smoothstep(vec2(0.0), footprint + 0.014, edge))
+      / (1.0 + footprint * 18.0);
+    diffuseColor.rgb *= 1.0 - 0.28 * max(joint.x, joint.y);
+    vec3 toEye = normalize(cameraPosition - vShadeWorld);
+    vec3 ray = reflect(-toEye, shadeNormal);
+    vec2 lampHit = vShadeWorld.xz + ray.xz * (7.75 / max(ray.y, 0.05));
+    vec2 lampDelta = mod(lampHit - vec2(lampGrid.x, 0.0) + lampGrid.y * 0.5, lampGrid.y) - lampGrid.y * 0.5;
+    float streak = exp(-dot(lampDelta, lampDelta) / 4.0) * (1.0 - smoothstep(130.0, 195.0, abs(lampHit.y)));
+    totalEmissiveRadiance += night * lampColor * streak * 0.36;
+  }
+`
+
+const INTERIOR = /* glsl */ `
+  vec2 d = mod(vShadeWorld.xz + 3.0, 6.0) - 3.0;
+  float pools = exp(-dot(d, d) * 0.23) * max(shadeNormal.y, 0.0);
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.53, 0.22)
+    * (0.20 + 0.85 * pools) * (0.72 + 0.65 * night);
 `
 
 export const inject = (source: string, chunk: string, code: string) => {
@@ -147,7 +178,8 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
   material: T,
   shading: Shading
 ): T => {
-  const { grain, lamp, glow, fresnel, fineFins, windows } = shading
+  const { grain, lamp, glow, fresnel, fineFins, windows, paving, interior } =
+    shading
   const uniforms: Record<string, THREE.IUniform> = { night }
   const declarations: string[] = ['uniform float night;']
   if (grain) {
@@ -189,7 +221,7 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
     uniforms.windowColor = { value: new THREE.Color(windows) }
     declarations.push('uniform vec3 windowColor;')
   }
-  const world = Boolean(grain || windows || lamp)
+  const world = Boolean(grain || windows || lamp || interior)
   if (world) declarations.push('varying vec3 vShadeWorld;')
 
   const features = Object.keys(shading).sort().join(',')
@@ -214,6 +246,8 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
     if (grain) afterNormal.push(GRAIN)
     if (glow) afterNormal.push('totalEmissiveRadiance += night * glowColor;')
     if (windows) afterNormal.push(WINDOWS)
+    if (paving && lamp) afterNormal.push(PAVING)
+    if (interior) afterNormal.push(INTERIOR)
     fragment = inject(fragment, 'emissivemap_fragment', afterNormal.join('\n'))
     if (lamp) fragment = inject(fragment, 'lights_fragment_end', LAMP)
     if (fresnel) fragment = inject(fragment, 'transmission_fragment', FRESNEL)

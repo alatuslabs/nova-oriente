@@ -167,7 +167,7 @@ const buildTrackLevel = (group: THREE.Group) => {
         ),
         DECK_TOP
       ),
-      isNewRow(row) ? materials.concreteNew : materials.platform
+      isNewRow(row) ? materials.platformNew : materials.platform
     )
     platform.castShadow = true
     platform.receiveShadow = true
