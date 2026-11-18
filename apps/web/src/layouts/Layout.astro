@@ -45,6 +45,15 @@ const locale = pageLocale(Astro.currentLocale)
     <script>
     import '../scripts/theme-color'
     </script>
+    {import.meta.env.PROD && Astro.site && (
+      <script
+        is:inline
+        defer
+        src="https://a.alatus.dev/script.js"
+        data-website-id="7be55098-135a-4f82-9740-e2e8ab5998d2"
+        data-domains={Astro.site.hostname}
+      />
+    )}
   </head>
   <body>
     <Header />
