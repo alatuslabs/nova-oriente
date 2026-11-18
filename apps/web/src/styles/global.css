@@ -137,7 +137,6 @@ a:active {
 }
 
 .site-header {
-  justify-content: end;
   padding-block: calc(0.7rem + env(safe-area-inset-top, 0px)) 0.7rem;
 }
 

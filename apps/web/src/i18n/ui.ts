@@ -5,6 +5,7 @@ const en = {
   description:
     'An unofficial interactive 3D model of the planned expansion of the Gare do Oriente in Lisbon for high-speed rail.',
   languages: 'Language',
+  back: { label: 'Back to alatus.dev', href: 'https://alatus.dev/' },
   shareImageAlt:
     'The title over a line drawing of the arch and the roof of the new station',
   footer: {
@@ -45,6 +46,7 @@ export const UI: Record<Locale, typeof en> = {
     description:
       'Um modelo 3D interativo e não oficial da ampliação prevista da Gare do Oriente, em Lisboa, para a alta velocidade.',
     languages: 'Idioma',
+    back: { label: 'Voltar a alatus.dev', href: 'https://alatus.dev/pt/' },
     shareImageAlt:
       'O título sobre um desenho a traço do arco e da cobertura da nova estação',
     footer: {
