@@ -47,7 +47,7 @@ export const UI: Record<Locale, typeof en> = {
     description:
       'Um modelo 3D interativo e não oficial da ampliação prevista da Gare do Oriente, em Lisboa, para a alta velocidade.',
     languages: 'Idioma',
-    back: { label: 'Voltar a alatus.dev', href: 'https://alatus.dev/pt/' },
+    back: { label: 'Voltar a alatus.dev', href: 'https://alatus.dev/pt' },
     shareImageAlt:
       'O título sobre um desenho a traço do arco e da cobertura da nova estação',
     footer: {
