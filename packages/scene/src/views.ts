@@ -37,9 +37,9 @@ const DRAWING_HEIGHT = DRAWING_TOP - DRAWING_BOTTOM
 
 export const VIEWS = {
   model: {
-    position: [-260, -139, 114],
-    target: [-48, 0, 29],
-    lens: { kind: 'perspective', fov: 44 }
+    position: [-243, -131, 171],
+    target: [-25, -5, 28],
+    lens: { kind: 'perspective', fov: 40 }
   },
   platform: {
     position: [rowX('O') + 2.4, 128, PLATFORM + 1.65],
@@ -64,12 +64,6 @@ export const VIEWS = {
 } satisfies Record<string, View>
 
 export type ViewName = keyof typeof VIEWS
-
-/** Clipping plane for a section: keeps the part south of (or east of) the cut. */
-export const sectionPlane = (section: Section, at: number): THREE.Plane =>
-  section.axis === 'across'
-    ? new THREE.Plane(new THREE.Vector3(0, 0, 1), at)
-    : new THREE.Plane(new THREE.Vector3(1, 0, 0), -at)
 
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2

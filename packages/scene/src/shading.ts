@@ -108,13 +108,16 @@ const WINDOWS = /* glsl */ `
     vec2 facade = abs( shadeNormal.x ) > abs( shadeNormal.z ) ? vShadeWorld.zy : vShadeWorld.xy;
     vec2 cell = facade / vec2( 3.0, 3.2 );
     vec2 f = fract( cell );
-    float pane = step( 0.2, f.x ) * step( f.x, 0.8 ) * step( 0.3, f.y ) * step( f.y, 0.85 );
+    vec2 aa = max(fwidth(cell) * 0.5, vec2(0.001));
+    vec2 edge = abs(f - vec2(0.5, 0.575)) - vec2(0.3, 0.275);
+    vec2 mask = 1.0 - smoothstep(-aa, aa, edge);
+    float pane = mask.x * mask.y;
     vec2 bay = floor(cell);
     float storey = step(0.36, fract(sin(bay.y * 13.1 + floor(bay.x / 8.0) * 2.73) * 4578.3));
     float lit = storey * step(0.7, fract(sin(dot(bay, vec2(12.9898, 78.233))) * 43758.5453));
     float far = clamp( 2.0 * length( fwidth( cell ) ) - 0.5, 0.0, 1.0 );
     float glass = mix(pane, 0.33, far);
-    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.23, 0.34, 0.43), glass);
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.37, 0.49, 0.61), glass);
     totalEmissiveRadiance += night * windowColor * mix(pane * lit, 0.33 * 0.30 * 0.64, far);
   }
 `
@@ -129,7 +132,9 @@ const LAMP = /* glsl */ `
   float insideRoof = (1.0 - smoothstep(roofLimit, roofLimit + 7.0, abs(grid.y)))
     * smoothstep(lampEnds.z - 7.0, lampEnds.z, vShadeWorld.x)
     * (1.0 - smoothstep(lampEnds.w, lampEnds.w + 7.0, vShadeWorld.x));
-  float illumination = 0.18 + insideRoof * pool * 4.8 / (1.0 + height * 0.034);
+  float illumination = 0.16 + insideRoof * pool * 4.4 / (1.0 + height * 0.034);
+  float shelter = insideRoof * (1.0 - smoothstep(13.0, 23.0, height));
+  reflectedLight.indirectDiffuse *= 1.0 - 0.32 * shelter;
   reflectedLight.indirectDiffuse += night * illumination * lampColor * material.diffuseColor * (
     lampWeights.x * max( - shadeNormal.y, 0.0 )
     + lampWeights.y * max( shadeNormal.y, 0.0 )
@@ -137,8 +142,9 @@ const LAMP = /* glsl */ `
 `
 
 const FRESNEL = /* glsl */ `
-  diffuseColor.a = mix( diffuseColor.a, 1.0,
-    pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 5.0 ) );
+  float opacityAtNormal = diffuseColor.a * mix(0.52, 1.0, smoothstep(-0.2, 0.5, shadeNormal.y));
+  diffuseColor.a = mix( opacityAtNormal, 1.0,
+    pow( 1.0 - saturate( abs( dot( normal, geometryViewDir ) ) ), 3.0 ) );
 `
 
 const PAVING = /* glsl */ `

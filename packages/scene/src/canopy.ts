@@ -1,7 +1,7 @@
 import {
   ARCH_RIB_DEPTH,
+  GLAZING_PITCH,
   HALF_MODULE,
-  OVERHANG_ACROSS,
   OVERHANG_ALONG,
   PLATFORM,
   ROOF_LOW,
@@ -11,8 +11,10 @@ import {
   ARCH_ROWS,
   archCentre,
   archSlope,
+  BRANCH_BASE,
   BRANCH_RADIUS,
-  branchPoint,
+  branchAngle,
+  branchHeightAt,
   type Column,
   columns,
   insideArch,
@@ -20,8 +22,8 @@ import {
   moduleExtent,
   roofHeight
 } from '@nova-oriente/model/layout'
-import { edges } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
+import { platformContacts } from './contact'
 import {
   geometryFrom,
   InstanceBatch,
@@ -33,11 +35,10 @@ import {
 } from './frame'
 import { materials } from './materials'
 
-/** Horizontal spacing of the glazing fins, measured along the roof's contour parameter. */
-const FIN_PITCH = 0.85
 const FIN_DEPTH = 0.45
 const FIN_THICKNESS = 0.06
 const RIB_CLEARANCE = 0.35
+const BRANCH_SEGMENTS = 16
 
 const shaftGeometry = (() => {
   // Radius against height above the platform: collar, slender shaft, flare into the fork,
@@ -45,7 +46,6 @@ const shaftGeometry = (() => {
   const fork = SHAFT_FORK - PLATFORM
   const top = ROOF_LOW - PLATFORM
   const profile: [number, number][] = [
-    [0, 0],
     [0.62, 0],
     [0.62, 0.3],
     [0.5, 0.6],
@@ -56,8 +56,8 @@ const shaftGeometry = (() => {
     [0.55, fork + 0.7],
     [0.24, fork + 1.6],
     [0.2, top - 0.6],
-    [0.42, top - 0.25],
-    [0.42, top],
+    [0.55, top - 0.25],
+    [0.55, top],
     [0, top]
   ]
   return new THREE.LatheGeometry(
@@ -66,222 +66,179 @@ const shaftGeometry = (() => {
   )
 })()
 
-const branchGeometry = (reach: number) => {
-  const sweep = Math.acos(1 - reach / BRANCH_RADIUS)
-  const start = 0.14
-  const points = Array.from({ length: 24 }, (_, i) => {
-    const p = branchPoint(start + ((sweep - start) * i) / 23)
-    return new THREE.Vector3(p.offset, p.height - PLATFORM, 0)
+const branchGeometries = new Map(
+  [HALF_MODULE, OVERHANG_ALONG].map((reach) => {
+    const sweep = branchAngle(reach)
+    const geometry = new THREE.TorusGeometry(
+      BRANCH_RADIUS,
+      0.22,
+      8,
+      BRANCH_SEGMENTS,
+      sweep
+    )
+      .rotateZ(Math.PI - sweep)
+      .translate(BRANCH_RADIUS, BRANCH_BASE - PLATFORM, 0)
+    return [reach, geometry]
   })
-  return new THREE.TubeGeometry(
-    new THREE.CatmullRomCurve3(points),
-    32,
-    0.22,
-    8,
-    false
-  )
-}
+)
 
-const DIRECTIONS = [
-  [1, 0],
-  [0, 1],
-  [-1, 0],
-  [0, -1]
-] as const
-
-const extentToward = (column: Column, [dx, ds]: readonly [number, number]) => {
-  const e = moduleExtent(column)
-  if (dx > 0) return e.east
-  if (dx < 0) return e.west
-  return ds > 0 ? e.north : e.south
-}
-
-const branchHeightAt = (offset: number) =>
-  branchPoint(Math.acos(1 - offset / BRANCH_RADIUS)).height
+// Both ends are buried in the steelwork.
+const strut = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true)
 
 const ribTop = (s: number) =>
   archCentre(s) + (ARCH_RIB_DEPTH / 2) * Math.hypot(1, archSlope(s))
 
-/** Columns on the arch rows near the springings, where the rib passes through the shaft. */
-const shaftMeetsRib = (column: Column) =>
-  ARCH_ROWS.includes(column.row) &&
-  ribTop(column.s) > PLATFORM &&
-  ribTop(column.s) < SHAFT_FORK + 3
+const clear = (p: THREE.Vector3) => !insideArch(p.x, -p.z, p.y, RIB_CLEARANCE)
 
-type Pair = { existing: InstanceBatch; fresh: InstanceBatch }
-const pair = (
-  geometry: THREE.BufferGeometry,
-  existing: THREE.Material,
-  fresh: THREE.Material
-) => ({
-  existing: new InstanceBatch(geometry, existing),
-  fresh: new InstanceBatch(geometry, fresh)
-})
-const pick = (p: Pair, column: Column) =>
-  isNewRow(column.row) ? p.fresh : p.existing
+const branchClear = (at: (offset: number) => THREE.Vector3, reach: number) => {
+  for (let i = 1; i <= BRANCH_SEGMENTS; i++) {
+    if (!clear(at((reach * i) / BRANCH_SEGMENTS))) return false
+  }
+  return true
+}
 
-export const buildCanopy = (): THREE.Group => {
-  const steel = [materials.steelExisting, materials.steelNew] as const
-  const shafts = pair(shaftGeometry, ...steel)
-  const stubs = pair(unitRod, ...steel)
-  // moduleExtent gives every branch one of these reaches.
+// Each side of a square on C130 climbs from a valley to the diagonal of the facet.
+function* glazingBars(
+  dx: number,
+  ds: number,
+  roof: (x: number, s: number, drop: number) => THREE.Vector3
+) {
+  const drop = FIN_DEPTH / 2 + 0.02
+  const width = Math.abs(dx)
+  const length = Math.abs(ds)
+  for (let d = GLAZING_PITCH; d < Math.max(width, length); d += GLAZING_PITCH) {
+    const u = Math.sign(dx) * Math.min(d, width)
+    const v = Math.sign(ds) * Math.min(d, length)
+    const tip = roof(u, v, drop)
+    if (!clear(tip)) continue
+    for (const start of [
+      d < width && roof(u, 0, drop),
+      d < length && roof(0, v, drop)
+    ]) {
+      if (start && clear(start) && clear(start.clone().lerp(tip, 0.5)))
+        yield memberMatrix(start, tip, FIN_THICKNESS, FIN_DEPTH)
+    }
+  }
+}
+
+const buildStructure = (
+  rowColumns: Column[],
+  steel: THREE.Material,
+  glazing: THREE.Material,
+  glass: THREE.Material
+) => {
+  const shafts = new InstanceBatch(shaftGeometry, steel)
+  const stubs = new InstanceBatch(unitRod, steel)
   const branches = new Map(
-    [HALF_MODULE, OVERHANG_ALONG, OVERHANG_ACROSS].map((reach) => [
+    Array.from(branchGeometries, ([reach, geometry]) => [
       reach,
-      pair(branchGeometry(reach), ...steel)
+      new InstanceBatch(geometry, steel)
     ])
   )
-  const struts = pair(unitRod, ...steel)
-  const ribs = pair(unitBox, ...steel)
-  const fins = pair(unitBox, materials.finsExisting, materials.finsNew)
-  const glass = { existing: [] as number[], fresh: [] as number[] }
+  const struts = new InstanceBatch(strut, steel)
+  const ribs = new InstanceBatch(unitBox, steel)
+  const fins = new InstanceBatch(unitBox, glazing)
+  const contacts = platformContacts()
+  const panes: number[] = []
 
-  for (const column of columns()) {
-    const base = world(column.x, column.s, PLATFORM)
-    const clear = (dx: number, ds: number, z: number) =>
-      !insideArch(column.x + dx, column.s + ds, z, RIB_CLEARANCE)
+  for (const column of rowColumns) {
+    const { x, s, row } = column
+    const base = world(x, s, PLATFORM)
+    const extent = moduleExtent(column)
+    const roof = (dx: number, ds: number, drop = 0) =>
+      world(x + dx, s + ds, roofHeight(dx, ds) - drop)
 
-    if (shaftMeetsRib(column)) {
-      // The column stands on the rib: only the mast above it remains.
-      pick(stubs, column).add(
-        memberMatrix(
-          world(column.x, column.s, ribTop(column.s)),
-          world(column.x, column.s, ROOF_LOW),
-          0.5,
-          0.5
-        )
-      )
+    const top = ribTop(s)
+    if (ARCH_ROWS.includes(row) && top > PLATFORM && top < SHAFT_FORK + 3) {
+      stubs.add(memberMatrix(world(x, s, top), roof(0, 0), 0.5, 0.5))
     } else {
-      pick(shafts, column).add(new THREE.Matrix4().makeTranslation(base))
+      shafts.add(new THREE.Matrix4().makeTranslation(base))
+      contacts.add(new THREE.Matrix4().makeScale(5, 1, 5).setPosition(base))
     }
 
-    for (const dir of DIRECTIONS) {
-      const [dx, ds] = dir
-      const reach = extentToward(column, dir)
-      const angle = Math.atan2(ds, dx)
-      const end = world(
-        column.x + dx * reach,
-        column.s + ds * reach,
-        roofHeight(reach, 0)
+    for (const [dx, ds, span] of [
+      [1, 0, extent.east],
+      [-1, 0, extent.west],
+      [0, 1, extent.north],
+      [0, -1, extent.south]
+    ] as const) {
+      const end = roof(dx * span, ds * span, 0.28)
+      if (clear(end) && clear(roof((dx * span) / 2, (ds * span) / 2))) {
+        ribs.add(memberMatrix(roof(0, 0, 0.28), end, 0.3, 0.56))
+      }
+
+      // The glass overhang extends past the branch apex in section 00 (C220).
+      const reach = Math.min(span, HALF_MODULE)
+      const branch = branches.get(reach)
+      if (!branch)
+        throw new Error(`no branch geometry for a reach of ${reach} m`)
+      const at = (d: number) => world(x + dx * d, s + ds * d, branchHeightAt(d))
+      if (isNewRow(row) && !branchClear(at, reach)) continue
+      branch.add(
+        new THREE.Matrix4().makeRotationY(Math.atan2(ds, dx)).setPosition(base)
       )
-
-      // Branch, unless it would run through an arch rib.
-      const samples = Array.from({ length: 12 }, (_, i) => {
-        const offset = 1.2 + ((reach - 1.2) * i) / 11
-        return clear(dx * offset, ds * offset, branchHeightAt(offset))
-      })
-      const branchClear = samples.every(Boolean)
-      if (branchClear) {
-        const target = branches.get(reach)
-        if (!target)
-          throw new Error(`no branch geometry for a reach of ${reach} m`)
-        pick(target, column).add(
-          new THREE.Matrix4().makeRotationY(angle).setPosition(base)
-        )
-        for (let d = 1.4; d < reach - 0.5; d += 1) {
-          const from = world(
-            column.x + dx * d,
-            column.s + ds * d,
-            branchHeightAt(d)
-          )
-          const to = world(
-            column.x + dx * d,
-            column.s + ds * d,
-            roofHeight(d, 0) - 0.3
-          )
-          pick(struts, column).add(memberMatrix(from, to, 0.11, 0.11))
-        }
-      }
-
-      const node = world(column.x, column.s, ROOF_LOW - 0.28)
-      const valleyEnd = end.clone().setY(end.y - 0.28)
-      if (
-        clear(dx * reach * 0.5, ds * reach * 0.5, roofHeight(reach * 0.5, 0)) &&
-        clear(dx * reach, ds * reach, roofHeight(reach, 0))
-      ) {
-        pick(ribs, column).add(memberMatrix(node, valleyEnd, 0.3, 0.56))
+      for (let d = GLAZING_PITCH; d < reach; d += GLAZING_PITCH) {
+        const a = at(d)
+        const b = roof(dx * d, ds * d, 0.3)
+        if (a.y < b.y) struts.add(memberMatrix(a, b, 0.11, 0.11))
       }
     }
 
-    const e = moduleExtent(column)
-    const corners: [number, number][] = [
-      [-e.west, -e.south],
-      [e.east, -e.south],
-      [e.east, e.north],
-      [-e.west, e.north]
-    ]
+    for (const dx of [-extent.west, extent.east]) {
+      for (const ds of [-extent.south, extent.north]) {
+        const a = roof(dx, 0)
+        const b = roof(0, ds)
+        const corner = roof(dx, ds)
+        if (dx * ds > 0) quad(panes, roof(0, 0), a, corner, b)
+        else quad(panes, roof(0, 0), b, corner, a)
 
-    for (const [c, n] of edges(corners)) {
-      const mid: [number, number] = c[0] === n[0] ? [c[0], 0] : [0, c[1]]
-      for (const [p, q] of [
-        [c, mid],
-        [mid, n]
-      ] as const) {
-        const a = world(
-          column.x + p[0],
-          column.s + p[1],
-          roofHeight(p[0], p[1]) - 0.2
-        )
-        const b = world(
-          column.x + q[0],
-          column.s + q[1],
-          roofHeight(q[0], q[1]) - 0.2
-        )
-        if (clear(p[0], p[1], a.y) && clear(q[0], q[1], b.y))
-          pick(ribs, column).add(memberMatrix(a, b, 0.24, 0.4))
-      }
-    }
-
-    const target = isNewRow(column.row) ? glass.fresh : glass.existing
-    for (const sx of [-1, 1]) {
-      for (const ss of [-1, 1]) {
-        const ex = sx > 0 ? e.east : e.west
-        const es = ss > 0 ? e.north : e.south
-        const roof = (dx: number, ds: number) =>
-          world(column.x + dx, column.s + ds, roofHeight(dx, ds))
-        quad(
-          target,
-          roof(0, 0),
-          roof(sx * ex, 0),
-          roof(sx * ex, ss * es),
-          roof(0, ss * es)
-        )
-
-        for (let c = FIN_PITCH; c < ex + es - 0.3; c += FIN_PITCH) {
-          const lo = Math.max(0, c - es)
-          const hi = Math.min(ex, c)
-          if (hi - lo < 0.35) continue
-          const z = roofHeight(c, 0) - FIN_DEPTH / 2 - 0.02
-          const a = world(column.x + sx * lo, column.s + ss * (c - lo), z)
-          const b = world(column.x + sx * hi, column.s + ss * (c - hi), z)
-          const midDx = (sx * (lo + hi)) / 2
-          const midDs = (ss * (2 * c - lo - hi)) / 2
-          if (
-            clear(sx * lo, ss * (c - lo), z) &&
-            clear(sx * hi, ss * (c - hi), z) &&
-            clear(midDx, midDs, z)
-          ) {
-            pick(fins, column).add(memberMatrix(a, b, FIN_THICKNESS, FIN_DEPTH))
-          }
+        const ridge = roof(dx, ds, 0.2)
+        // On shared edges the western module and the module farther from axis 00
+        // carry the longer rib where the roof changes width.
+        const mids = []
+        if (dx !== -HALF_MODULE) mids.push(roof(dx, 0, 0.2))
+        if (Math.abs(ds) !== HALF_MODULE || column.k * ds < 0)
+          mids.push(roof(0, ds, 0.2))
+        for (const mid of mids) {
+          if (clear(mid) && clear(ridge))
+            ribs.add(memberMatrix(mid, ridge, 0.24, 0.4))
         }
+
+        for (const bar of glazingBars(dx, ds, roof)) fins.add(bar)
       }
     }
   }
 
+  const mesh = new THREE.Mesh(geometryFrom(panes), glass)
+  mesh.receiveShadow = true
+  mesh.renderOrder = 2
+  return [
+    ...[shafts, stubs, ...branches.values(), struts, ribs].map((batch) =>
+      batch.build()
+    ),
+    fins.build(false),
+    contacts.build(false),
+    mesh
+  ]
+}
+
+export const buildCanopy = (): THREE.Group => {
   const group = new THREE.Group()
   group.name = 'canopy'
-  for (const p of [shafts, stubs, ...branches.values(), struts, ribs]) {
-    group.add(p.existing.build(), p.fresh.build())
-  }
-  group.add(fins.existing.build(false), fins.fresh.build(false))
-
-  for (const [positions, material] of [
-    [glass.existing, materials.glassExisting],
-    [glass.fresh, materials.glassNew]
-  ] as const) {
-    const mesh = new THREE.Mesh(geometryFrom(positions), material)
-    mesh.renderOrder = 2
-    group.add(mesh)
-  }
+  const all = columns()
+  group.add(
+    ...buildStructure(
+      all.filter((c) => !isNewRow(c.row)),
+      materials.steelExisting,
+      materials.finsExisting,
+      materials.glassExisting
+    ),
+    ...buildStructure(
+      all.filter((c) => isNewRow(c.row)),
+      materials.steelNew,
+      materials.finsNew,
+      materials.glassNew
+    )
+  )
   return group
 }

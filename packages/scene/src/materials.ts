@@ -5,7 +5,7 @@ import { type Shading, shade } from './shading'
 export const ACCENT = new THREE.Color('#f2b51d')
 
 const STEEL_WHITE = '#e6e6e1'
-const GLASS_TINT = '#b3c9d5'
+const GLASS_TINT = '#93c8e0'
 const CONCRETE = '#d8d4cb'
 
 /** Warm white of the lamps under the roof at night. */
@@ -16,31 +16,32 @@ const steel = (fineFins = false) =>
   shade(
     new THREE.MeshStandardMaterial({
       color: STEEL_WHITE,
-      roughness: 0.35,
+      roughness: 0.26,
       metalness: 0,
       transparent: fineFins,
       depthWrite: !fineFins
     }),
     {
       ...(fineFins && { fineFins }),
-      lamp: { color: LAMP, fromBelow: 1.2, fromAbove: 0.1, around: 0.25 }
+      lamp: { color: LAMP, fromBelow: 0.92, fromAbove: 0.07, around: 0.14 }
     }
   )
 
-const glass = (color: string) =>
+const glass = (color = GLASS_TINT) =>
   shade(
     new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.085,
+      roughness: 0.14,
       metalness: 0,
       transparent: true,
-      opacity: 0.28,
-      reflectivity: 0.78,
+      opacity: 0.64,
+      reflectivity: 0.7,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
       depthWrite: false,
-      envMapIntensity: 1.4
+      envMapIntensity: 1.35
     }),
-    { fresnel: true, glow: '#34506e' }
+    { fresnel: true, glow: '#254764' }
   )
 
 const concrete = (side: THREE.Side) =>
@@ -56,17 +57,17 @@ const concrete = (side: THREE.Side) =>
 export const platformLighting = {
   color: LAMP,
   fromBelow: 0,
-  fromAbove: 0.9,
+  fromAbove: 0.58,
   around: 0.05
 } satisfies Shading['lamp']
 
-const PLATFORM_STONE = '#b4afa5'
+const PLATFORM_STONE = '#c9c3b9'
 const paving = () =>
   shade(
     new THREE.MeshPhysicalMaterial({
       color: PLATFORM_STONE,
-      roughness: 0.38,
-      clearcoat: 0.28,
+      roughness: 0.48,
+      clearcoat: 0.18,
       clearcoatRoughness: 0.26
     }),
     {
@@ -81,8 +82,9 @@ export const materials = {
   steelNew: steel(),
   finsExisting: steel(true),
   finsNew: steel(true),
-  glassExisting: glass(GLASS_TINT),
-  glassNew: glass(GLASS_TINT),
+  glassExisting: glass(),
+  glassNew: glass(),
+  busGlass: glass('#65b7b7'),
   concrete: concrete(THREE.FrontSide),
   // Wall M10 is single faces, seen from both sides.
   concreteNew: concrete(THREE.DoubleSide),
@@ -112,6 +114,7 @@ export const materials = {
       transparent: true,
       opacity: 0.14,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
       depthWrite: false
     }),
     { fresnel: true, glow: '#16202b' }
@@ -119,6 +122,7 @@ export const materials = {
   // Dark, so the lit rooms below ground stand out against it. The sun never reaches it, so it
   // has a little emissive light.
   groundUnderside: new THREE.MeshStandardMaterial({
+    side: THREE.BackSide,
     color: '#5b564e',
     roughness: 1,
     emissive: '#5b564e',
@@ -149,7 +153,7 @@ export const materials = {
     roughness: 0.9
   }),
   building: shade(
-    new THREE.MeshStandardMaterial({ color: '#dcd8d0', roughness: 0.88 }),
+    new THREE.MeshStandardMaterial({ color: '#c4c6c7', roughness: 0.88 }),
     { windows: '#f8ba79' }
   ),
   buildingApprox: new THREE.MeshStandardMaterial({

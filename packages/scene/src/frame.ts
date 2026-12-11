@@ -15,6 +15,19 @@ export const toPoints = (ring: number[][]): PlanPoint[] =>
 export const shapeFrom = (ring: number[][]): THREE.Shape =>
   new THREE.Shape(ring.map(([x = 0, s = 0]) => new THREE.Vector2(x, s)))
 
+/** Extrude a vertical section in (s, level) along the east axis. */
+export const extrudeSection = (
+  profile: PlanPoint[],
+  start: number,
+  end: number
+) => {
+  const geometry = new THREE.ExtrudeGeometry(shapeFrom(profile), {
+    depth: end - start,
+    bevelEnabled: false
+  })
+  return geometry.rotateY(Math.PI / 2).translate(start, 0, 0)
+}
+
 /** Turns the shape's y axis, s, into -z, which is north. */
 export const toPlan = (
   geometry: THREE.BufferGeometry,

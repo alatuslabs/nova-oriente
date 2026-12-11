@@ -1,13 +1,18 @@
 import { APPROACH_TRACKS } from './approach-tracks'
 import {
+  APPROACH_SOFFIT,
   ARCH_HALF_SPAN,
+  DECK_SOFFIT,
+  EXISTING_DECK_EAST,
+  EXISTING_DECK_HALF_LENGTH,
   EXISTING_DECK_WEST,
   GROUND,
   TRACK_JOIN,
+  ZONE_B_END,
   ZONE_C_END
 } from './dimensions'
 import { DECK_WEST, type PlanPoint, railLevel, tracks } from './layout'
-import { inside, segments } from './polygon'
+import { inside, segments, squaredDistanceToSegment } from './polygon'
 import { WALL_NORTH } from './walls'
 
 /** Half the width of the ballast that the scene draws along each track. */
@@ -22,30 +27,30 @@ const gridTracks: PlanPoint[][] = tracks().map(({ x }) => [
 ])
 
 const [wallStart] = WALL_NORTH
+const wallSegments = segments(WALL_NORTH)
+const lines = [...gridTracks, ...APPROACH_TRACKS].map((line) => segments(line))
+const trackSegments = lines.flat()
 
 /** The x of the west edge of the cut north of the station at s. */
 const cutWest = (s: number): number => {
   if (!wallStart || s < wallStart[1]) return DECK_WEST
-  for (const [[ax, as], [bx, bs]] of segments(WALL_NORTH))
+  for (const [[ax, as], [bx, bs]] of wallSegments)
     if (s <= bs) return ax + ((bx - ax) * (s - as)) / (bs - as)
   return WALL_NORTH.at(-1)?.[0] ?? DECK_WEST
 }
 
-const xAt = (line: readonly PlanPoint[], s: number): number | null => {
-  for (const [[ax, as], [bx, bs]] of segments(line))
-    if (as !== bs && (as - s) * (bs - s) <= 0)
-      return ax + ((bx - ax) * (s - as)) / (bs - as)
-  return null
-}
-
 /** The x of the east edge of the ballast of the eastmost track at s. */
-const tracksEast = (s: number): number =>
-  Math.max(
-    ...[...gridTracks, ...APPROACH_TRACKS].flatMap((line) => {
-      const x = xAt(line, s)
-      return x === null ? [] : [x]
-    })
-  ) + BALLAST_HALF_WIDTH
+const tracksEast = (s: number): number => {
+  let east = Number.NEGATIVE_INFINITY
+  for (const line of lines) {
+    for (const [[ax, as], [bx, bs]] of line) {
+      if (as === bs || (as - s) * (bs - s) > 0) continue
+      east = Math.max(east, ax + ((bx - ax) * (s - as)) / (bs - as))
+      break
+    }
+  }
+  return east + BALLAST_HALF_WIDTH
+}
 
 /**
  * The highest the ground may stand at a plan point inside the works, or null outside them.
@@ -67,25 +72,32 @@ export const groundCeiling = (x: number, s: number): number | null => {
   return null
 }
 
-type Segment = [PlanPoint, PlanPoint]
-
-const trackSegments: Segment[] = [...gridTracks, ...APPROACH_TRACKS].flatMap(
-  (line) => segments(line)
-)
-
-const distanceToSegment = (p: PlanPoint, [[ax, as], [bx, bs]]: Segment) => {
-  const dx = bx - ax
-  const ds = bs - as
-  const t = Math.max(
-    0,
-    Math.min(1, ((p[0] - ax) * dx + (p[1] - as) * ds) / (dx * dx + ds * ds))
+/** The retained deck limits the surface of the terrain without extending the demolition area. */
+export const terrainLevel = (
+  x: number,
+  s: number,
+  surveyed: number
+): number => {
+  const ground = Math.min(surveyed, groundCeiling(x, s) ?? surveyed)
+  if (
+    s < ZONE_C_END ||
+    s > ZONE_B_END ||
+    x < DECK_WEST ||
+    x > EXISTING_DECK_EAST
   )
-  return Math.hypot(ax + t * dx - p[0], as + t * ds - p[1])
+    return ground
+  const approach =
+    x >= EXISTING_DECK_WEST && Math.abs(s) > EXISTING_DECK_HALF_LENGTH
+  return Math.min(ground, approach ? APPROACH_SOFFIT : DECK_SOFFIT)
 }
 
 /** Distance from a plan point to the centre line of the nearest track. */
-export const distanceToTrack = (p: PlanPoint): number =>
-  Math.min(...trackSegments.map((segment) => distanceToSegment(p, segment)))
+export const distanceToTrack = (p: PlanPoint): number => {
+  let best = Number.POSITIVE_INFINITY
+  for (const [a, b] of trackSegments)
+    best = Math.min(best, squaredDistanceToSegment(p, a, b))
+  return Math.sqrt(best)
+}
 
 /** Metres between the points that test a footprint. */
 const FOOTPRINT_STEP = 2
@@ -112,6 +124,8 @@ export const inWorks = (ring: readonly PlanPoint[]): boolean => {
   return points.some(
     (p) =>
       groundCeiling(p[0], p[1]) !== null ||
-      near.some((segment) => distanceToSegment(p, segment) < BALLAST_HALF_WIDTH)
+      near.some(
+        ([a, b]) => squaredDistanceToSegment(p, a, b) < BALLAST_HALF_WIDTH ** 2
+      )
   )
 }

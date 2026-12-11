@@ -3,29 +3,12 @@ import { DIORAMA } from '@nova-oriente/model/diorama'
 import type { PlanPoint } from '@nova-oriente/model/layout'
 import { edges } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
+import { groundOcclusion } from './context'
 import { earthFace, earthMaterial } from './earth'
 import { geometryFrom, quad, shapeFrom, toPlan, toPoints, world } from './frame'
 import { materials } from './materials'
-import {
-  buildTerrain,
-  buildUnderside,
-  RIVERBED,
-  terrainAt,
-  WATER
-} from './terrain'
+import { buildTerrain, RIVERBED, terrainAt, WATER } from './terrain'
 import { openingsAt } from './underground'
-
-/**
- * Clipping planes that keep only what lies inside the square. They apply to everything except
- * the slab itself, whose sides lie exactly on them.
- */
-export const dioramaPlanes = [
-  new THREE.Plane(new THREE.Vector3(1, 0, 0), -DIORAMA.west),
-  new THREE.Plane(new THREE.Vector3(-1, 0, 0), DIORAMA.east),
-  // North is -z in world space.
-  new THREE.Plane(new THREE.Vector3(0, 0, -1), -DIORAMA.south),
-  new THREE.Plane(new THREE.Vector3(0, 0, 1), DIORAMA.north)
-]
 
 /** The level of the earth under a plan point: the terrain, or the river bed under the water. */
 export const earthTop = (x: number, s: number): number =>
@@ -150,7 +133,8 @@ export const buildDiorama = (): {
 
   const ground = new THREE.Group()
   ground.name = 'ground'
-  ground.add(buildTerrain())
+  const terrain = buildTerrain(groundOcclusion())
+  ground.add(terrain)
   if (context.water.length > 0) {
     const water = new THREE.Mesh(
       toPlan(new THREE.ShapeGeometry(context.water.map(shapeFrom)), WATER),
@@ -160,7 +144,9 @@ export const buildDiorama = (): {
     ground.add(water)
   }
 
-  const underside = buildUnderside(materials.groundUnderside)
+  // Keep the bottoms of buildings behind the terrain even with a distant depth buffer.
+  const underside = new THREE.Mesh(terrain.geometry, materials.groundUnderside)
+  underside.position.y = -1
   underside.name = 'underside'
   return { slab, ground, underside }
 }

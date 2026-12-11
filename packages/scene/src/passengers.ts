@@ -2,6 +2,7 @@ import { PLATFORM } from '@nova-oriente/model/dimensions'
 import { rowX } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { platformContacts } from './contact'
 import { InstanceBatch, unitBox, world } from './frame'
 import { platformLighting } from './materials'
 import { shade } from './shading'
@@ -61,6 +62,7 @@ export const buildPassengers = (): THREE.Group => {
     paint
   )
   const box = new InstanceBatch(unitBox, paint)
+  const contacts = platformContacts()
 
   const person = (
     at: THREE.Matrix4,
@@ -77,6 +79,15 @@ export const buildPassengers = (): THREE.Group => {
     for (const side of [-1, 1]) {
       const x = side * 0.115
       const kneeZ = seated ? 0.35 : side * 0.05
+      contacts.add(
+        at
+          .clone()
+          .multiply(
+            new THREE.Matrix4()
+              .makeScale(0.82, 1, 1.08)
+              .setPosition(x, 0, kneeZ + 0.05)
+          )
+      )
       part(
         limb,
         at,
@@ -107,6 +118,7 @@ export const buildPassengers = (): THREE.Group => {
 
   const x = rowX('O')
   const bench = pose(x - 0.5, 115.1, PLATFORM, Math.PI / 2)
+  contacts.add(bench.clone().scale(new THREE.Vector3(4.2, 1, 1.9)))
   for (const z of [-0.16, 0, 0.16]) {
     part(rounded, bench, '#986e4a', [0, 0.45, z], [2.2, 0.065, 0.14])
   }
@@ -133,6 +145,7 @@ export const buildPassengers = (): THREE.Group => {
 
   const group = new THREE.Group()
   group.add(
+    contacts.build(false),
     oval.build(),
     limb.build(),
     jacket.build(),

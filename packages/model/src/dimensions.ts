@@ -87,6 +87,8 @@ export const RAIL = PLATFORM - 0.76
  * axis 08).
  */
 export const DECK_SOFFIT = PLATFORM - 3.2
+/** Existing model estimate for the thinner slab beyond the central span. */
+export const APPROACH_SOFFIT = DECK_SOFFIT + 0.6
 
 /**
  * Each roof module is four planar glass facets that meet in valleys along the two axes through
@@ -106,6 +108,8 @@ export const ROOF_LOW = 36.9
 export const ROOF_TOP = 43.5
 /** Rise per metre of the roof facets in each axis direction. */
 export const ROOF_SLOPE = (ROOF_TOP - ROOF_LOW) / MODULE
+/** Spacing of the nested glazing bars in plan (C130), also the uprights in section 00 (C220). */
+export const GLAZING_PITCH = 0.75
 
 /**
  * The four branches of each column are circular arcs that leave the shaft vertically and meet the
@@ -142,6 +146,9 @@ export const ARCH_RIB_DEPTH = 1.8
  */
 export const ARCH_RIB_WIDTH_CROWN = 5
 export const ARCH_RIB_WIDTH_SPRING = 1.1
+/** Section 00 at the crown (C220): flat central strip and depth of the vertical edges. */
+export const ARCH_RIB_FLAT = 0.7
+export const ARCH_RIB_EDGE_DEPTH = 0.6
 /**
  * The base under each end of a rib: a triangle in the arch plane that fills the space between
  * the rib, the deck and the shaft of the last column. It runs 8.9 m in from the springing axis
@@ -155,6 +162,9 @@ export const ARCH_BASE_TOP = 27
  * phase C).
  */
 export const ARCH_HANGER_RANGE = 4
+/** Cable centres and outside diameter, read across on C220 and along on C120. */
+export const HANGER_SPACING = 0.7
+export const HANGER_DIAMETER = 0.08
 /**
  * X bracing between the ribs runs from +51.2 to +43.8 on the rib (section 00; 2025 set, C220:
  * +51.3 and +43.9).
@@ -207,22 +217,59 @@ export const RAIL_PROFILE: readonly (readonly [s: number, level: number])[] = [
 
 /**
  * Existing canopies outside the columns, by OpenStreetMap way id, with levels from the drawings.
- * The bus terminal and the façade lenses on the west side partly stand where the new deck strip
- * goes, so the model keeps the bus terminal only west of the new deck edge and the lenses only on
- * the east façade.
+ * The west side of the station changes where the new deck strip goes.
  */
 export const OSM_BUS_TERMINAL_ROOF = 884552859
 export const OSM_ENTRANCE_ROOF = 1318924211
-export const OSM_EAST_LENS_ROOFS = [1015870545, 1015870546] as const
-/** Bus terminal leaves: +17.3 at their edges, +19.9 along their middles (section 00). */
-export const BUS_ROOF_EDGE = 17.3
-export const BUS_ROOF_CROWN = 19.9
-/** East entrance vault: springs at +12.8, crown +17.65 (east elevation, axes 04 to 05). */
-export const ENTRANCE_SPRING = 12.8
+export const OSM_EAST_CANOPIES = [1015870545, 1015870546] as const
+/** A100–A120, island axes registered to OSM 884552859. Distances from axis 00 in metres. */
+const retained = { tip: 52.9, island: 46.2, outerFork: null }
+const extended = { tip: 71, outerFork: 46.7 }
+export const BUS_BAYS = [
+  { x: -161, ...retained },
+  { x: -137.85, ...retained },
+  { x: -114.65, ...retained },
+  { x: -91.45, ...extended, island: 69 },
+  { x: -68.3, ...extended, island: 70.5 }
+] as const
+/** A110, A120 and OSM 884552859. */
+export const BUS_TERMINAL = {
+  westPortal: -195.5,
+  eastPortal: -181.2,
+  eastEnd: -60.7,
+  spineHalfWidth: 7.4,
+  wingHalfWidth: 4.65,
+  taper: 15.8,
+  ribPitch: 1.5,
+  fork: 24.5
+} as const
+/** Entrance ridge from the station to the tip (A210, axis 00, and DGT MDS-50cm). */
 export const ENTRANCE_CROWN = 17.65
-/** Glass lenses on the east façade, seen in the east elevation between +11.7 and +16.9. */
-export const LENS_BOTTOM = 11.7
-export const LENS_TOP = 16.9
+export const ENTRANCE_TIP = 18.35
+/** Circular fit to the DGT surface across the vault at x = 65 m, and rib pitch on A120. */
+export const ENTRANCE_RADIUS = 24.5
+export const ENTRANCE_RIB_PITCH = 1.22
+
+/** East bays on axes 03 and 06. Levels and widths from A300, setbacks from A100–A120 and A210. */
+export const EAST_BAY = {
+  roofCrown: 17.55,
+  roofSpring: 14.2,
+  roofSetback: 1.5,
+  edgeSoffit: 18.1,
+  ribPitch: 0.9,
+  balconyHalfSpan: 15.3,
+  balconyProjection: 0.55,
+  balconySoffit: 11.7,
+  balconyEnd: 13.65,
+  parapet: 1.1,
+  gallerySetback: 2,
+  shopHalfSpan: 14.6,
+  shopSetback: 0.3,
+  shopDepth: 8.5,
+  stairWidth: 1.8,
+  stairRun: 8.5,
+  pierJoint: 12.2
+} as const
 
 /** Floor +1, the ticket hall (2025 set, A110: "Planta do nível +1, cota +14.00"). */
 export const CONCOURSE = 14
@@ -276,6 +323,9 @@ export const ZONE_C_END = -(ARCH_HALF_SPAN + 155.11)
  */
 export const WIND_SCREEN_HEIGHT = 5.6
 export const WIND_SCREEN_LEAN_DEG = 15
+/** Existing east screen, A300 elevation and A120 edge detail. */
+export const EAST_SCREEN_PANELS = 6
+export const EAST_SCREEN_PITCH = MODULE / 8
 
 /**
  * Concrete substructure of the 1998 station: five rows of twin arches under the track pairs,

@@ -17,32 +17,50 @@ export const segments = <T>(line: readonly T[]): [T, T][] => {
 export const edges = <T>(ring: readonly T[]): [T, T][] =>
   segments([...ring, ...ring.slice(0, 1)])
 
-const distanceToSegment = (
+const segmentFraction = (
   [px, py]: Point,
   [ax, ay]: Point,
   [bx, by]: Point
 ): number => {
   const dx = bx - ax
   const dy = by - ay
-  const t = Math.max(
+  return Math.max(
     0,
     Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))
   )
-  return Math.hypot(px - ax - t * dx, py - ay - t * dy)
 }
 
-export const distanceToRing = (p: Point, ring: readonly Point[]): number =>
-  edges(ring).reduce(
-    (best, [a, b]) => Math.min(best, distanceToSegment(p, a, b)),
-    Number.POSITIVE_INFINITY
+export const squaredDistanceToSegment = (p: Point, a: Point, b: Point) => {
+  const t = segmentFraction(p, a, b)
+  return (
+    (p[0] - a[0] - t * (b[0] - a[0])) ** 2 +
+    (p[1] - a[1] - t * (b[1] - a[1])) ** 2
   )
+}
+
+export const distanceToRing = (p: Point, ring: readonly Point[]): number => {
+  let a = ring.at(-1)
+  if (!a) return Number.POSITIVE_INFINITY
+  let best = Number.POSITIVE_INFINITY
+  for (const b of ring) {
+    best = Math.min(best, squaredDistanceToSegment(p, a, b))
+    a = b
+  }
+  return Math.sqrt(best)
+}
+
+export const crossingX = (y: number, [ax, ay]: Point, [bx, by]: Point) =>
+  ay > y !== by > y ? ax + ((bx - ax) * (y - ay)) / (by - ay) : null
 
 /** Even–odd rule, so a point exactly on an edge can fall either way. */
 export const inside = ([px, py]: Point, ring: readonly Point[]): boolean => {
   let result = false
-  for (const [[xi, yi], [xj, yj]] of edges(ring)) {
-    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi)
-      result = !result
+  let a = ring.at(-1)
+  if (!a) return false
+  for (const b of ring) {
+    const x = crossingX(py, a, b)
+    if (x !== null && px < x) result = !result
+    a = b
   }
   return result
 }

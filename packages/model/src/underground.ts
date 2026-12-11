@@ -173,9 +173,6 @@ export const ROOMS: Room[] = [
   }
 ]
 
-/** Stairs from the bus gallery up to the five bus bays, A to E (OSM steps, level -1 to 0). */
-export const BUS_BAY_STAIRS_X = [-68, -91, -115, -138, -161] as const
-
 /** Metro track centres at the platforms (OSM stop positions). */
 export const METRO_TRACKS_X = [-46.6, -43.6] as const
 /** Standard gauge (OSM gauge=1435 on the Red Line). */

@@ -117,13 +117,13 @@ export const roofHeight = (dx: number, ds: number): number =>
 /** Branch arc: leaves the shaft vertically, meets the neighbour's branch at the module edge. */
 const branchSweep = ((90 - BRANCH_APEX_ANGLE_DEG) * Math.PI) / 180
 export const BRANCH_RADIUS = HALF_MODULE / (1 - Math.cos(branchSweep))
-const BRANCH_BASE = BRANCH_APEX - BRANCH_RADIUS * Math.sin(branchSweep)
+export const BRANCH_BASE = BRANCH_APEX - BRANCH_RADIUS * Math.sin(branchSweep)
 
-/** Point on a branch at sweep angle phi (0 at the shaft axis, branchSweep at the apex). */
-export const branchPoint = (phi: number) => ({
-  offset: BRANCH_RADIUS * (1 - Math.cos(phi)),
-  height: BRANCH_BASE + BRANCH_RADIUS * Math.sin(phi)
-})
+export const branchAngle = (reach: number) =>
+  Math.acos(1 - reach / BRANCH_RADIUS)
+
+export const branchHeightAt = (offset: number) =>
+  BRANCH_BASE + BRANCH_RADIUS * Math.sin(branchAngle(offset))
 
 /** Arch rib centreline height at along-track position s (parabola through both springings). */
 const archCentreRise = ARCH_CROWN_TOP - ARCH_RIB_DEPTH / 2 - ARCH_SPRING

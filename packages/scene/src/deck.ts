@@ -1,5 +1,9 @@
 import {
+  APPROACH_SOFFIT,
   DECK_SOFFIT,
+  EAST_BAY,
+  EAST_SCREEN_PANELS,
+  EAST_SCREEN_PITCH,
   EXISTING_DECK_EAST,
   EXISTING_DECK_HALF_LENGTH,
   EXISTING_DECK_WEST,
@@ -114,13 +118,23 @@ const platformOutline = (
 }
 
 const buildTrackLevel = (group: THREE.Group) => {
+  const edge = EXISTING_DECK_EAST - EAST_BAY.roofSetback
   group.add(
     box(
       EXISTING_DECK_WEST,
-      EXISTING_DECK_EAST,
+      edge,
       -EXISTING_DECK_HALF_LENGTH,
       EXISTING_DECK_HALF_LENGTH,
       DECK_SOFFIT,
+      DECK_TOP,
+      materials.concrete
+    ),
+    box(
+      edge,
+      EXISTING_DECK_EAST,
+      -EXISTING_DECK_HALF_LENGTH,
+      EXISTING_DECK_HALF_LENGTH,
+      EAST_BAY.edgeSoffit,
       DECK_TOP,
       materials.concrete
     ),
@@ -129,7 +143,7 @@ const buildTrackLevel = (group: THREE.Group) => {
       EXISTING_DECK_EAST,
       ZONE_C_END,
       -EXISTING_DECK_HALF_LENGTH,
-      DECK_SOFFIT + 0.6,
+      APPROACH_SOFFIT,
       DECK_TOP,
       materials.concrete
     ),
@@ -138,7 +152,7 @@ const buildTrackLevel = (group: THREE.Group) => {
       EXISTING_DECK_EAST,
       EXISTING_DECK_HALF_LENGTH,
       ZONE_B_END,
-      DECK_SOFFIT + 0.6,
+      APPROACH_SOFFIT,
       DECK_TOP,
       materials.concrete
     ),
@@ -236,10 +250,30 @@ const buildWindScreens = (group: THREE.Group) => {
       world(topX, ZONE_C_END, top)
     )
     group.add(new THREE.Mesh(geometryFrom(positions), materials.screen))
-    for (let s = ZONE_C_END; s <= ZONE_B_END; s += 4.25) {
-      ;(isNew ? postsNew : posts).add(
+    const batch = isNew ? postsNew : posts
+    for (
+      let s = ZONE_C_END;
+      s <= ZONE_B_END;
+      s += isNew ? 4.25 : EAST_SCREEN_PITCH
+    ) {
+      batch.add(
         memberMatrix(world(edge, s, DECK_TOP), world(topX, s, top), 0.14, 0.22)
       )
+    }
+    if (!isNew) {
+      for (let i = 0; i <= EAST_SCREEN_PANELS; i++) {
+        const t = i / EAST_SCREEN_PANELS
+        const x = THREE.MathUtils.lerp(edge, topX, t)
+        const z = THREE.MathUtils.lerp(PLATFORM, top, t)
+        batch.add(
+          memberMatrix(
+            world(x, ZONE_C_END, z),
+            world(x, ZONE_B_END, z),
+            0.07,
+            0.07
+          )
+        )
+      }
     }
   }
   group.add(posts.build(), postsNew.build())
@@ -330,7 +364,7 @@ const buildSubstructure = (group: THREE.Group) => {
       boxMatrix(
         [DECK_WEST, EXISTING_DECK_EAST],
         [s - 1.2, s + 1.2],
-        [DECK_SOFFIT - 1, DECK_SOFFIT + 0.6]
+        [DECK_SOFFIT - 1, APPROACH_SOFFIT]
       )
     )
     for (let x = DECK_WEST + 5; x < EXISTING_DECK_EAST - 3; x += 17) {

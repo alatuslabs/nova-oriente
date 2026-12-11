@@ -1,8 +1,7 @@
 import context from '@nova-oriente/context/context.json'
-import { GROUND } from '@nova-oriente/model/dimensions'
+import { BUS_BAYS, GROUND } from '@nova-oriente/model/dimensions'
 import type { PlanPoint } from '@nova-oriente/model/layout'
 import {
-  BUS_BAY_STAIRS_X,
   LEVEL_MINUS_2,
   LEVEL_MINUS_3,
   LEVEL_MINUS_4,
@@ -24,7 +23,6 @@ import {
   boxMatrix,
   geometryFrom,
   InstanceBatch,
-  memberMatrix,
   shapeFrom,
   toPlan,
   toPoints,
@@ -34,6 +32,8 @@ import {
 import { straightRoute, Train } from './life'
 import { materials } from './materials'
 import { shade } from './shading'
+import { stairFlight } from './stair-flight'
+import { terrainAt } from './terrain'
 
 const tunnelLines: PlanPoint[][] = [
   toPoints(context.metroTunnels.south),
@@ -277,45 +277,16 @@ const tunnels = (group: THREE.Group) => {
 const stairs = (group: THREE.Group) => {
   const batch = new InstanceBatch(unitBox, floorMaterial(FLOOR_COLORS.stairs))
   const rails = new InstanceBatch(unitBox, materials.steelExisting)
-  const flight = (
-    a: [number, number, number],
-    b: [number, number, number],
-    width: number
-  ) => {
-    const start = world(...a)
-    const end = world(...b)
-    const steps = Math.ceil((end.y - start.y) / 0.175)
-    const rise = (end.y - start.y) / steps
-    for (let i = 0; i < steps; i++) {
-      const p = start.clone().lerp(end, i / steps)
-      const q = start.clone().lerp(end, (i + 1) / steps)
-      p.y = q.y = q.y - rise / 2
-      batch.add(memberMatrix(p, q, width, rise + 0.04))
-    }
-    const lateral = new THREE.Vector3(
-      end.z - start.z,
-      0,
-      start.x - end.x
-    ).normalize()
-    for (const side of [-1, 1]) {
-      const offset = lateral.clone().multiplyScalar(side * (width / 2 - 0.08))
-      const low = start.clone().add(offset)
-      const high = end.clone().add(offset)
-      for (let i = 0; i <= steps; i += 4) {
-        const foot = low.clone().lerp(high, i / steps)
-        rails.add(
-          memberMatrix(foot, foot.clone().setY(foot.y + 0.95), 0.05, 0.05)
-        )
-      }
-      low.y += 0.95
-      high.y += 0.95
-      rails.add(memberMatrix(low, high, 0.08, 0.08))
-    }
+  const flight = (...args: Parameters<typeof stairFlight>) => {
+    const parts = stairFlight(...args)
+    for (const tread of parts.treads) batch.add(tread)
+    for (const rail of parts.rails) rails.add(rail)
   }
   // From the bus gallery up to each bus bay, both sides of the gallery (OSM steps).
-  for (const x of BUS_BAY_STAIRS_X) {
+  for (const { x } of BUS_BAYS) {
     for (const side of [-1, 1]) {
-      flight([x, side * 7.5, LEVEL_MINUS_2], [x, side * 20, GROUND], 2.6)
+      const s = side * 20
+      flight([x, side * 7.5, LEVEL_MINUS_2], [x, s, terrainAt(x, s)], 2.6)
     }
   }
   // From the Metro platforms up to the ticket hall, at both ends of each platform (OSM).

@@ -1,8 +1,9 @@
 // The ground of the square: the DGT terrain model, with the OSM street surfaces drawn on it.
 
 import context from '@nova-oriente/context/context.json'
+import { BUS_BAYS, BUS_TERMINAL } from '@nova-oriente/model/dimensions'
 import { DIORAMA } from '@nova-oriente/model/diorama'
-import { groundCeiling } from '@nova-oriente/model/earthworks'
+import { terrainLevel } from '@nova-oriente/model/earthworks'
 import type { PlanPoint } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
 import { toPoints, world } from './frame'
@@ -21,11 +22,7 @@ const nodeS = (j: number) => DIORAMA.south + j * step
 const surveyed = decimetres.map((v) => (v === null ? null : v / 10))
 const built = surveyed.map((level, k) => {
   if (level === null) return null
-  const ceiling = groundCeiling(
-    nodeX(k % columns),
-    nodeS(Math.floor(k / columns))
-  )
-  return ceiling === null ? level : Math.min(level, ceiling)
+  return terrainLevel(nodeX(k % columns), nodeS(Math.floor(k / columns)), level)
 })
 
 /** Terrain level at grid node (i, j), or null over the water. */
@@ -80,6 +77,49 @@ const PAVING = '#ddd6c6'
 /** Pixels per metre of the street texture. */
 const TEXTURE_SCALE = 3
 
+/** A100, level 0. The proposed forecourt replaces the existing OSM service roads. */
+const busForecourt = (g: CanvasRenderingContext2D) => {
+  g.save()
+  g.translate(-DIORAMA.west * TEXTURE_SCALE, DIORAMA.north * TEXTURE_SCALE)
+  g.scale(TEXTURE_SCALE, -TEXTURE_SCALE)
+  g.fillStyle = ROADS.service.color
+  g.beginPath()
+  g.moveTo(-179, -57)
+  g.lineTo(-108, -59)
+  g.lineTo(-108, -72)
+  g.lineTo(-57, -74)
+  g.lineTo(-57, 72)
+  g.lineTo(-108, 68)
+  g.lineTo(-108, 59)
+  g.lineTo(-179, 56)
+  g.fill()
+  const { fork } = BUS_TERMINAL
+  g.fillStyle = PAVING
+  for (const { x, island, outerFork } of BUS_BAYS) {
+    g.beginPath()
+    if (outerFork) {
+      g.roundRect(x - 5, -island, 10, 2 * island, 5)
+    } else {
+      g.moveTo(x - 5, -fork)
+      g.lineTo(x - 5, fork)
+      g.lineTo(x - 2.6, island - 2.6)
+      g.arc(x, island - 2.6, 2.6, Math.PI, 0, true)
+      g.lineTo(x + 5, fork)
+      g.lineTo(x + 5, -fork)
+      g.lineTo(x + 2.6, 2.6 - island)
+      g.arc(x, 2.6 - island, 2.6, 0, -Math.PI, true)
+    }
+    g.fill()
+    if (!outerFork) {
+      for (const side of [-1, 1]) {
+        for (let s = island + 0.5; s < 56; s += 1)
+          g.fillRect(x - 2.5, side * s, 5, side * 0.5)
+      }
+    }
+  }
+  g.restore()
+}
+
 /** The OSM street surfaces drawn from above, in the order they cover each other. */
 const streetTexture = (): THREE.CanvasTexture => {
   const width = DIORAMA.east - DIORAMA.west
@@ -125,6 +165,7 @@ const streetTexture = (): THREE.CanvasTexture => {
         g.stroke()
       }
     }
+    busForecourt(g)
   }
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
@@ -132,15 +173,14 @@ const streetTexture = (): THREE.CanvasTexture => {
   return texture
 }
 
-/** A grid over the square at the terrain nodes, `offset` metres off the terrain. */
-const terrainGeometry = (offset: number): THREE.BufferGeometry => {
+const terrainGeometry = (): THREE.BufferGeometry => {
   const positions: number[] = []
   const uvs: number[] = []
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < columns; i++) {
       const x = Math.min(DIORAMA.east, nodeX(i))
       const s = Math.min(DIORAMA.north, nodeS(j))
-      const v = world(x, s, (node(i, j) ?? RIVERBED) + offset)
+      const v = world(x, s, node(i, j) ?? RIVERBED)
       positions.push(v.x, v.y, v.z)
       uvs.push(
         (x - DIORAMA.west) / (DIORAMA.east - DIORAMA.west),
@@ -170,36 +210,14 @@ const terrainGeometry = (offset: number): THREE.BufferGeometry => {
   return geometry
 }
 
-export const groundMaterial = new THREE.MeshStandardMaterial({ roughness: 1 })
-
 /** The terrain with its street surfaces. */
-export const buildTerrain = (): THREE.Mesh => {
-  groundMaterial.map = streetTexture()
-  const mesh = new THREE.Mesh(terrainGeometry(0), groundMaterial)
+export const buildTerrain = (aoMap: THREE.Texture): THREE.Mesh => {
+  const material = new THREE.MeshStandardMaterial({
+    roughness: 1,
+    aoMap,
+    map: streetTexture()
+  })
+  const mesh = new THREE.Mesh(terrainGeometry(), material)
   mesh.receiveShadow = true
   return mesh
-}
-
-/**
- * How far below the terrain its underside lies. Buildings and columns end at the terrain, and
- * from far off the depth buffer cannot tell a few centimetres apart, so a metre keeps their
- * bottoms behind the underside.
- */
-const UNDERSIDE_DEPTH = 1
-
-/** The terrain seen from below, facing down, so it hides the city above. */
-export const buildUnderside = (material: THREE.Material): THREE.Mesh => {
-  const geometry = terrainGeometry(-UNDERSIDE_DEPTH)
-  const index = geometry.getIndex()
-  if (index) {
-    const flipped = Array.from(index.array)
-    for (let k = 0; k < flipped.length; k += 3) {
-      const b = flipped[k + 1] ?? 0
-      flipped[k + 1] = flipped[k + 2] ?? 0
-      flipped[k + 2] = b
-    }
-    geometry.setIndex(flipped)
-    geometry.computeVertexNormals()
-  }
-  return new THREE.Mesh(geometry, material)
 }

@@ -41,7 +41,7 @@ const FRAGMENT = /* glsl */ `
     vec3 cloud = texture2D( panorama, vec2( longitude, latitude ) ).rgb;
     // By night the clouds show only faintly in the moonlight, over the drawn night sky.
     vec3 photo = mix( cloud * vec3( 1.18, 1.12, 1.05 ), sky + cloud * vec3( 0.02, 0.026, 0.045 ), nightfall );
-    sky = mix( sky, photo, photographed );
+    sky = mix( sky, photo, photographed * 0.72 );
     vec3 color = mix( sky, ground, smoothstep( 0.0, 0.12, - d.y ) );
     float near = max( dot( d, toward ), 0.0 );
     color += halo * ( 0.5 * pow( near, 5.0 ) + 0.4 * pow( near, 60.0 ) ) + disc * smoothstep( 0.99955, 0.9997, near );
@@ -76,7 +76,8 @@ export class SkyDome {
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
-    radius: number
+    radius: number,
+    invalidate: () => void
   ) {
     const photographed = { value: 0 }
     const panorama = new THREE.TextureLoader().load(
@@ -84,6 +85,7 @@ export class SkyDome {
       () => {
         photographed.value = 1
         this.reflect()
+        invalidate()
       }
     )
     panorama.colorSpace = THREE.SRGBColorSpace

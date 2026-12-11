@@ -22,11 +22,12 @@
 import { join } from 'node:path'
 import {
   AXIS_00_NORTH,
+  BUS_TERMINAL,
   EXISTING_DECK_EAST,
   ORIGIN_LAT,
   ORIGIN_LON,
   OSM_BUS_TERMINAL_ROOF,
-  OSM_EAST_LENS_ROOFS,
+  OSM_EAST_CANOPIES,
   OSM_ENTRANCE_ROOF,
   TRACK_BEARING_DEG,
   ZONE_B_END,
@@ -369,14 +370,14 @@ const wayRing = (id: number): Point[] => {
 }
 
 const stationRoofs = {
-  busTerminal: clipHalf(
+  westEntrance: clipHalf(
     wayRing(OSM_BUS_TERMINAL_ROOF),
     0,
-    DECK_WEST - 1,
+    BUS_TERMINAL.westPortal,
     'below'
   ),
   entrance: wayRing(OSM_ENTRANCE_ROOF),
-  eastLenses: OSM_EAST_LENS_ROOFS.map(wayRing)
+  eastCanopies: OSM_EAST_CANOPIES.map(wayRing)
 }
 
 // OSM API map extracts: nodes and ways merged across files, each way once.

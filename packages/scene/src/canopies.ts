@@ -2,279 +2,88 @@
 
 import context from '@nova-oriente/context/context.json'
 import {
-  BUS_ROOF_CROWN,
-  BUS_ROOF_EDGE,
   ENTRANCE_CROWN,
-  ENTRANCE_SPRING,
-  EXISTING_DECK_EAST,
-  GROUND,
-  LENS_BOTTOM,
-  LENS_TOP
+  ENTRANCE_RADIUS,
+  ENTRANCE_RIB_PITCH,
+  ENTRANCE_TIP,
+  EXISTING_DECK_EAST
 } from '@nova-oriente/model/dimensions'
 import type { PlanPoint } from '@nova-oriente/model/layout'
-import { distanceToRing, edges, inside } from '@nova-oriente/model/polygon'
+import { crossingX, edges, segments } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
+import { buildBusTerminal } from './bus-terminal'
+import { buildEastBays } from './east-bays'
 import {
   geometryFrom,
   InstanceBatch,
   memberMatrix,
   toPoints,
   unitBox,
-  unitRod,
   world
 } from './frame'
 import { materials } from './materials'
 
-const meshFrom = (
-  positions: number[],
-  material: THREE.Material
-): THREE.Mesh => {
-  const mesh = new THREE.Mesh(geometryFrom(positions), material)
-  mesh.receiveShadow = true
-  mesh.renderOrder = 2
-  return mesh
-}
-
-/** Half the width of a bus terminal leaf, from the OSM outline (9.3 m). */
-const LEAF_HALF_WIDTH = 4.65
-const GRID = 0.8
-
-/**
- * Bus terminal: one glass surface over the OSM outline, arched across every leaf and along the
- * spine by its distance from the nearest edge, on columns down the middle of each leaf.
- */
-const busTerminal = (group: THREE.Group, ring: PlanPoint[]) => {
-  const xs = ring.map((p) => p[0])
-  const ss = ring.map((p) => p[1])
-  const x0 = Math.min(...xs)
-  const s0 = Math.min(...ss)
-  const nx = Math.ceil((Math.max(...xs) - x0) / GRID)
-  const ns = Math.ceil((Math.max(...ss) - s0) / GRID)
-  const heights = new Map<number, number>()
-  const heightAt = (i: number, j: number) => {
-    const key = i * (ns + 1) + j
-    const known = heights.get(key)
-    if (known !== undefined) return known
-    const p: PlanPoint = [x0 + i * GRID, s0 + j * GRID]
-    const d = inside(p, ring) ? distanceToRing(p, ring) : 0
-    const t = Math.min(1, d / LEAF_HALF_WIDTH)
-    const z =
-      BUS_ROOF_EDGE +
-      (BUS_ROOF_CROWN - BUS_ROOF_EDGE) * Math.sqrt(1 - (1 - t) ** 2)
-    heights.set(key, z)
-    return z
-  }
-  const positions: number[] = []
-  const vertex = (i: number, j: number) => {
-    const v = world(x0 + i * GRID, s0 + j * GRID, heightAt(i, j))
-    positions.push(v.x, v.y, v.z)
-  }
-  for (let i = 0; i < nx; i++) {
-    for (let j = 0; j < ns; j++) {
-      if (!inside([x0 + (i + 0.5) * GRID, s0 + (j + 0.5) * GRID], ring))
-        continue
-      vertex(i, j)
-      vertex(i + 1, j)
-      vertex(i + 1, j + 1)
-      vertex(i, j)
-      vertex(i + 1, j + 1)
-      vertex(i, j + 1)
-    }
-  }
-  group.add(meshFrom(positions, materials.glassExisting))
-
-  const steel = new InstanceBatch(unitBox, materials.steelExisting)
-  for (const [a, b] of edges(ring)) {
-    steel.add(
-      memberMatrix(
-        world(a[0], a[1], BUS_ROOF_EDGE - 0.2),
-        world(b[0], b[1], BUS_ROOF_EDGE - 0.2),
-        0.35,
-        0.5
-      )
-    )
-  }
-  const columns: PlanPoint[] = []
-  for (let x = x0; x <= x0 + nx * GRID; x += 1) {
-    for (let s = s0; s <= s0 + ns * GRID; s += 1) {
-      const p: PlanPoint = [x, s]
-      if (!inside(p, ring) || distanceToRing(p, ring) < LEAF_HALF_WIDTH - 0.7)
-        continue
-      if (columns.some((c) => Math.hypot(c[0] - x, c[1] - s) < 12)) continue
-      columns.push(p)
-    }
-  }
-  const rods = new InstanceBatch(unitRod, materials.steelExisting)
-  for (const [x, s] of columns) {
-    rods.add(
-      memberMatrix(
-        world(x, s, GROUND),
-        world(x, s, BUS_ROOF_CROWN - 0.3),
-        0.6,
-        0.6
-      )
-    )
-  }
-  group.add(steel.build(), rods.build())
-}
-
-const spanAt = (ring: PlanPoint[], x: number): [number, number] | null => {
-  const hits: number[] = []
-  for (const [a, b] of edges(ring)) {
-    if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) {
-      hits.push(a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]))
-    }
-  }
-  return hits.length >= 2 ? [Math.min(...hits), Math.max(...hits)] : null
-}
-
 const entrance = (group: THREE.Group, ring: PlanPoint[]) => {
-  const tip = Math.max(...ring.map((p) => p[0]))
-  const sections: { x: number; low: number; high: number }[] = []
-  for (let x = EXISTING_DECK_EAST + 0.01; x < tip; x += 0.75) {
-    const span = spanAt(ring, x)
-    if (span) sections.push({ x, low: span[0], high: span[1] })
-  }
-  const widest = Math.max(...sections.map((c) => c.high - c.low))
-  const across = 16
-  const point = (c: (typeof sections)[number], k: number) => {
-    const t = (2 * k) / across - 1
-    const rise =
-      (ENTRANCE_CROWN - ENTRANCE_SPRING) * Math.sqrt((c.high - c.low) / widest)
-    return world(
-      c.x,
-      (c.low + c.high) / 2 + (t * (c.high - c.low)) / 2,
-      ENTRANCE_SPRING + rise * Math.sqrt(1 - t * t)
+  const root = EXISTING_DECK_EAST
+  const tip = Math.max(...ring.map(([x]) => x))
+  const outline = edges(ring)
+  const point = (x: number, s: number) => {
+    const crown = THREE.MathUtils.lerp(
+      ENTRANCE_CROWN,
+      ENTRANCE_TIP,
+      (x - root) / (tip - root)
     )
-  }
-  const positions: number[] = []
-  for (let i = 1; i < sections.length; i++) {
-    const a = sections[i - 1]
-    const b = sections[i]
-    if (!a || !b) continue
-    for (let k = 0; k < across; k++) {
-      for (const v of [
-        point(a, k),
-        point(b, k),
-        point(b, k + 1),
-        point(a, k),
-        point(b, k + 1),
-        point(a, k + 1)
-      ]) {
-        positions.push(v.x, v.y, v.z)
-      }
-    }
-  }
-  group.add(meshFrom(positions, materials.glassExisting))
-
-  const steel = new InstanceBatch(unitBox, materials.steelExisting)
-  sections.forEach((c, i) => {
-    if (i % 4 === 0) {
-      for (let k = 0; k < across; k++) {
-        steel.add(memberMatrix(point(c, k), point(c, k + 1), 0.18, 0.35))
-      }
-    }
-    const next = sections[i + 1]
-    if (!next) return
-    for (const k of [0, across / 2, across]) {
-      steel.add(memberMatrix(point(c, k), point(next, k), 0.25, 0.4))
-    }
-  })
-  const rods = new InstanceBatch(unitRod, materials.steelExisting)
-  sections.forEach((c, i) => {
-    if (i % 10 !== 5) return
-    for (const s of [c.low, c.high]) {
-      rods.add(
-        memberMatrix(
-          world(c.x, s, GROUND),
-          world(c.x, s, ENTRANCE_SPRING),
-          0.4,
-          0.4
-        )
-      )
-    }
-  })
-  group.add(steel.build(), rods.build())
-}
-
-const lens = (group: THREE.Group, ring: PlanPoint[]) => {
-  const ss = ring.map((p) => p[1])
-  const low = Math.min(...ss)
-  const high = Math.max(...ss)
-  const centre = (low + high) / 2
-  const half = (high - low) / 2
-  const bulge = Math.max(...ring.map((p) => p[0])) - EXISTING_DECK_EAST
-  const mid = (LENS_TOP + LENS_BOTTOM) / 2
-  const halfHeight = (LENS_TOP - LENS_BOTTOM) / 2
-  /** Surface point for a position (s, z) inside the lens outline seen face-on. */
-  const at = (s: number, z: number) => {
-    const t = Math.max(-1, Math.min(1, (s - centre) / half))
-    const width = Math.sqrt(1 - t * t)
-    const q =
-      width > 0
-        ? Math.max(-1, Math.min(1, (z - mid) / (halfHeight * width)))
-        : 0
     return world(
-      EXISTING_DECK_EAST + bulge * width * Math.sqrt(1 - q * q),
+      x,
       s,
-      z
+      crown - ENTRANCE_RADIUS + Math.sqrt(ENTRANCE_RADIUS ** 2 - s ** 2)
     )
   }
-  const positions: number[] = []
-  const nt = 32
-  const nq = 12
-  const grid = (i: number, j: number) => {
-    const t = (2 * i) / nt - 1
-    const q = (2 * j) / nq - 1
-    return at(centre + t * half, mid + q * halfHeight * Math.sqrt(1 - t * t))
-  }
-  for (let i = 0; i < nt; i++) {
-    for (let j = 0; j < nq; j++) {
-      for (const v of [
-        grid(i, j),
-        grid(i + 1, j),
-        grid(i + 1, j + 1),
-        grid(i, j),
-        grid(i + 1, j + 1),
-        grid(i, j + 1)
-      ]) {
-        positions.push(v.x, v.y, v.z)
-      }
-    }
-  }
-  group.add(meshFrom(positions, materials.glassExisting))
-
   const steel = new InstanceBatch(unitBox, materials.steelExisting)
-  for (let k = 1; k < 12; k++) {
-    const phi = (Math.PI * k) / 12
-    const rim: PlanPoint = [
-      centre + half * Math.cos(phi),
-      mid + halfHeight * Math.sin(phi)
-    ]
-    const steps = 10
-    for (let n = 0; n < steps; n++) {
-      const u0 = n / steps
-      const u1 = (n + 1) / steps
-      const p0 = at(
-        centre + (rim[0] - centre) * u0,
-        LENS_BOTTOM + (rim[1] - LENS_BOTTOM) * u0
-      )
-      const p1 = at(
-        centre + (rim[0] - centre) * u1,
-        LENS_BOTTOM + (rim[1] - LENS_BOTTOM) * u1
-      )
-      steel.add(memberMatrix(p0, p1, 0.12, 0.2))
+  const glass: number[] = []
+  // A120: the ribs run out from the station and terminate at the curved perimeter.
+  const extent = Math.max(...ring.map(([, s]) => Math.abs(s)))
+  const count = Math.floor(extent / ENTRANCE_RIB_PITCH)
+  const bars = Array.from(
+    { length: count * 2 + 1 },
+    (_, i) => (i - count) * ENTRANCE_RIB_PITCH
+  )
+  const stations = new Set([...ring.map(([, s]) => s), ...bars])
+  const sections = [...stations]
+    .sort((a, b) => a - b)
+    .map((s) => {
+      const hits = ring.filter((p) => p[1] === s).map((p) => p[0])
+      for (const [a, b] of outline) {
+        const x = crossingX(s, a, b)
+        if (x !== null) hits.push(x)
+      }
+      const a = point(Math.min(...hits), s)
+      const b = point(Math.max(...hits), s)
+      if (bars.includes(s)) steel.add(memberMatrix(a, b, 0.16, 0.3))
+      return { a, b }
+    })
+  for (const [left, right] of segments(sections)) {
+    if (!left.a.equals(left.b)) {
+      for (const p of [left.a, left.b, right.b]) glass.push(p.x, p.y, p.z)
     }
+    if (!right.a.equals(right.b)) {
+      for (const p of [left.a, right.b, right.a]) glass.push(p.x, p.y, p.z)
+    }
+    steel.add(memberMatrix(left.b, right.b, 0.24, 0.34))
+    steel.add(memberMatrix(left.a, right.a, 0.24, 0.34))
   }
-  group.add(steel.build())
+  const panes = new THREE.Mesh(geometryFrom(glass), materials.glassExisting)
+  panes.receiveShadow = true
+  panes.renderOrder = 2
+  group.add(panes, steel.build())
 }
 
 export const buildCanopies = (): THREE.Group => {
   const group = new THREE.Group()
   group.name = 'canopies'
   const roofs = context.stationRoofs
-  busTerminal(group, toPoints(roofs.busTerminal))
+  group.add(buildBusTerminal(toPoints(roofs.westEntrance)))
   entrance(group, toPoints(roofs.entrance))
-  for (const ring of roofs.eastLenses) lens(group, toPoints(ring))
+  group.add(buildEastBays(roofs.eastCanopies.map(toPoints)))
   return group
 }

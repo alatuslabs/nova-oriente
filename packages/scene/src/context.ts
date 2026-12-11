@@ -3,11 +3,18 @@
 
 import context from '@nova-oriente/context/context.json'
 import {
+  EXISTING_DECK_EAST,
+  ZONE_B_END,
+  ZONE_C_END
+} from '@nova-oriente/model/dimensions'
+import { DIORAMA } from '@nova-oriente/model/diorama'
+import {
   BALLAST_HALF_WIDTH,
   distanceToTrack,
   groundCeiling,
   inWorks
 } from '@nova-oriente/model/earthworks'
+import { DECK_WEST } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { shapeFrom, toPlan, toPoints, world } from './frame'
@@ -49,7 +56,7 @@ const hash = (x: number, s: number) => {
   return h - Math.floor(h)
 }
 
-const CROWNS = ['#6f8f55', '#7d9a5c', '#62834f', '#88a266', '#728c4e']
+const CROWNS = ['#597764', '#738d65', '#41664e', '#93a474', '#6b8052']
 
 /** Half the width of the ballast and the widest crown: closer to a track, a crown hangs over it. */
 const CROWN_RADIUS = 2.2
@@ -61,6 +68,53 @@ const standing = context.trees.filter(
   ([x = 0, s = 0]) =>
     groundCeiling(x, s) === null && distanceToTrack([x, s]) > TRACK_CLEARANCE
 )
+
+// Bake the loss of diffuse skylight from the same footprints as the visible model.
+export const groundOcclusion = (): THREE.CanvasTexture => {
+  const canvas = document.createElement('canvas')
+  canvas.width = DIORAMA.east - DIORAMA.west
+  canvas.height = DIORAMA.north - DIORAMA.south
+  const g = canvas.getContext('2d')
+  if (!g) throw new Error('Cannot draw the ground occlusion map')
+  g.fillStyle = 'white'
+  g.fillRect(0, 0, canvas.width, canvas.height)
+  g.setTransform(1, 0, 0, -1, -DIORAMA.west, DIORAMA.north)
+  g.lineJoin = 'round'
+  const footprints = new Path2D()
+  for (const b of kept) {
+    if (b.top <= b.base) continue
+    const [start, ...rest] = toPoints(b.footprint)
+    if (!start) continue
+    footprints.moveTo(...start)
+    for (const p of rest) footprints.lineTo(...p)
+    footprints.closePath()
+  }
+  const deck = new Path2D()
+  deck.rect(
+    DECK_WEST,
+    ZONE_C_END,
+    EXISTING_DECK_EAST - DECK_WEST,
+    ZONE_B_END - ZONE_C_END
+  )
+  g.fillStyle = 'rgba(0,0,0,0.64)'
+  g.fill(deck)
+  for (const width of [22, 14, 9, 6, 4, 2]) {
+    g.lineWidth = width
+    g.strokeStyle = 'rgba(0,0,0,0.15)'
+    g.stroke(footprints)
+    g.strokeStyle = 'rgba(0,0,0,0.09)'
+    g.stroke(deck)
+  }
+  for (const [x = 0, s = 0] of standing) {
+    const r = CROWN_RADIUS + hash(x, s) * CROWN_SPREAD
+    const shade = g.createRadialGradient(x, s, 0, x, s, 1.6 * r)
+    shade.addColorStop(0, 'rgba(0,0,0,0.7)')
+    shade.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = shade
+    g.fillRect(x - 2 * r, s - 2 * r, 4 * r, 4 * r)
+  }
+  return new THREE.CanvasTexture(canvas)
+}
 
 const trees = (group: THREE.Group) => {
   const count = standing.length
