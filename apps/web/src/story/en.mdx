@@ -1,57 +1,45 @@
-import { GROUND, PLATFORM } from '@nova-oriente/model/dimensions'
-import { level } from '@nova-oriente/model/format'
+import { ARCH_CROWN_TOP, GROUND, PLATFORM } from '@nova-oriente/model/dimensions'
+import { level, metres } from '@nova-oriente/model/format'
 import DimensionTable from '../components/DimensionTable.astro'
 import Viewer from '../components/Viewer.astro'
 
 <Viewer />
 
-Infraestruturas de Portugal plans to widen the Gare do Oriente in Lisbon for high-speed rail, from 8 tracks to 11, and to renovate the existing station. In February 2024 it awarded the design to Santiago Calatrava's office, which designed the station for Expo 98.
+Infraestruturas de Portugal plans to widen Lisbon's Gare do Oriente from 8 tracks to 11 for high-speed rail and renovate the existing station. In February 2024 it <a href="https://eco.sapo.pt/2024/02/16/projeto-de-renovacao-da-gare-do-oriente-para-a-alta-velocidade-vai-custar-85-milhoes/" hreflang="pt">awarded the expansion</a> to [Santiago Calatrava's office](https://calatrava.com/projects/oriente-station-lisboa.html), which designed the station for Expo 98.
 
-## The station
+The three new tracks and two 420&nbsp;m platforms sit on the west side of the station, where they run past the 1998 platforms at both ends under two new rows of branching steel columns. Because they lie directly above the Red Line Metro station, building foundations beside the Metro tracks would close one Metro platform at a time. That worked in the 2011 proposal, when Oriente was the end of the line, but not once trains continued past it. The 2025 design puts the foundations on either side of the Metro station and carries the deck across the 220&nbsp;m span on two steel arches. Four cables hang each central column from the arch above.
 
-The 1998 roof stands on rows of steel columns that branch out at the top to carry the glass. The expansion adds two rows of these columns on the west side, on two new platforms 420&nbsp;m long with three new tracks. A twin arch spans 220&nbsp;m over the new rows, and the middle columns of each row hang from it on cables.
-
-Below the street, the model shows the Metro station of the Red Line on floors −3 and −4, its tunnels, and the gallery on floor −2 that leads to the bus bays. To the east, the 1998 footbridges cross Avenida Dom João&nbsp;II to the Vasco da Gama centre.
+At street level, the new tracks take the bus terminal island closest to the railway, where the taxi rank stands today, and the taxis move one island west. Five of the six pairs of glass bus canopies remain, and the two pairs nearest the railway extend further north and south.
 
 ## How the model is built
 
-The model of the expansion follows the 2025 drawing set in the environmental impact study, which is in public consultation from 15 October to 25 November 2026. Measurements on its plans, sections and elevations, at scales from 1:250 to 1:1000, give the model's dimensions to within about half a metre.
+The expansion and the reorganised bus terminal follow the 2025 drawing set from the environmental impact study, which was in public consultation from 15 October to 25 November 2026. Measurements from its plans, sections and elevations, at scales from 1:250 to 1:1000, give the station's dimensions to within about half a metre. Beyond the station, the tracks follow the track drawings of the same study, with every turnout, the rail levels and a new retaining wall that holds the fill to the south.
 
-The existing station, the streets and the buildings around them come from OpenStreetMap. The tracks beyond the station follow the track drawings of the same study, with every turnout and the level of the rails. The ground and the height of each building come from the LiDAR survey that the Direção-Geral do Território flew in 2024. South of the station, a new retaining wall from the track drawings holds the fill under the new tracks. Where the works cut into the ground, the model lowers the terrain and leaves out the buildings and trees in the way. The model leaves out buildings that cross the edge of its square, among them the MEO Arena.
+The existing station outlines, the streets and the surrounding buildings come from OpenStreetMap, while the 2024 LiDAR survey by the Direção-Geral do Território gives the ground, the height of each building and the curved profiles of the bus terminal canopies. Photographs of the bus terminal show the steel supports and glazing over the bus bays. Below the street, the underground floors shown in the section views come from the TML and APD guide for blind and low-vision passengers, the floor −4 plan and OpenStreetMap.
 
-Below the street, the model follows the station guide for blind and low-vision passengers by TML and APD, the plan of floor −4 and OpenStreetMap.
-
-The model shows the light of the sun over Lisbon at 17:45 on 15 October.
+Where the works cut into the ground, the model lowers the terrain and omits buildings and trees in the way, along with buildings that cross the edge of the square, among them the MEO Arena. Daylight follows the sun over Lisbon at 17:45 on 15 October.
 
 ## Main dimensions
 
-Levels are in metres, as the drawings give them. The street is at {level(GROUND, 'en')} and the platforms at {level(PLATFORM, 'en')}. Sheet numbers refer to the 2025 drawing set.
+Levels are in metres, as on the drawings. Street level is {level(GROUND, 'en')} and the platforms sit at {level(PLATFORM, 'en')}, {metres(PLATFORM - GROUND, 'en')}&nbsp;m above the street. The top of the arches rises another {metres(ARCH_CROWN_TOP - PLATFORM, 'en')}&nbsp;m above the platforms. Sheet numbers refer to the 2025 drawing set.
 
 <DimensionTable labelledby="main-dimensions" />
 
-## Guesses
+## Estimates
 
-No source gives these parts, so the model estimates them:
+The model estimates the profile of the extended bus canopies, the thickness of the bus terminal steelwork and the width of the arch ribs below the roof. It simplifies the columns under the new deck strip and viaducts and the escalator runs below ground.
 
-- the level of the fill behind the new retaining wall
-- the slope of the track bed between the new retaining wall and the viaduct south of the station
-- the columns under the new deck strip and the viaducts
-- the height of the wall north of the station and of the edges of the cut
-- the layers of earth and the depth of the river
-- the escalator runs below ground
-- the height of the masts that hold the footbridges
-- the width of the arch ribs below the roof
-- the size of each tree
-- the lights at night
-- the colours and surfaces of the steel, the glass and the concrete
+Outside the station, the fill behind the south retaining wall, the slope of the track bed towards the south viaduct and the height of the north wall and cut edges are estimates. So are the soil layers, river depth, tree sizes and material finishes. The night lighting is illustrative.
+
+## Sources
+
+- Infraestruturas de Portugal, <a href="https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte" hreflang="pt">Quadruplicação da Linha de Cintura e Modernização da Linha do Norte</a>, environmental impact study, with <em>Relatório Síntese</em> Part A, pp. 134 to 146, Anexo 9.1 A sheets 019 and 020, Anexo 9.1 C and Anexo 9.3
+- [OpenStreetMap](https://www.openstreetmap.org/#map=18/38.7678/-9.0992)
+- Direção-Geral do Território, <a href="https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/" hreflang="pt">Dados LiDAR de Portugal Continental</a>, 2024 survey
+- TML and APD, <a href="https://www.apd.org.pt/wp-content/uploads/2026/03/Brochura-Braille-Estacao-do-Oriente_v8.pdf" hreflang="pt">Guia de apoio à compreensão da Gare do Oriente por Pessoas cegas e com baixa visão</a>, November 2025
+- Betar, [Pedestrian overpasses at Gare do Oriente](https://www.betar.pt/en/project/pedestrian-overpasses-at-gare-do-oriente/)
+- Imaginoso, [Lisbon Oriente station bus terminal](https://imaginoso.com/portugal/lisbon/lisbon-oriente-station-bus-terminal)
 
 ## Credits
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License. LiDAR data © Direção-Geral do Território, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The drawings and renders of the expansion belong to their authors, and the drawing sheets are © 2025 Santiago Calatrava LLC.
-
-## Sources
-
-- <a href="https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte" hreflang="pt">Quadruplicação da Linha de Cintura e Modernização da Linha do Norte</a>, the public consultation of the environmental impact study, with the 2025 drawing set and the track drawings
-- [OpenStreetMap](https://www.openstreetmap.org/), for the existing station, the streets and the buildings
-- <a href="https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/" hreflang="pt">Dados LiDAR de Portugal Continental</a>, the 2024 LiDAR survey of the Direção-Geral do Território, for the ground and the height of each building
-- <a href="https://www.apd.org.pt/wp-content/uploads/2026/03/Brochura-Braille-Estacao-do-Oriente_v8.pdf" hreflang="pt">Guia de apoio à compreensão da Gare do Oriente por Pessoas cegas e com baixa visão</a>, the station guide for blind and low-vision passengers by TML and APD, November 2025

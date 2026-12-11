@@ -17,7 +17,7 @@ Each code comment that cites a source uses the short name in the heading of its 
 - Folder: `eia/`, not in git.
 - Licence: none. The drawing sheets carry "© 2025 Santiago Calatrava LLC. All rights reserved."
 - Retrieved: 2026-10-19.
-- Origin: the public consultation [Quadruplicação da Linha de Cintura e Modernização da Linha do Norte](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte), open from 2026-10-15 to 2026-11-25. Infraestruturas de Portugal is the proponent. The consultation page links each file on `siliamb.apambiente.pt`.
+- Origin: the public consultation [Quadruplicação da Linha de Cintura e Modernização da Linha do Norte](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte), held from 2026-10-15 to 2026-11-25. Infraestruturas de Portugal is the proponent. The consultation page links each file on `siliamb.apambiente.pt`.
 - Content:
   - `anexo-9.1-c/` holds all 112 sheets of the 2025 drawing set (Anexo 9.1 C, folder `C_EO_VFT/EO`), and `anexo-9.1-c/text/` holds a text extract of each sheet. The zip of the annex takes 428 MB, so the folder keeps only the sheets.
   - The 97 architecture sheets (ARQ) are the A, C and D series. A050–A130 are plans per level, A200–A210 are sections and A300 holds the elevations, all at 1:1000. C000–C002 are perspectives. C060–C080 and C100–C130 are long sections with plans of each level, at 1:500. C220–C223 are sections at 1:250. C221 and C222 add the long section on axis M, and C223 is the long section on axis J. C222 and C223 show the alternative structure of the extension.
@@ -75,7 +75,7 @@ Each code comment that cites a source uses the short name in the heading of its 
 - Retrieved: 2026-10-19.
 - Origin: the dataset [Dados LiDAR de Portugal Continental](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/). Downloads from `cdd.dgterritorio.gov.pt` need a free account, and each link works only once. To find tiles without an account, query the public STAC index: `https://dgt-be.a.incd.pt:8081/collections/MDS-50cm/items?bbox=…` (or `MDT-50cm`).
 - Content: the surface model (MDS) and the terrain model (MDT) at 50 cm, tiles 115200, 115201, 116200 and 116201, as `MDS-50cm-<tile>-07-2024_v01.tif` and `MDT-50cm-<tile>-07-2024_v01.tif`. The rasters use PT-TM06/ETRS89 (EPSG:3763), from their GeoKeys. A secondary source (the GMT.jl DGT LiDAR tutorial) gives the Cascais vertical datum.
-- Use: `bun run context` samples the terrain model every 4 m over the square for the ground. It puts each building on the lowest terrain inside its outline, and its top at the 70th percentile of the surface model inside it. Where an OSM `height` tag exists, the top is that height above the ground. The [3D BAG](https://docs.3dbag.nl/en/schema/layers/) uses the same percentile for its LoD1.2 blocks. Both models read 0 over the Tagus and its docks, so the ground there is water and buildings there get no measured height.
+- Use: `bun run context` samples the terrain model every 4 m over the square for the ground. It puts each building on the lowest terrain inside its outline, and its top at the 70th percentile of the surface model inside it. Where an OSM `height` tag exists, the top is that height above the ground. The [3D BAG](https://docs.3dbag.nl/en/schema/layers/) uses the same percentile for its LoD1.2 blocks. Both models read 0 over the Tagus and its docks, so the ground there is water and buildings there get no measured height. The surface model also gives the curved profiles of the bus terminal canopies and the east entrance vault.
 
 ## Web pages
 
@@ -85,6 +85,7 @@ The model cites these pages. We keep no copies of them.
 - [Betar](https://www.betar.pt/en/project/pedestrian-overpasses-at-gare-do-oriente/): the repair of the footbridges to the Vasco da Gama centre, 87 m long.
 - [Público, 2017-10-12](https://www.publico.pt/2017/10/12/local/noticia/passadico-pedonal-entre-a-gare-do-oriente-e-o-vasco-da-gama-esta-ha-19-anos-encerrado-1788452) and [Lisboa para Pessoas, 2022-06-30](https://lisboaparapessoas.pt/2022/06/30/passadicos-gare-do-oriente-reparacao-ip/): the history of the footbridges.
 - [calatrava.com](https://calatrava.com/projects/oriente-station-lisboa.html): the 1998 station.
+- [Imaginoso](https://imaginoso.com/portugal/lisbon/lisbon-oriente-station-bus-terminal): photographs of the steel supports and glazing over the bus bays.
 - [Wikipedia: Gare do Oriente](https://en.wikipedia.org/wiki/Gare_do_Oriente): the 309 m length of the 1998 platforms.
 
 We read these pages too, but the model cites none of them:

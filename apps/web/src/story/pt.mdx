@@ -1,57 +1,45 @@
-import { GROUND, PLATFORM } from '@nova-oriente/model/dimensions'
-import { level } from '@nova-oriente/model/format'
+import { ARCH_CROWN_TOP, GROUND, PLATFORM } from '@nova-oriente/model/dimensions'
+import { level, metres } from '@nova-oriente/model/format'
 import DimensionTable from '../components/DimensionTable.astro'
 import Viewer from '../components/Viewer.astro'
 
 <Viewer />
 
-A Infraestruturas de Portugal prevê ampliar a Gare do Oriente, em Lisboa, de 8 para 11 vias para receber a alta velocidade, e renovar a estação existente. Em fevereiro de 2024, adjudicou o projeto ao atelier de Santiago Calatrava, que já tinha projetado a estação para a Expo 98.
+A Infraestruturas de Portugal prevê ampliar a Gare do Oriente, em Lisboa, de 8 para 11 vias para receber a alta velocidade e renovar a estação existente. Em fevereiro de 2024, [adjudicou a ampliação](https://eco.sapo.pt/2024/02/16/projeto-de-renovacao-da-gare-do-oriente-para-a-alta-velocidade-vai-custar-85-milhoes/) ao atelier de [Santiago Calatrava](https://calatrava.com/projects/oriente-station-lisboa.html), que projetou a estação para a Expo 98.
 
-## A estação
+As três novas vias e os dois novos cais de 420&nbsp;m ficam do lado poente da estação e prolongam-se para lá dos cais de 1998, a norte e a sul, sob duas novas filas de pilares de aço que se ramificam no topo. Como ficam diretamente por cima da estação da Linha Vermelha do Metro, construir fundações junto às vias do Metro obrigaria a fechar um cais de cada vez. Essa solução funcionava na proposta de 2011, quando o Oriente era estação terminal, mas deixou de ser viável depois do prolongamento da linha. O projeto de 2025 coloca as fundações de um lado e do outro da estação do Metro e vence esse vão de 220&nbsp;m com dois arcos de aço. Na zona central, quatro cabos suspendem cada pilar do arco que lhe fica por cima.
 
-A cobertura de 1998 assenta em filas de pilares de aço que se ramificam no topo para suportar o vidro. A ampliação acrescenta duas filas destes pilares do lado oeste, sobre dois novos cais com 420&nbsp;m de comprimento, servidos por três vias novas. Um arco duplo vence um vão de 220&nbsp;m sobre as novas filas, e os pilares centrais de cada fila ficam suspensos do arco por cabos.
-
-No subsolo, o modelo mostra a estação da Linha Vermelha do Metro nos pisos −3 e −4, os respetivos túneis e a galeria do piso −2 que dá acesso às paragens dos autocarros. A leste, os passadiços de 1998 atravessam a Avenida D.&nbsp;João&nbsp;II até ao Centro Vasco da Gama.
+Ao nível da rua, as novas vias ocupam a ilha da estação rodoviária mais próxima das vias férreas, onde hoje fica a praça de táxis, e os táxis passam para a ilha seguinte, a poente. Dos seis pares de coberturas de vidro, ficam cinco, e os dois pares mais próximos das vias férreas prolongam-se para norte e para sul.
 
 ## Como foi construído o modelo
 
-O modelo da ampliação segue as peças desenhadas de 2025 do estudo de impacte ambiental, que está em consulta pública de 15 de outubro a 25 de novembro de 2026. As medições feitas nas plantas, cortes e alçados, a escalas entre 1:250 e 1:1000, dão as dimensões do modelo com uma margem de cerca de meio metro.
+A ampliação e a reorganização da estação rodoviária seguem as peças desenhadas de 2025 do estudo de impacte ambiental, que esteve em consulta pública de 15 de outubro a 25 de novembro de 2026. As medições nas plantas, cortes e alçados, a escalas entre 1:250 e 1:1000, dão as dimensões da estação com uma margem de cerca de meio metro. Para lá da estação, as vias seguem os desenhos do traçado de via do mesmo estudo, com todos os aparelhos de via, as cotas dos carris e o novo muro de suporte que segura o aterro a sul.
 
-A estação existente, as ruas e os edifícios em redor vêm do OpenStreetMap. As vias para lá da estação seguem os desenhos do traçado de via do mesmo estudo, com todos os aparelhos de via e a cota dos carris. O terreno e a altura de cada edifício vêm do levantamento LiDAR que a Direção-Geral do Território realizou em 2024. A sul da estação, um novo muro de suporte, previsto nos desenhos do traçado de via, segura o aterro sob as novas vias. Onde a obra escava o terreno, o modelo rebaixa-o e retira os edifícios e as árvores que ficam no caminho. O modelo também omite os edifícios que atravessam o limite do seu quadrado, entre eles a MEO Arena.
+A planta da estação existente, as ruas e os edifícios em redor vêm do OpenStreetMap, enquanto o levantamento LiDAR que a Direção-Geral do Território realizou em 2024 fornece o terreno, a altura de cada edifício e o perfil curvo das coberturas da estação rodoviária. Fotografias da estação rodoviária mostram os apoios metálicos e o envidraçado sobre os cais dos autocarros. No subsolo, os pisos mostrados nos cortes vêm do guia da estação para pessoas cegas e com baixa visão da TML e da APD, da planta do piso −4 e do OpenStreetMap.
 
-No subsolo, o modelo baseia-se no guia da estação para pessoas cegas e com baixa visão da TML e da APD, na planta do piso −4 e no OpenStreetMap.
-
-O modelo mostra a luz do sol sobre Lisboa às 17h45 do dia 15 de outubro.
+Onde a obra escava o terreno, o modelo rebaixa-o e omite os edifícios e as árvores no caminho, tal como os edifícios que atravessam o limite do quadrado, entre eles a MEO Arena. A luz diurna corresponde à posição do sol sobre Lisboa às 17h45 do dia 15 de outubro.
 
 ## Dimensões principais
 
-As cotas estão em metros, tal como nos desenhos. A rua fica à cota {level(GROUND, 'pt')} e os cais à cota {level(PLATFORM, 'pt')}. Os números das folhas referem-se às peças desenhadas de 2025.
+As cotas estão em metros, tal como nos desenhos. A rua fica à cota {level(GROUND, 'pt')} e os cais à cota {level(PLATFORM, 'pt')}, {metres(PLATFORM - GROUND, 'pt')}&nbsp;m acima da rua. O ponto mais alto dos arcos sobe mais {metres(ARCH_CROWN_TOP - PLATFORM, 'pt')}&nbsp;m acima dos cais. Os números das folhas referem-se às peças desenhadas de 2025.
 
 <DimensionTable labelledby="dimensões-principais" />
 
 ## Estimativas
 
-Nenhuma fonte indica estes elementos, por isso o modelo estima-os:
+O modelo estima o perfil dos prolongamentos das coberturas rodoviárias, a espessura da estrutura metálica da estação rodoviária e a largura das nervuras dos arcos abaixo da cobertura. Simplifica os pilares sob a nova faixa do tabuleiro e sob os viadutos, bem como os lanços das escadas rolantes no subsolo.
 
-- a cota do aterro atrás do novo muro de suporte
-- a inclinação do leito da via entre o novo muro de suporte e o viaduto a sul da estação
-- os pilares sob a nova faixa do tabuleiro e sob os viadutos
-- a altura do muro a norte da estação e dos bordos da escavação
-- as camadas do solo e a profundidade do rio
-- os lanços das escadas rolantes no subsolo
-- a altura dos mastros que sustentam os passadiços
-- a largura das nervuras do arco abaixo da cobertura
-- o tamanho de cada árvore
-- a iluminação noturna
-- as cores e os acabamentos do aço, do vidro e do betão
+Fora da estação, são estimativas a cota do aterro atrás do novo muro de suporte a sul, a inclinação do leito da via até ao viaduto sul e a altura do muro e dos bordos da escavação a norte. O mesmo se aplica às camadas do solo, à profundidade do rio, ao tamanho das árvores e aos acabamentos dos materiais. A iluminação noturna é ilustrativa.
+
+## Fontes
+
+- Infraestruturas de Portugal, [Quadruplicação da Linha de Cintura e Modernização da Linha do Norte](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte), estudo de impacte ambiental, com o *Relatório Síntese*, parte A, pp. 134 a 146, o Anexo 9.1 A, folhas 019 e 020, o Anexo 9.1 C e o Anexo 9.3
+- [OpenStreetMap](https://www.openstreetmap.org/#map=18/38.7678/-9.0992)
+- Direção-Geral do Território, [Dados LiDAR de Portugal Continental](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/), levantamento de 2024
+- TML e APD, [Guia de apoio à compreensão da Gare do Oriente por Pessoas cegas e com baixa visão](https://www.apd.org.pt/wp-content/uploads/2026/03/Brochura-Braille-Estacao-do-Oriente_v8.pdf), novembro de 2025
+- Betar, <a href="https://www.betar.pt/en/project/pedestrian-overpasses-at-gare-do-oriente/" hreflang="en">Pedestrian overpasses at Gare do Oriente</a>
+- Imaginoso, <a href="https://imaginoso.com/portugal/lisbon/lisbon-oriente-station-bus-terminal" hreflang="en">Lisbon Oriente station bus terminal</a>
 
 ## Créditos
 
 Dados do mapa © [contribuidores do OpenStreetMap](https://www.openstreetmap.org/copyright), ao abrigo da Open Database License. Dados LiDAR © Direção-Geral do Território, ao abrigo da licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Os desenhos e as imagens da ampliação pertencem aos respetivos autores, e as folhas de desenho são © 2025 Santiago Calatrava LLC.
-
-## Fontes
-
-- [Quadruplicação da Linha de Cintura e Modernização da Linha do Norte](https://participa.pt/pt/consulta/modernizacao-linha-de-cinturalinha-do-norte), a consulta pública do estudo de impacte ambiental, com as peças desenhadas de 2025 e os desenhos do traçado de via
-- [OpenStreetMap](https://www.openstreetmap.org/), para a estação existente, as ruas e os edifícios
-- [Dados LiDAR de Portugal Continental](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/), o levantamento LiDAR de 2024 da Direção-Geral do Território, para o terreno e a altura de cada edifício
-- [Guia de apoio à compreensão da Gare do Oriente por Pessoas cegas e com baixa visão](https://www.apd.org.pt/wp-content/uploads/2026/03/Brochura-Braille-Estacao-do-Oriente_v8.pdf), o guia da estação da TML e da APD, novembro de 2025
