@@ -17,11 +17,17 @@ import { SectionDisplay } from './section'
 import { buildUnderground } from './underground'
 
 class SuburbanService {
-  readonly train = new Train(4, 24, {
-    body: '#e8ebe7',
-    band: '#20262c',
-    stripe: '#3d8a5a'
-  })
+  readonly train = new Train(
+    4,
+    24,
+    {
+      body: '#e8ebe7',
+      band: '#20262c',
+      stripe: '#3d8a5a'
+    },
+    undefined,
+    false
+  )
   private readonly route = new Route(trackRoute(rowX('R') + TRACK_OFFSET))
   private readonly run = arrivalCycle(
     this.route.distanceAtS(-48),

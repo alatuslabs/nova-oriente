@@ -249,7 +249,9 @@ const buildWindScreens = (group: THREE.Group) => {
       world(topX, ZONE_B_END, top),
       world(topX, ZONE_C_END, top)
     )
-    group.add(new THREE.Mesh(geometryFrom(positions), materials.screen))
+    const screen = new THREE.Mesh(geometryFrom(positions), materials.screen)
+    screen.renderOrder = 3
+    group.add(screen)
     const batch = isNew ? postsNew : posts
     for (
       let s = ZONE_C_END;

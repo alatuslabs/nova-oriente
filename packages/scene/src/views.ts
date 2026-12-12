@@ -181,7 +181,10 @@ export class CameraRig {
   update(now: number): void {
     if (!this.flight) return
     const { from, to, frame } = this.flight
-    this.flight.elapsed += Math.min(now - this.flight.last, MAX_FRAME_MS)
+    this.flight.elapsed += Math.max(
+      0,
+      Math.min(now - this.flight.last, MAX_FRAME_MS)
+    )
     this.flight.last = now
     const t = Math.min(1, this.flight.elapsed / FLIGHT_MS)
     const e = easeInOut(t)

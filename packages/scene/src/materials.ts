@@ -27,7 +27,7 @@ const steel = (fineFins = false) =>
     }
   )
 
-const glass = (color = GLASS_TINT) =>
+const glass = (color = GLASS_TINT, glow = '#254764') =>
   shade(
     new THREE.MeshPhysicalMaterial({
       color,
@@ -41,7 +41,7 @@ const glass = (color = GLASS_TINT) =>
       depthWrite: false,
       envMapIntensity: 1.35
     }),
-    { fresnel: true, glow: '#254764' }
+    { fresnel: true, glow }
   )
 
 const concrete = (side: THREE.Side) =>
@@ -84,7 +84,7 @@ export const materials = {
   finsNew: steel(true),
   glassExisting: glass(),
   glassNew: glass(),
-  busGlass: glass('#65b7b7'),
+  busGlass: glass('#65b7b7', '#264d56'),
   concrete: concrete(THREE.FrontSide),
   // Wall M10 is single faces, seen from both sides.
   concreteNew: concrete(THREE.DoubleSide),
@@ -136,25 +136,32 @@ export const materials = {
     }),
     { grain: { size: 1, amount: 0.12 } }
   ),
-  water: new THREE.MeshStandardMaterial({
-    color: '#5f8ea3',
-    roughness: 0.18,
-    metalness: 0.1
-  }),
+  water: shade(
+    new THREE.MeshPhysicalMaterial({
+      color: '#5a8ba1',
+      roughness: 0.16,
+      metalness: 0.08,
+      reflectivity: 0.85,
+      envMapIntensity: 1.45
+    }),
+    { water: true }
+  ),
   waterSection: new THREE.MeshStandardMaterial({
     color: '#3f6f87',
     roughness: 0.3,
     transparent: true,
     opacity: 0.85
   }),
-  treeCrown: new THREE.MeshStandardMaterial({ roughness: 0.9 }),
+  treeCrown: shade(new THREE.MeshStandardMaterial({ roughness: 0.92 }), {
+    grain: { size: 1.4, amount: 0.16 }
+  }),
   treeTrunk: new THREE.MeshStandardMaterial({
     color: '#7d6a55',
     roughness: 0.9
   }),
   building: shade(
     new THREE.MeshStandardMaterial({ color: '#c4c6c7', roughness: 0.88 }),
-    { windows: '#f8ba79' }
+    { grain: { size: 6, amount: 0.045 }, windows: '#f8ba79' }
   ),
   buildingApprox: new THREE.MeshStandardMaterial({
     color: '#efede8',

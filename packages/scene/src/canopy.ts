@@ -84,6 +84,20 @@ const branchGeometries = new Map(
 
 // Both ends are buried in the steelwork.
 const strut = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true)
+const openBar = (() => {
+  const geometry = new THREE.CylinderGeometry(
+    Math.SQRT1_2,
+    Math.SQRT1_2,
+    1,
+    4,
+    1,
+    true
+  )
+    .rotateY(Math.PI / 4)
+    .toNonIndexed()
+  geometry.computeVertexNormals()
+  return geometry
+})()
 
 const ribTop = (s: number) =>
   archCentre(s) + (ARCH_RIB_DEPTH / 2) * Math.hypot(1, archSlope(s))
@@ -137,7 +151,7 @@ const buildStructure = (
   )
   const struts = new InstanceBatch(strut, steel)
   const ribs = new InstanceBatch(unitBox, steel)
-  const fins = new InstanceBatch(unitBox, glazing)
+  const fins = new InstanceBatch(openBar, glazing)
   const contacts = platformContacts()
   const panes: number[] = []
 
@@ -217,7 +231,7 @@ const buildStructure = (
       batch.build()
     ),
     fins.build(false),
-    contacts.build(false),
+    contacts.build(false, false),
     mesh
   ]
 }

@@ -174,8 +174,8 @@ const rooms = (group: THREE.Group) => {
       }
     }
   }
-  for (const batch of floors.values()) group.add(batch.build())
-  group.add(walls.build(false), lights.build(false))
+  for (const batch of floors.values()) group.add(batch.build(false))
+  group.add(walls.build(false, false), lights.build(false, false))
 }
 
 /** Platform outlines from OSM. */
@@ -234,7 +234,8 @@ const metro = (group: THREE.Group) => {
     6,
     17.3,
     { body: '#f2f2ef', band: '#25303a', stripe: '#c8433a' },
-    () => METRO_RAIL
+    () => METRO_RAIL,
+    false
   )
   train.place(straightRoute(METRO_TRACKS_X[1]), 1000 - 52)
   group.add(train.group)
@@ -308,7 +309,7 @@ const stairs = (group: THREE.Group) => {
       5
     )
   }
-  group.add(batch.build(), rails.build(false))
+  group.add(batch.build(false), rails.build(false, false))
 }
 
 /** Also gives the floor materials, so the view from below can fade them. */

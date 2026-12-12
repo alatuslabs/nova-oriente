@@ -7,6 +7,7 @@ import { terrainLevel } from '@nova-oriente/model/earthworks'
 import type { PlanPoint } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
 import { toPoints, world } from './frame'
+import { shade } from './shading'
 
 /** The terrain model reads 0 over the Tagus and its docks, so the water lies at 0. */
 export const WATER = 0
@@ -44,16 +45,11 @@ const sample =
     const j = Math.floor(v)
     const fu = u - i
     const fv = v - j
-    const corners = [
-      [at(i, j), (1 - fu) * (1 - fv)],
-      [at(i + 1, j), fu * (1 - fv)],
-      [at(i, j + 1), (1 - fu) * fv],
-      [at(i + 1, j + 1), fu * fv]
-    ] as const
-    return corners.reduce(
-      (sum, [level, w]) => sum + (level ?? overWater) * w,
-      0
-    )
+    const a = at(i, j) ?? overWater
+    const b = at(i + 1, j) ?? overWater
+    const c = at(i, j + 1) ?? overWater
+    const d = at(i + 1, j + 1) ?? overWater
+    return (a + (b - a) * fu) * (1 - fv) + (c + (d - c) * fu) * fv
   }
 
 /**
@@ -212,11 +208,17 @@ const terrainGeometry = (): THREE.BufferGeometry => {
 
 /** The terrain with its street surfaces. */
 export const buildTerrain = (aoMap: THREE.Texture): THREE.Mesh => {
-  const material = new THREE.MeshStandardMaterial({
-    roughness: 1,
-    aoMap,
-    map: streetTexture()
-  })
+  const material = shade(
+    new THREE.MeshStandardMaterial({
+      roughness: 0.96,
+      aoMap,
+      map: streetTexture()
+    }),
+    {
+      grain: { size: 3.5, amount: 0.05 },
+      lamp: { color: '#ffd9a8', fromBelow: 0, fromAbove: 0.55, around: 0 }
+    }
+  )
   const mesh = new THREE.Mesh(terrainGeometry(), material)
   mesh.receiveShadow = true
   return mesh

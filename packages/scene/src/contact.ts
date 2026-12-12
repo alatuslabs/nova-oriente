@@ -31,3 +31,10 @@ const shadow = new THREE.MeshBasicMaterial({
 })
 
 export const platformContacts = () => new InstanceBatch(plane, shadow)
+
+export const carriageShadow = (width: number, length: number): THREE.Mesh => {
+  const mesh = new THREE.Mesh(plane, shadow)
+  mesh.scale.set(width, 1, length)
+  mesh.renderOrder = 1
+  return mesh
+}

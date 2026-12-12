@@ -3,6 +3,7 @@
 import { type PlanPoint, railLevel } from '@nova-oriente/model/layout'
 import { segments } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
+import { carriageShadow } from './contact'
 import { world } from './frame'
 import { carriageMaterial, type Livery } from './train-material'
 
@@ -97,7 +98,8 @@ export class Train {
     count: number,
     private readonly carLength: number,
     livery: Livery,
-    private readonly levelAt: (s: number) => number = railLevel
+    private readonly levelAt: (s: number) => number = railLevel,
+    castShadow = true
   ) {
     const middle = carGeometry(carLength, false)
     const nose = carGeometry(carLength, true)
@@ -111,6 +113,8 @@ export class Train {
       new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.8 })
     )
     underframe.position.set(0, -(FLOOR - 0.25) / 2, -carLength / 2)
+    const contact = carriageShadow(BODY_WIDTH + 1.3, carLength + 1.4)
+    contact.position.set(0, -FLOOR + 0.03, -carLength / 2)
     for (let i = 0; i < count; i++) {
       const isFront = i === count - 1
       const isRear = i === 0
@@ -121,9 +125,9 @@ export class Train {
         isFront || isRear ? nose : middle,
         bodyMaterials[end]
       )
-      body.castShadow = true
+      body.castShadow = castShadow
       body.receiveShadow = true
-      car.add(body, underframe.clone())
+      car.add(body, underframe.clone(), contact.clone())
       if (isRear) {
         // Mirror the rear car so its nose faces backwards.
         car.scale.z = -1

@@ -71,6 +71,12 @@ export const boxMatrix = (
     .makeScale(x[1] - x[0], z[1] - z[0], s[1] - s[0])
     .setPosition(world((x[0] + x[1]) / 2, (s[0] + s[1]) / 2, (z[0] + z[1]) / 2))
 
+const axis = new THREE.Vector3()
+const ref = new THREE.Vector3()
+const depthAxis = new THREE.Vector3()
+const widthAxis = new THREE.Vector3()
+const midpoint = new THREE.Vector3()
+
 /**
  * Matrix that stretches a unit member (centred on the origin, length 1 along +y) between two
  * points. The section's depth (local z) points as close to vertical as the member allows, so a
@@ -82,22 +88,21 @@ export const memberMatrix = (
   width: number,
   depth: number
 ): THREE.Matrix4 => {
-  const axis = new THREE.Vector3().subVectors(b, a)
+  axis.subVectors(b, a)
   const length = axis.length()
+  if (length < 1e-6) return new THREE.Matrix4().makeScale(0, 0, 0)
   axis.divideScalar(length)
-  const ref =
-    Math.abs(axis.y) > 0.98
-      ? new THREE.Vector3(1, 0, 0)
-      : new THREE.Vector3(0, 1, 0)
-  const depthAxis = ref.addScaledVector(axis, -ref.dot(axis)).normalize()
-  const widthAxis = new THREE.Vector3().crossVectors(axis, depthAxis)
+  if (Math.abs(axis.y) > 0.98) ref.set(1, 0, 0)
+  else ref.set(0, 1, 0)
+  depthAxis.copy(ref).addScaledVector(axis, -ref.dot(axis)).normalize()
+  widthAxis.crossVectors(axis, depthAxis)
   return new THREE.Matrix4()
     .makeBasis(
       widthAxis.multiplyScalar(width),
       axis.multiplyScalar(length),
       depthAxis.multiplyScalar(depth)
     )
-    .setPosition(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5))
+    .setPosition(midpoint.addVectors(a, b).multiplyScalar(0.5))
 }
 
 export class InstanceBatch {
@@ -114,7 +119,7 @@ export class InstanceBatch {
     this.matrices.push(matrix)
   }
 
-  build(castShadow = true): THREE.InstancedMesh {
+  build(castShadow = true, receiveShadow = true): THREE.InstancedMesh {
     const mesh = new THREE.InstancedMesh(
       this.geometry,
       this.material,
@@ -126,7 +131,7 @@ export class InstanceBatch {
     for (const [i, color] of this.colors) mesh.setColorAt(i, color)
     mesh.instanceMatrix.needsUpdate = true
     mesh.castShadow = castShadow
-    mesh.receiveShadow = true
+    mesh.receiveShadow = receiveShadow
     mesh.computeBoundingSphere()
     return mesh
   }

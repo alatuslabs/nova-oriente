@@ -1,7 +1,12 @@
 // Additions to the three.js standard shader. The model draws no lamps, so the night light of
 // the station is a term in the shader of each lit material, not a three.js light.
 
-import { MODULE, PLATFORM } from '@nova-oriente/model/dimensions'
+import {
+  BUS_BAYS,
+  BUS_TERMINAL,
+  MODULE,
+  PLATFORM
+} from '@nova-oriente/model/dimensions'
 import { roofEnd, rowX } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
 
@@ -31,6 +36,8 @@ export type Shading = {
   paving?: boolean
   /** Warm light below ground by day and night, in pools under the 6 m grid of ceiling lights. */
   interior?: boolean
+  /** Dual-scale surface ripples that modulate water colour and roughness. */
+  water?: boolean
 }
 
 /** Repeating value noise in three octaves. The seed is fixed, so each load shows one grain. */
@@ -132,7 +139,18 @@ const LAMP = /* glsl */ `
   float insideRoof = (1.0 - smoothstep(roofLimit, roofLimit + 7.0, abs(grid.y)))
     * smoothstep(lampEnds.z - 7.0, lampEnds.z, vShadeWorld.x)
     * (1.0 - smoothstep(lampEnds.w, lampEnds.w + 7.0, vShadeWorld.x));
-  float illumination = 0.16 + insideRoof * pool * 4.4 / (1.0 + height * 0.034);
+  float busSpan = vShadeWorld.x > busBounds.z ? 70.0 : 52.0;
+  float bayOffset = mod(vShadeWorld.x - busGrid.x + busGrid.y * 0.5, busGrid.y) - busGrid.y * 0.5;
+  float bayPool = exp(-(bayOffset * bayOffset) / 28.0)
+    * (1.0 - smoothstep(busSpan - 4.0, busSpan + 6.0, abs(vShadeWorld.z)));
+  float spinePool = exp(-(vShadeWorld.z * vShadeWorld.z) / 56.0);
+  float insideBus = smoothstep(busBounds.x - 4.0, busBounds.x + 8.0, vShadeWorld.x)
+    * (1.0 - smoothstep(busBounds.y - 3.0, busBounds.y + 5.0, vShadeWorld.x))
+    * (1.0 - smoothstep(19.5, 25.5, vShadeWorld.y));
+  float busLight = insideBus * max(bayPool, spinePool * 0.85);
+  float illumination = 0.16 * (1.0 - step(0.5, lampWeights.w))
+    + insideRoof * pool * 4.4 / (1.0 + height * 0.034)
+    + busLight * 2.2;
   float shelter = insideRoof * (1.0 - smoothstep(13.0, 23.0, height));
   reflectedLight.indirectDiffuse *= 1.0 - 0.32 * shelter;
   reflectedLight.indirectDiffuse += night * illumination * lampColor * material.diffuseColor * (
@@ -172,6 +190,16 @@ const INTERIOR = /* glsl */ `
     * (0.20 + 0.85 * pools) * (0.72 + 0.65 * night);
 `
 
+const WATER_COLOR = /* glsl */ `
+  float ripple = 0.6 * texture2D( grainMap, vShadeWorld.xz / 22.0 ).r
+    + 0.4 * texture2D( grainMap, vShadeWorld.xz / 6.5 + vec2(0.37, 0.71) ).r;
+  diffuseColor.rgb *= 0.92 + 0.16 * ripple;
+`
+
+const WATER_ROUGHNESS = /* glsl */ `
+  roughnessFactor = clamp(mix(0.08, 0.3, ripple), 0.06, 0.35);
+`
+
 export const inject = (source: string, chunk: string, code: string) => {
   const include = `#include <${chunk}>`
   if (!source.includes(include))
@@ -184,24 +212,40 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
   material: T,
   shading: Shading
 ): T => {
-  const { grain, lamp, glow, fresnel, fineFins, windows, paving, interior } =
-    shading
+  const {
+    grain,
+    lamp,
+    glow,
+    fresnel,
+    fineFins,
+    windows,
+    paving,
+    interior,
+    water
+  } = shading
   const uniforms: Record<string, THREE.IUniform> = { night }
   const declarations: string[] = ['uniform float night;']
-  if (grain) {
+  if (grain || water) {
     uniforms.grainMap = { value: grainMap }
+    declarations.push('uniform sampler2D grainMap;')
+  }
+  if (grain) {
     uniforms.grainSize = { value: grain.size }
     uniforms.grainAmount = { value: grain.amount }
-    declarations.push(
-      'uniform sampler2D grainMap;',
-      'uniform float grainSize;',
-      'uniform float grainAmount;'
-    )
+    declarations.push('uniform float grainSize;', 'uniform float grainAmount;')
   }
   if (lamp) {
+    const firstBay = BUS_BAYS[0].x
+    const bayStep = (BUS_BAYS[4].x - firstBay) / 4
+    const extendedSplit = (BUS_BAYS[2].x + BUS_BAYS[3].x) / 2
     uniforms.lampColor = { value: new THREE.Color(lamp.color) }
     uniforms.lampWeights = {
-      value: new THREE.Vector3(lamp.fromBelow, lamp.fromAbove, lamp.around)
+      value: new THREE.Vector4(
+        lamp.fromBelow,
+        lamp.fromAbove,
+        lamp.around,
+        lamp.around === 0 ? 1 : 0
+      )
     }
     uniforms.lampGrid = {
       value: new THREE.Vector3(rowX('Q'), MODULE, PLATFORM)
@@ -214,9 +258,18 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
         rowX('U') + MODULE / 2
       )
     }
+    uniforms.busGrid = { value: new THREE.Vector2(firstBay, bayStep) }
+    uniforms.busBounds = {
+      value: new THREE.Vector3(
+        BUS_TERMINAL.westPortal,
+        BUS_TERMINAL.eastEnd,
+        extendedSplit
+      )
+    }
     declarations.push(
-      'uniform vec3 lampColor, lampWeights, lampGrid;',
-      'uniform vec4 lampEnds;'
+      'uniform vec3 lampColor, lampGrid, busBounds;',
+      'uniform vec4 lampWeights, lampEnds;',
+      'uniform vec2 busGrid;'
     )
   }
   if (glow) {
@@ -227,10 +280,14 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
     uniforms.windowColor = { value: new THREE.Color(windows) }
     declarations.push('uniform vec3 windowColor;')
   }
-  const world = Boolean(grain || windows || lamp || interior)
+  const world = Boolean(grain || windows || lamp || paving || interior || water)
   if (world) declarations.push('varying vec3 vShadeWorld;')
 
-  const features = Object.keys(shading).sort().join(',')
+  const features = Object.entries(shading)
+    .filter(([, value]) => Boolean(value))
+    .map(([key]) => key)
+    .sort()
+    .join(',')
   material.customProgramCacheKey = () => `shade:${features}`
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
@@ -254,6 +311,9 @@ export const shade = <T extends THREE.MeshStandardMaterial>(
     if (windows) afterNormal.push(WINDOWS)
     if (paving && lamp) afterNormal.push(PAVING)
     if (interior) afterNormal.push(INTERIOR)
+    if (water) fragment = inject(fragment, 'color_fragment', WATER_COLOR)
+    if (water)
+      fragment = inject(fragment, 'roughnessmap_fragment', WATER_ROUGHNESS)
     fragment = inject(fragment, 'emissivemap_fragment', afterNormal.join('\n'))
     if (lamp) fragment = inject(fragment, 'lights_fragment_end', LAMP)
     if (fresnel) fragment = inject(fragment, 'transmission_fragment', FRESNEL)

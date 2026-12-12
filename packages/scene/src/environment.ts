@@ -162,7 +162,7 @@ export class Lighting {
     if (
       level === 0 ||
       level === 1 ||
-      Math.abs(level - this.reflectedLevel) >= 0.1
+      Math.abs(level - this.reflectedLevel) >= 0.25
     ) {
       this.scene.environment = this.sky.reflect()
       this.reflectedLevel = level

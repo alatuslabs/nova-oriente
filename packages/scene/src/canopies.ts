@@ -44,9 +44,11 @@ const entrance = (group: THREE.Group, ring: PlanPoint[]) => {
   // A120: the ribs run out from the station and terminate at the curved perimeter.
   const extent = Math.max(...ring.map(([, s]) => Math.abs(s)))
   const count = Math.floor(extent / ENTRANCE_RIB_PITCH)
-  const bars = Array.from(
-    { length: count * 2 + 1 },
-    (_, i) => (i - count) * ENTRANCE_RIB_PITCH
+  const bars = new Set(
+    Array.from(
+      { length: count * 2 + 1 },
+      (_, i) => (i - count) * ENTRANCE_RIB_PITCH
+    )
   )
   const stations = new Set([...ring.map(([, s]) => s), ...bars])
   const sections = [...stations]
@@ -59,7 +61,7 @@ const entrance = (group: THREE.Group, ring: PlanPoint[]) => {
       }
       const a = point(Math.min(...hits), s)
       const b = point(Math.max(...hits), s)
-      if (bars.includes(s)) steel.add(memberMatrix(a, b, 0.16, 0.3))
+      if (bars.has(s)) steel.add(memberMatrix(a, b, 0.16, 0.3))
       return { a, b }
     })
   for (const [left, right] of segments(sections)) {

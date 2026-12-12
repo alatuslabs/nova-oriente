@@ -145,7 +145,7 @@ export const buildPassengers = (): THREE.Group => {
 
   const group = new THREE.Group()
   group.add(
-    contacts.build(false),
+    contacts.build(false, false),
     oval.build(),
     limb.build(),
     jacket.build(),

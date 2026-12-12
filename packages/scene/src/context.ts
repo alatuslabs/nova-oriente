@@ -3,6 +3,8 @@
 
 import context from '@nova-oriente/context/context.json'
 import {
+  BUS_BAYS,
+  BUS_TERMINAL,
   EXISTING_DECK_EAST,
   ZONE_B_END,
   ZONE_C_END
@@ -39,6 +41,7 @@ const buildings = (group: THREE.Group) => {
         )
       )
     const merged = mergeGeometries(parts)
+    for (const part of parts) part.dispose()
     if (!merged) continue
     const mesh = new THREE.Mesh(
       merged,
@@ -98,12 +101,40 @@ export const groundOcclusion = (): THREE.CanvasTexture => {
   )
   g.fillStyle = 'rgba(0,0,0,0.64)'
   g.fill(deck)
+  const canopies = new Path2D()
+  canopies.rect(
+    BUS_TERMINAL.westPortal,
+    -BUS_TERMINAL.spineHalfWidth,
+    BUS_TERMINAL.eastEnd - BUS_TERMINAL.westPortal,
+    2 * BUS_TERMINAL.spineHalfWidth
+  )
+  for (const { x, tip } of BUS_BAYS) {
+    canopies.roundRect(
+      x - BUS_TERMINAL.wingHalfWidth,
+      -tip,
+      2 * BUS_TERMINAL.wingHalfWidth,
+      2 * tip,
+      BUS_TERMINAL.wingHalfWidth
+    )
+  }
+  const [entranceStart, ...entranceRest] = toPoints(
+    context.stationRoofs.entrance
+  )
+  if (entranceStart) {
+    canopies.moveTo(...entranceStart)
+    for (const p of entranceRest) canopies.lineTo(...p)
+    canopies.closePath()
+  }
+  g.fillStyle = 'rgba(0,0,0,0.26)'
+  g.fill(canopies)
   for (const width of [22, 14, 9, 6, 4, 2]) {
     g.lineWidth = width
     g.strokeStyle = 'rgba(0,0,0,0.15)'
     g.stroke(footprints)
     g.strokeStyle = 'rgba(0,0,0,0.09)'
     g.stroke(deck)
+    g.strokeStyle = 'rgba(0,0,0,0.04)'
+    g.stroke(canopies)
   }
   for (const [x = 0, s = 0] of standing) {
     const r = CROWN_RADIUS + hash(x, s) * CROWN_SPREAD
@@ -129,6 +160,7 @@ const trees = (group: THREE.Group) => {
     count
   )
   const color = new THREE.Color()
+  const matrix = new THREE.Matrix4()
   standing.forEach(([x = 0, s = 0], i) => {
     const r = hash(x, s)
     // The LiDAR surface model records the real heights, but the context file does not carry them.
@@ -137,13 +169,13 @@ const trees = (group: THREE.Group) => {
     const base = world(x, s, terrainAt(x, s))
     trunk.setMatrixAt(
       i,
-      new THREE.Matrix4()
+      matrix
         .makeScale(1, height * 0.55, 1)
         .setPosition(base.x, base.y + height * 0.275, base.z)
     )
     crown.setMatrixAt(
       i,
-      new THREE.Matrix4()
+      matrix
         .makeScale(radius, radius * 0.9, radius)
         .setPosition(base.x, base.y + height - radius * 0.6, base.z)
     )

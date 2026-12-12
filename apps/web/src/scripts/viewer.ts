@@ -175,6 +175,7 @@ let height = 0
 const resize = () => {
   width = canvas.clientWidth
   height = canvas.clientHeight
+  if (width === 0 || height === 0) return
   renderer.setSize(width, height, false)
   rig.resize(width / height)
   invalidate()
@@ -221,10 +222,11 @@ const frame = (now: number) => {
     invalidate()
     lighting.updateShadows()
   }
-  if (moving) lighting.updateShadows()
 
   if (nightLevel !== nightTarget) {
-    const step = reducedMotion.matches ? 1 : timer.getDelta() / CHANGE_SECONDS
+    const step = reducedMotion.matches
+      ? 1
+      : Math.min(timer.getDelta(), 0.05) / CHANGE_SECONDS
     nightLevel =
       nightTarget > nightLevel
         ? Math.min(nightTarget, nightLevel + step)
@@ -233,7 +235,7 @@ const frame = (now: number) => {
     invalidate()
   }
   if (rig.flying) {
-    rig.update(performance.now())
+    rig.update(now)
     invalidate()
   } else controls.update()
 
