@@ -35,7 +35,7 @@ const structuredData = {
   },
   author: { '@type': 'Organization', name: 'alatus labs' }
 }
-// JSON.stringify leaves `<` as it is, so `</script>` in a value would end the element early.
+// Escape < so </script> cannot terminate the tag.
 const jsonLd = JSON.stringify(structuredData).replaceAll('<', '\\u003c')
 ---
 

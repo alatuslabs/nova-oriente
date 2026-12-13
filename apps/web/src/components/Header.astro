@@ -46,9 +46,7 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>(
     if (!choice) return
     try {
       localStorage.setItem(LOCALE_KEY, choice)
-    } catch {
-      // Without storage, the English pages follow the browser language again.
-    }
+    } catch {}
   })
 }
 </script>

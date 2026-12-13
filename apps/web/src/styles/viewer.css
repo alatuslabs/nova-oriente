@@ -1,7 +1,6 @@
 .viewer {
   --studio-light: light-dark(oklch(97% 0.012 230), oklch(34% 0.025 245));
   --studio-dark: light-dark(oklch(83% 0.028 235), oklch(16% 0.018 250));
-  /* Just above the view bar, which stands about 2.3rem tall, with a 0.6rem gap. */
   --above-bar: calc(var(--gutter) + 2.9rem);
 
   position: relative;
@@ -25,7 +24,6 @@
   touch-action: none;
 }
 
-/* Annotation labels, placed by script at their 3D anchors. */
 .labels {
   position: absolute;
   inset: 0;
@@ -60,7 +58,6 @@
   border-inline-start: 3px solid var(--accent);
 }
 
-/* The accent edge stays against the ruler. */
 .annotation-level[data-side='left'] {
   translate: calc(-100% - 0.7rem) -50%;
   border-inline-start: 0;
@@ -103,7 +100,6 @@
   text-anchor: middle;
 }
 
-/* Under the top bar, so it neither moves the controls nor covers the middle of the model. */
 .zoom-hint {
   position: absolute;
   inset-block-start: calc(100% + 0.5rem);
@@ -155,7 +151,6 @@
   }
 }
 
-/* The theme toggle keeps to the right edge, also when it wraps under the display toggles. */
 .viewer-top {
   position: absolute;
   inset-block-start: var(--gutter);
@@ -267,10 +262,6 @@
   outline-color: var(--ink);
 }
 
-/*
- * The section cut opens from the pressed section button. On a phone, or without anchor
- * positioning, the stylesheet centres it above the bar.
- */
 .section-cut {
   position: absolute;
   inset-inline: var(--gutter);
@@ -341,8 +332,6 @@
   }
 }
 
-/* The section cut can stand over the compass whenever its button sits near the right edge. */
 .viewer:has(.section-cut:not([hidden])) .compass {
-  /* Clear of the section cut, which stands about 3.3rem tall over the bar. */
   inset-block-end: calc(var(--above-bar) + 4rem);
 }

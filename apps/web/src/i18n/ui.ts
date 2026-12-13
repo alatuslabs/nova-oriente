@@ -27,7 +27,6 @@ const en = {
     newStructure: 'New structure',
     sectionCut: 'Section cut',
     north: 'North',
-    /** `m` is a length in metres, formatted without the unit. */
     cutAcross: (m: string, north: boolean) =>
       `${m} m ${north ? 'north' : 'south'} of axis 00`,
     cutAlong: (m: string) => `${m} m east of row O`

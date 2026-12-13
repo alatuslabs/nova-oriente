@@ -26,7 +26,6 @@ const byId = <T extends HTMLElement>(id: string, type: new () => T): T => {
   return el
 }
 
-// The layout writes the language tag of the page locale into `lang`.
 const locale = LOCALES.find(
   (l) => LANGUAGE_TAG[l] === document.documentElement.lang
 )
@@ -49,9 +48,7 @@ renderer.localClippingEnabled = true
 
 const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 40_000)
 
-// The page scrolls past the model, so a plain wheel scrolls the page. Ctrl or ⌘ with the wheel
-// zooms, and so does a trackpad pinch, which browsers send as a wheel event with ctrlKey. This
-// listener comes before the one of OrbitControls, so it can stop the event first.
+// Register before OrbitControls so plain wheel scrolls the page (Ctrl/Cmd or pinch zooms).
 const zoomHint = byId('zoom-hint', HTMLParagraphElement)
 const HINT_MS = 1500
 let hideHint = 0
@@ -90,7 +87,6 @@ canvas.addEventListener('webglcontextrestored', () => {
   lighting.restore()
   invalidate()
 })
-// The dark theme shows the station at night. A change of theme fades the light over this time.
 const CHANGE_SECONDS = 0.9
 let nightTarget = isDark() ? 1 : 0
 let nightLevel = nightTarget
@@ -118,7 +114,6 @@ canvas.addEventListener('keydown', (event) => {
   controls.rotateLeft(((event.key === 'ArrowLeft' ? 1 : -1) * Math.PI) / 12)
 })
 
-// A rebuild of the earth face is too slow for every input event of the slider.
 let cutChanged = false
 const applyCut = () => {
   if (!activeSection) return
@@ -168,8 +163,6 @@ newInput.addEventListener('change', () => {
   invalidate()
 })
 
-// The layout can resize the canvas without a window resize. A layout read in the
-// frame loop, after style writes, forces a reflow.
 let width = 0
 let height = 0
 const resize = () => {
@@ -247,7 +240,6 @@ const frame = (now: number) => {
   }
   renderer.render(scene, rig.camera)
 }
-// Off screen, the page does not draw the model.
 new IntersectionObserver(([entry]) => {
   invalidate()
   renderer.setAnimationLoop(entry?.isIntersecting ? frame : null)

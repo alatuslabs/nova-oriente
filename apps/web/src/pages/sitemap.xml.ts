@@ -9,7 +9,6 @@ import { absoluteUrl, localePath } from '../i18n/routes'
 
 export const GET: APIRoute = ({ site }) => {
   const url = (l: Locale) => absoluteUrl(localePath(l, '/'), site)
-  // Each entry lists every language version, as the hreflang links of the page do.
   const alternates = [
     ...LOCALES.map(
       (l) =>

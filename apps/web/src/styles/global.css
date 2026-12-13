@@ -39,7 +39,6 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The page follows the viewer's theme toggle when it sets one, else the system setting. */
 :root[data-theme='light'] {
   color-scheme: light;
 }
@@ -64,7 +63,6 @@ body {
   navigation: auto;
 }
 
-/* Only the page content fades. The header and the footer stay in place. */
 .site-header {
   view-transition-name: site-header;
 }

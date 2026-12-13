@@ -7,7 +7,6 @@
   stroke-linecap="round"
   stroke-linejoin="round"
 >
-  <!-- A long section of the new row O of the Gare do Oriente, to scale, from the dimensions in the nova-oriente model (packages/model/src/dimensions.ts). -->
   <path
     fill="currentColor"
     fill-opacity=".4"

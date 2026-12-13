@@ -8,7 +8,6 @@ interface Props {
 
 const { class: className } = Astro.props
 const ui = UI[pageLocale(Astro.currentLocale)].theme
-// The scene follows the page theme: the dark theme shows the station at night.
 const options = [
   { choice: 'light', label: ui.light },
   { choice: 'system', label: ui.system },
