@@ -1,5 +1,3 @@
-// Trains, for scale.
-
 import { type PlanPoint, railLevel } from '@nova-oriente/model/layout'
 import { segments } from '@nova-oriente/model/polygon'
 import * as THREE from 'three'
@@ -41,7 +39,6 @@ const carGeometry = (length: number, nose: boolean): THREE.BufferGeometry => {
     bevelSegments: 3,
     curveSegments: 10
   })
-  // Shape x runs along the track (north), shape y up, extrusion across: centre it on the track.
   geometry.rotateY(Math.PI / 2)
   geometry.translate(-(BODY_WIDTH - 0.5) / 2, 0, 0)
   return geometry
@@ -49,7 +46,6 @@ const carGeometry = (length: number, nose: boolean): THREE.BufferGeometry => {
 
 type Leg = { a: PlanPoint; b: PlanPoint; start: number; length: number }
 
-/** Distances along a route are metres from its first point. */
 export class Route {
   private readonly legs: Leg[]
 
@@ -64,7 +60,6 @@ export class Route {
     if (this.legs.length === 0) throw new Error('a route needs two points')
   }
 
-  /** Plan position at a distance along the route, carried on straight past either end. */
   at(distance: number): PlanPoint {
     const leg =
       this.legs.find((l) => l.start + l.length >= distance) ?? this.legs.at(-1)
@@ -74,7 +69,6 @@ export class Route {
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
   }
 
-  /** Distance along the route where it first reaches a given s, heading north. */
   distanceAtS(s: number): number {
     for (const { a, b, start, length } of this.legs) {
       if ((a[1] - s) * (b[1] - s) <= 0 && a[1] !== b[1])
@@ -118,7 +112,6 @@ export class Train {
     for (let i = 0; i < count; i++) {
       const isFront = i === count - 1
       const isRear = i === 0
-      // Each car runs from its rear end at the origin forward along -z.
       const car = new THREE.Group()
       const end = isFront ? 'front' : isRear ? 'rear' : 'middle'
       const body = new THREE.Mesh(
@@ -129,7 +122,6 @@ export class Train {
       body.receiveShadow = true
       car.add(body, underframe.clone(), contact.clone())
       if (isRear) {
-        // Mirror the rear car so its nose faces backwards.
         car.scale.z = -1
         car.position.z = -carLength
       }
@@ -155,9 +147,6 @@ export class Train {
   }
 }
 
-/**
- * Time in seconds to the distance of the rear of the train along the route.
- */
 export const arrivalCycle = (stop: number, from: number, to: number) => {
   const speed = 25
   const brakeDistance = 420
@@ -168,7 +157,6 @@ export const arrivalCycle = (stop: number, from: number, to: number) => {
   const runIn = (stop - brakeDistance - from) / speed
   const runOut = (to - stop - brakeDistance) / speed
   const period = runIn + 2 * brake + dwell + runOut + pause
-  // Start the loop 15 s before the stop, so the train arrives just after the page opens.
   const offset = runIn + brake - 15
   return (t: number): number => {
     let u = (t + offset) % period

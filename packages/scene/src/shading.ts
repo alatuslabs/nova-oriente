@@ -1,6 +1,3 @@
-// Additions to the three.js standard shader. The model draws no lamps, so the night light of
-// the station is a term in the shader of each lit material, not a three.js light.
-
 import {
   BUS_BAYS,
   BUS_TERMINAL,
@@ -10,37 +7,20 @@ import {
 import { roofEnd, rowX } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
 
-/** 0 by day and 1 at night. The lighting sets it, and the materials with night light read it. */
 export const night = { value: 0 }
 
 export type Shading = {
-  /**
-   * A grain in world space, so it needs no UVs: `size` is the metres of one repeat, and
-   * `amount` the largest relative change of the colour.
-   */
   grain?: { size: number; amount: number }
-  /**
-   * Lamp light at night, by the direction of the surface: `fromBelow` on faces that look down,
-   * `fromAbove` on faces that look up, and `around` on every face.
-   */
   lamp?: { color: string; fromBelow: number; fromAbove: number; around: number }
-  /** Light that the surface gives off at night. */
   glow?: string
-  /** Glass reflects more light at a grazing view, so it lets less through. */
   fresnel?: boolean
-  /** Glazing fins lose contrast when their spacing approaches a screen pixel. */
   fineFins?: boolean
-  /** Lit windows at random on the walls at night. */
   windows?: string
-  /** Stone joints, and the platform lamps reflected in the floor at night. Needs `lamp`. */
   paving?: boolean
-  /** Warm light below ground by day and night, in pools under the 6 m grid of ceiling lights. */
   interior?: boolean
-  /** Dual-scale surface ripples that modulate water colour and roughness. */
   water?: boolean
 }
 
-/** Repeating value noise in three octaves. The seed is fixed, so each load shows one grain. */
 const grainMap = (() => {
   const size = 256
   let seed = 7
@@ -108,8 +88,6 @@ const GRAIN = /* glsl */ `
   }
 `
 
-// A window is 60 % of a bay 3 m wide and 55 % of a storey 3.2 m tall. Far off, where a pixel
-// covers more than a bay, the pattern turns into its mean, so it does not shimmer.
 const WINDOWS = /* glsl */ `
   if ( abs( shadeNormal.y ) < 0.5 ) {
     vec2 facade = abs( shadeNormal.x ) > abs( shadeNormal.z ) ? vShadeWorld.zy : vShadeWorld.xy;
@@ -207,7 +185,6 @@ export const inject = (source: string, chunk: string, code: string) => {
   return source.replace(include, `${include}\n${code}`)
 }
 
-/** Adds the shading code to the material and returns the material. */
 export const shade = <T extends THREE.MeshStandardMaterial>(
   material: T,
   shading: Shading

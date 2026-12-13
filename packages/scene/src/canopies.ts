@@ -1,5 +1,3 @@
-// Outlines from OpenStreetMap, levels from the drawings.
-
 import context from '@nova-oriente/context/context.json'
 import {
   ENTRANCE_CROWN,
@@ -41,7 +39,6 @@ const entrance = (group: THREE.Group, ring: PlanPoint[]) => {
   }
   const steel = new InstanceBatch(unitBox, materials.steelExisting)
   const glass: number[] = []
-  // A120: the ribs run out from the station and terminate at the curved perimeter.
   const extent = Math.max(...ring.map(([, s]) => Math.abs(s)))
   const count = Math.floor(extent / ENTRANCE_RIB_PITCH)
   const bars = new Set(

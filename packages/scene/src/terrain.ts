@@ -1,5 +1,3 @@
-// The ground of the square: the DGT terrain model, with the OSM street surfaces drawn on it.
-
 import context from '@nova-oriente/context/context.json'
 import { BUS_BAYS, BUS_TERMINAL } from '@nova-oriente/model/dimensions'
 import { DIORAMA } from '@nova-oriente/model/diorama'
@@ -9,9 +7,7 @@ import * as THREE from 'three'
 import { toPoints, world } from './frame'
 import { shade } from './shading'
 
-/** The terrain model reads 0 over the Tagus and its docks, so the water lies at 0. */
 export const WATER = 0
-/** Decorative, not a survey of the river bed. */
 export const RIVERBED = WATER - 9
 
 const { step, columns, rows, decimetres } = context.terrain
@@ -19,14 +15,12 @@ const { step, columns, rows, decimetres } = context.terrain
 const nodeX = (i: number) => DIORAMA.west + i * step
 const nodeS = (j: number) => DIORAMA.south + j * step
 
-/** The surveyed levels, and the same levels where the works cut the ground down. */
 const surveyed = decimetres.map((v) => (v === null ? null : v / 10))
 const built = surveyed.map((level, k) => {
   if (level === null) return null
   return terrainLevel(nodeX(k % columns), nodeS(Math.floor(k / columns)), level)
 })
 
-/** Terrain level at grid node (i, j), or null over the water. */
 const nodeOf =
   (levels: (number | null)[]) =>
   (i: number, j: number): number | null => {
@@ -52,13 +46,8 @@ const sample =
     return (a + (b - a) * fu) * (1 - fv) + (c + (d - c) * fu) * fv
   }
 
-/**
- * Ground level at a plan point after the works, linear between grid nodes, with water nodes at
- * `overWater`.
- */
 export const terrainAt = sample(node)
 
-/** Ground level at a plan point before the works, as surveyed. */
 export const surveyedAt = sample(nodeOf(surveyed))
 
 const ROADS = {
@@ -70,10 +59,9 @@ const ROADS = {
 const GROUND_COLOR = '#cbc4b4'
 const GREEN = '#93a777'
 const PAVING = '#ddd6c6'
-/** Pixels per metre of the street texture. */
 const TEXTURE_SCALE = 3
 
-/** A100, level 0. The proposed forecourt replaces the existing OSM service roads. */
+// 2025 set, A100
 const busForecourt = (g: CanvasRenderingContext2D) => {
   g.save()
   g.translate(-DIORAMA.west * TEXTURE_SCALE, DIORAMA.north * TEXTURE_SCALE)
@@ -116,7 +104,6 @@ const busForecourt = (g: CanvasRenderingContext2D) => {
   g.restore()
 }
 
-/** The OSM street surfaces drawn from above, in the order they cover each other. */
 const streetTexture = (): THREE.CanvasTexture => {
   const width = DIORAMA.east - DIORAMA.west
   const depth = DIORAMA.north - DIORAMA.south
@@ -191,7 +178,6 @@ const terrainGeometry = (): THREE.BufferGeometry => {
       const b = a + 1
       const c = a + columns
       const d = c + 1
-      // North is -z, so this winding faces up.
       index.push(a, b, d, a, d, c)
     }
   }
@@ -206,7 +192,6 @@ const terrainGeometry = (): THREE.BufferGeometry => {
   return geometry
 }
 
-/** The terrain with its street surfaces. */
 export const buildTerrain = (aoMap: THREE.Texture): THREE.Mesh => {
   const material = shade(
     new THREE.MeshStandardMaterial({

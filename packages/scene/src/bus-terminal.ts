@@ -27,15 +27,13 @@ const {
   fork
 } = BUS_TERMINAL
 
-// A210 axis 00 and DGT MDS-50cm. The central vault falls eastwards, about 0.49 m per bay.
+// 2025 set, A110, A210; DGT MDS-50cm
 const crown = (x: number) => 22.4 - 0.021 * Math.max(0, x - eastPortal)
 const vaultDrop = (s: number) => 0.0206 * s * s
 const vault = (x: number, s: number) => world(x, s, crown(x) - vaultDrop(s))
-// +17.68 at the western landing on A110, parallel to the roof on section A210.
 const walkway = (x: number) => crown(x) - 4.72
 
-// DGT MDS-50cm, profiles along the retained wings relative to the crown on axis 00.
-// A120 extends the two eastern pairs beyond the surveyed tips.
+// DGT MDS-50cm; 2025 set, A120
 const drop = (s: number) => {
   const edge = vaultDrop(spineHalfWidth)
   if (s < fork)
@@ -49,7 +47,6 @@ const wingStations = (tip: number) => {
     { length: ribs + 1 },
     (_, i) => spineHalfWidth + i * ribPitch
   )
-  // Subdivide the elliptical end beyond the last glazing bar (A120).
   const last = spineHalfWidth + ribs * ribPitch
   for (const fraction of [0.6, 0.25, 0])
     stations.push(tip - fraction * (tip - last))
@@ -59,7 +56,7 @@ const wingStations = (tip: number) => {
   })
 }
 
-// A300 west elevation, the two transverse concrete frames at the outer entrance.
+// 2025 set, A300
 const portalProfile = () => {
   const shoulder: PlanPoint[] = [
     [0, 24.2],
@@ -105,7 +102,6 @@ export const buildBusTerminal = (entrance: PlanPoint[]) => {
       portals.add(new THREE.Matrix4().makeTranslation(x, 0, 0))
     }
     group.add(portals.build())
-    // A120, the landings on either side of the west entrance.
     for (const side of [-1, 1]) {
       const s = side * 10
       steel.add(
@@ -160,7 +156,6 @@ export const buildBusTerminal = (entrance: PlanPoint[]) => {
       )
     }
 
-    // A110: railings between the stair landings.
     const gaps = [
       eastPortal,
       ...BUS_BAYS.flatMap(({ x }) => [x - 1.6, x + 1.6]),
@@ -218,7 +213,7 @@ export const buildBusTerminal = (entrance: PlanPoint[]) => {
       )
       for (const tread of stairs.treads) steel.add(tread)
       for (const rail of stairs.rails) steel.add(rail)
-      // A100, A110 and D290: the feet flank the stairs, with a second pair under each extension.
+      // 2025 set, A100, A110, D290
       for (const d of [-1, 1]) {
         const foot = (s: number, dx: number) =>
           at(dx, s, terrainAt(x + dx, side * s))

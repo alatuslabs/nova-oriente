@@ -56,8 +56,6 @@ import { terrainAt } from './terrain'
 
 const DECK_TOP = RAIL - 0.55
 const RAIL_HEIGHT = 0.17
-// Thick enough under the highest rail on the deck. Where the rails run lower, the bed reaches
-// into the deck.
 const BED_DEPTH = 0.6
 const RAIL_STOPS = railStops(-TRACK_JOIN, TRACK_JOIN)
 
@@ -85,11 +83,6 @@ const platformNose = (row: RowName) =>
 
 const NOSE_STEPS = 8
 
-/**
- * Plan outline of a platform between `west` and `east`, `half` its length from the middle to
- * each tip. Each nose is two circular arcs, tangent to the long sides, that meet at the tip on
- * the centre line.
- */
 const platformOutline = (
   west: number,
   east: number,
@@ -297,11 +290,6 @@ const buildWires = (group: THREE.Group) => {
   group.add(new THREE.LineSegments(geometry, materials.wire))
 }
 
-/**
- * The east elevation shows five rows of twin arches between pier nodes under the 1998 deck. The
- * E series of Anexo 9.1 C and sheets C280–C286 show the structure under the new strip and the
- * viaducts. The model does not trace them yet, so those parts get plain columns.
- */
 const buildSubstructure = (group: THREE.Group) => {
   const archRows = [0, 1, 2, 3, 4].map(
     (j) => ISLAND_Q_X - HALF_MODULE + j * MODULE
@@ -349,7 +337,6 @@ const buildSubstructure = (group: THREE.Group) => {
   for (const row of NEW_ROWS) {
     const x = rowX(row)
     for (let s = ZONE_C_END + 10; s < ZONE_B_END - 5; s += 2 * MODULE) {
-      // Where the deck stands on the ground, it needs no column.
       if (terrainAt(x, s) >= DECK_SOFFIT) continue
       piecesNew.add(
         boxMatrix(

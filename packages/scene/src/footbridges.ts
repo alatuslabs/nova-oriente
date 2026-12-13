@@ -28,13 +28,7 @@ import {
 } from './frame'
 import { materials } from './materials'
 
-/**
- * Section 00 hides the mast head behind the entrance vault, so it stands below the vault crown
- * (+17.65). The model puts it 3 m above the walkway. Figura 3.86 of the Relatório Síntese shows
- * the masts in perspective, but the model does not use it yet.
- */
 const MAST_HEAD_LEVEL = CONCOURSE + 3
-/** In section 00 the soffit curve rises towards both ends of the deck. */
 const END_DEPTH = 0.3
 const SEGMENTS = 24
 
@@ -57,7 +51,6 @@ export const buildFootbridges = (): THREE.Group => {
     steel.add(memberMatrix(a, b, diameter, diameter))
   const x1 = x0 + FOOTBRIDGE_LENGTH
 
-  // Axis 05 to the north, axis 04 to the south. The arch leans towards axis 00, the mast away.
   for (const side of [1, -1]) {
     const s = side * MODULE
     const inner = s - side * half
@@ -66,7 +59,6 @@ export const buildFootbridges = (): THREE.Group => {
       boxMatrix([x0, x1], [s - half, s + half], [CONCOURSE - 0.2, CONCOURSE])
     )
 
-    // Triangular deck (Betar): two edge chords under the walkway and a chord along the soffit.
     const step = FOOTBRIDGE_LENGTH / SEGMENTS
     for (let i = 0; i < SEGMENTS; i++) {
       const a = x0 + i * step
@@ -97,7 +89,6 @@ export const buildFootbridges = (): THREE.Group => {
       )
     }
 
-    // The arch: a parabola in plan and in elevation, from the inner deck edge out and up.
     const from = x0 + FOOTBRIDGE_ARCH_FROM
     const to = x0 + FOOTBRIDGE_ARCH_TO
     const springing = soffit(from)
@@ -122,7 +113,6 @@ export const buildFootbridges = (): THREE.Group => {
       rod(arch(x), world(x, inner, soffit(x)), 0.08)
     }
 
-    // The mast in the plaza and its two stays to the outer deck edge.
     const mastX = x0 + FOOTBRIDGE_MAST_AT
     const head = world(mastX, s + side * FOOTBRIDGE_MAST_HEAD, MAST_HEAD_LEVEL)
     rod(world(mastX, s + side * FOOTBRIDGE_MAST_FOOT, GROUND), head, 0.45)

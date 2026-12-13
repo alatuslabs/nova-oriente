@@ -42,9 +42,6 @@ const tunnelLines: PlanPoint[][] = [
 
 export type Cut = { axis: 'across' | 'along'; at: number }
 
-/**
- * Face coordinate u is x for a cut across, s for a cut along.
- */
 export const openingsAt = (cut: Cut): Opening[] => {
   const rooms = ROOMS.flatMap((room): Opening[] => {
     const [along, across] =
@@ -70,7 +67,6 @@ export const openingsAt = (cut: Cut): Opening[] => {
           obliqueness
         )
       }
-      // Cut along the tunnel: a strip as tall as the bore is at this distance from its axis.
       const d = Math.abs((a[0] + b[0]) / 2 - cut.at)
       if (d >= TUNNEL_WIDTH / 2) return []
       const half =
@@ -178,7 +174,6 @@ const rooms = (group: THREE.Group) => {
   group.add(walls.build(false, false), lights.build(false, false))
 }
 
-/** Platform outlines from OSM. */
 const metro = (group: THREE.Group) => {
   for (const ring of context.metroPlatforms) {
     const geometry = toPlan(
@@ -192,7 +187,6 @@ const metro = (group: THREE.Group) => {
     platform.receiveShadow = true
     group.add(platform)
   }
-  // The red edge strips of the Linha Vermelha along both platform edges.
   const [west, east] = [-48.1, -42.1]
   const edges = new InstanceBatch(unitBox, redLineMaterial)
   for (const x of [west - 0.3, east + 0.3]) {
@@ -283,21 +277,17 @@ const stairs = (group: THREE.Group) => {
     for (const tread of parts.treads) batch.add(tread)
     for (const rail of parts.rails) rails.add(rail)
   }
-  // From the bus gallery up to each bus bay, both sides of the gallery (OSM steps).
   for (const { x } of BUS_BAYS) {
     for (const side of [-1, 1]) {
       const s = side * 20
       flight([x, side * 7.5, LEVEL_MINUS_2], [x, s, terrainAt(x, s)], 2.6)
     }
   }
-  // From the Metro platforms up to the ticket hall, at both ends of each platform (OSM).
   for (const x of [-57, -33.8]) {
     for (const side of [-1, 1]) {
       flight([x, side * 39, LEVEL_MINUS_4], [x, side * 28, LEVEL_MINUS_3], 4)
     }
   }
-  // The D series of Anexo 9.1 C draws the escalator runs, but the model does not trace them yet.
-  // Here they fill the shaft openings on the plan.
   for (const [dir, start] of [
     [1, -27],
     [-1, -63.5]
@@ -312,7 +302,6 @@ const stairs = (group: THREE.Group) => {
   group.add(batch.build(false), rails.build(false, false))
 }
 
-/** Also gives the floor materials, so the view from below can fade them. */
 export const buildUnderground = (): {
   underground: THREE.Group
   floors: THREE.Material[]

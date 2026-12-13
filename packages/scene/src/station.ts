@@ -45,7 +45,6 @@ class SuburbanService {
   }
 }
 
-// Yield between builders so the page can handle input during loading.
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve))
 
 export const buildStation = async () => {

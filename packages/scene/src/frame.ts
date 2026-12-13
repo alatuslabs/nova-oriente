@@ -1,21 +1,16 @@
 import type { PlanPoint } from '@nova-oriente/model/layout'
 import * as THREE from 'three'
 
-/**
- * Maps the plan frame (x east across the tracks, s north along them, z = level) to three.js
- * world space, where y is up and north points to -z.
- */
+// Plan frame (x east, s north, z level) -> Three.js (x east, y up, -z north)
 export const world = (x: number, s: number, z: number): THREE.Vector3 =>
   new THREE.Vector3(x, z, -s)
 
-/** The types do not guarantee that the inner arrays of a JSON ring are pairs. */
 export const toPoints = (ring: number[][]): PlanPoint[] =>
   ring.map(([x = 0, s = 0]) => [x, s])
 
 export const shapeFrom = (ring: number[][]): THREE.Shape =>
   new THREE.Shape(ring.map(([x = 0, s = 0]) => new THREE.Vector2(x, s)))
 
-/** Extrude a vertical section in (s, level) along the east axis. */
 export const extrudeSection = (
   profile: PlanPoint[],
   start: number,
@@ -28,7 +23,6 @@ export const extrudeSection = (
   return geometry.rotateY(Math.PI / 2).translate(start, 0, 0)
 }
 
-/** Turns the shape's y axis, s, into -z, which is north. */
 export const toPlan = (
   geometry: THREE.BufferGeometry,
   level: number
@@ -77,11 +71,6 @@ const depthAxis = new THREE.Vector3()
 const widthAxis = new THREE.Vector3()
 const midpoint = new THREE.Vector3()
 
-/**
- * Matrix that stretches a unit member (centred on the origin, length 1 along +y) between two
- * points. The section's depth (local z) points as close to vertical as the member allows, so a
- * horizontal fin hangs straight down and an inclined beam stands upright.
- */
 export const memberMatrix = (
   a: THREE.Vector3,
   b: THREE.Vector3,
@@ -137,7 +126,5 @@ export class InstanceBatch {
   }
 }
 
-/** A unit box whose long axis is +y, for members built with memberMatrix. */
 export const unitBox = new THREE.BoxGeometry(1, 1, 1)
-/** A unit cylinder whose axis is +y, for members built with memberMatrix (scale x = z = diameter). */
 export const unitRod = new THREE.CylinderGeometry(0.5, 0.5, 1, 8, 1)

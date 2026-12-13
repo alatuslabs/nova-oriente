@@ -14,22 +14,15 @@ export type Section = {
 }
 
 type Perspective = { kind: 'perspective'; fov: number }
-/** Orthographic views, like the drawings: the frame in metres that must fit on screen. */
 type Orthographic = { kind: 'orthographic'; width: number; height: number }
 
 type View = {
-  /** Camera and target positions in the plan frame: [x, s, level]. */
   position: [number, number, number]
   target: [number, number, number]
   lens: Perspective | Orthographic
   section?: Section
 }
 
-/**
- * The drawings frame the model from its plinth up to the dimension chains over the crown. The
- * middle of that frame, where the camera looks level from, lies above the street, so a flight
- * into or out of a drawing never dips under the street plan, where the earth would turn to glass.
- */
 const DRAWING_BOTTOM = DIORAMA.base - 6
 const DRAWING_TOP = CHAINS_TOP + 6
 const DRAWING_LEVEL = (DRAWING_BOTTOM + DRAWING_TOP) / 2
@@ -47,14 +40,11 @@ export const VIEWS = {
     lens: { kind: 'perspective', fov: 57 }
   },
   cross: {
-    // Off-centre to the west, where the level ruler and its labels stand beside the section.
     position: [-55, 700, DRAWING_LEVEL],
     target: [-55, 0, DRAWING_LEVEL],
     lens: { kind: 'orthographic', width: 230, height: DRAWING_HEIGHT },
     section: { axis: 'across', min: -210, max: 210, initial: 0 }
   },
-  // Off-centre to the south, where the level ruler and its labels stand beside the station.
-  // The cut can pass west of the new deck, so this view also gives the west elevation.
   long: {
     position: [-1200, -60, DRAWING_LEVEL],
     target: [0, -60, DRAWING_LEVEL],
@@ -69,14 +59,10 @@ const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 
 const FLIGHT_MS = 1700
-// A frame that takes longer, such as one that compiles shaders, advances the flight by this
-// much only. Otherwise the camera jumps to the end of the flight.
 const MAX_FRAME_MS = 50
 
 type Pose = { position: THREE.Vector3; target: THREE.Vector3; fov: number }
 
-// Each view frames a landscape screen. On a narrower screen the lens widens to keep the sides in
-// view, up to a limit where the distortion becomes too large.
 const REFERENCE_ASPECT = 1.3
 const MAX_FOV = 70
 const widen = (fov: number, aspect: number) =>
@@ -93,15 +79,10 @@ const widen = (fov: number, aspect: number) =>
         )
       )
 
-/**
- * A perspective camera cannot fly into an orthographic view. A long, narrow perspective lens that
- * frames the same area comes close to it.
- */
 export class CameraRig {
   readonly orthographic = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 40_000)
   private active: THREE.PerspectiveCamera | THREE.OrthographicCamera
   private frame: Orthographic | null = null
-  /** Field of view the current perspective view asks for, before widening. */
   private lensFov: number | null = null
   private flight: {
     from: Pose
@@ -141,7 +122,7 @@ export class CameraRig {
   }
 
   go(view: View, instant: boolean): void {
-    // Spend the drag inertia now, or the next controls update moves the camera off the view.
+    // Flush damping inertia before moving the camera.
     const damping = this.controls.enableDamping
     this.controls.enableDamping = false
     this.controls.update()
@@ -188,11 +169,9 @@ export class CameraRig {
     this.flight.last = now
     const t = Math.min(1, this.flight.elapsed / FLIGHT_MS)
     const e = easeInOut(t)
-    // Arc upwards on long flights so the camera does not skim through the canopy.
     const lift =
       Math.sin(Math.PI * e) *
       Math.min(140, from.position.distanceTo(to.position) * 0.15)
-    // Interpolate the field of view through its tangent, so framing changes evenly.
     const tan = (fov: number) => Math.tan(THREE.MathUtils.degToRad(fov) / 2)
     const fov = THREE.MathUtils.radToDeg(
       2 * Math.atan(THREE.MathUtils.lerp(tan(from.fov), tan(to.fov), e))

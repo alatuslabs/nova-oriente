@@ -1,6 +1,3 @@
-// All from OpenStreetMap, standing on the terrain, with building levels from OSM tags or the DGT
-// LiDAR survey.
-
 import context from '@nova-oriente/context/context.json'
 import {
   BUS_BAYS,
@@ -23,11 +20,9 @@ import { shapeFrom, toPlan, toPoints, world } from './frame'
 import { materials } from './materials'
 import { terrainAt } from './terrain'
 
-// The works demolish the buildings that stand in the cut or on the tracks.
 const kept = context.buildings.filter((b) => !inWorks(toPoints(b.footprint)))
 
 const buildings = (group: THREE.Group) => {
-  // See-through buildings mark guessed heights.
   for (const known of [true, false]) {
     const parts = kept
       .filter((b) => (b.heightSource !== 'guess') === known && b.top > b.base)
@@ -53,7 +48,6 @@ const buildings = (group: THREE.Group) => {
   }
 }
 
-/** Deterministic hash of a position, so each tree keeps its size and shade on every load. */
 const hash = (x: number, s: number) => {
   const h = Math.sin(x * 12.9898 + s * 78.233) * 43758.5453
   return h - Math.floor(h)
@@ -61,18 +55,15 @@ const hash = (x: number, s: number) => {
 
 const CROWNS = ['#597764', '#738d65', '#41664e', '#93a474', '#6b8052']
 
-/** Half the width of the ballast and the widest crown: closer to a track, a crown hangs over it. */
 const CROWN_RADIUS = 2.2
 const CROWN_SPREAD = 1.4
 const TRACK_CLEARANCE = BALLAST_HALF_WIDTH + CROWN_RADIUS + CROWN_SPREAD
 
-// The works clear the trees that stand on the tracks to be or inside the cut.
 const standing = context.trees.filter(
   ([x = 0, s = 0]) =>
     groundCeiling(x, s) === null && distanceToTrack([x, s]) > TRACK_CLEARANCE
 )
 
-// Bake the loss of diffuse skylight from the same footprints as the visible model.
 export const groundOcclusion = (): THREE.CanvasTexture => {
   const canvas = document.createElement('canvas')
   canvas.width = DIORAMA.east - DIORAMA.west
@@ -163,7 +154,6 @@ const trees = (group: THREE.Group) => {
   const matrix = new THREE.Matrix4()
   standing.forEach(([x = 0, s = 0], i) => {
     const r = hash(x, s)
-    // The LiDAR surface model records the real heights, but the context file does not carry them.
     const height = 6 + r * 4
     const radius = CROWN_RADIUS + r * CROWN_SPREAD
     const base = world(x, s, terrainAt(x, s))

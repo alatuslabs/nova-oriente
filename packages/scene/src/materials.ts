@@ -1,17 +1,13 @@
 import * as THREE from 'three'
 import { type Shading, shade } from './shading'
 
-/** Lisbon tram yellow: the one accent, for dimensions and the new structure. */
 export const ACCENT = new THREE.Color('#f2b51d')
 
 const STEEL_WHITE = '#e6e6e1'
 const GLASS_TINT = '#93c8e0'
 const CONCRETE = '#d8d4cb'
-
-/** Warm white of the lamps under the roof at night. */
 const LAMP = '#ffd9a8'
 
-// The steel is painted, so it has no metal reflection. At night the lamps light it from below.
 const steel = (fineFins = false) =>
   shade(
     new THREE.MeshStandardMaterial({
@@ -53,7 +49,6 @@ const concrete = (side: THREE.Side) =>
     }
   )
 
-/** Downlights over the platforms at night. */
 export const platformLighting = {
   color: LAMP,
   fromBelow: 0,
@@ -86,7 +81,6 @@ export const materials = {
   glassNew: glass(),
   busGlass: glass('#65b7b7', '#264d56'),
   concrete: concrete(THREE.FrontSide),
-  // Wall M10 is single faces, seen from both sides.
   concreteNew: concrete(THREE.DoubleSide),
   platform: paving(),
   platformNew: paving(),
@@ -119,8 +113,6 @@ export const materials = {
     }),
     { fresnel: true, glow: '#16202b' }
   ),
-  // Dark, so the lit rooms below ground stand out against it. The sun never reaches it, so it
-  // has a little emissive light.
   groundUnderside: new THREE.MeshStandardMaterial({
     side: THREE.BackSide,
     color: '#5b564e',
@@ -178,7 +170,6 @@ export const materials = {
 }
 
 export const highlightNew = (on: boolean): void => {
-  // How much of its own colour each material keeps under the accent.
   for (const [material, color, keep] of [
     [materials.steelNew, STEEL_WHITE, 0],
     [materials.finsNew, STEEL_WHITE, 0],

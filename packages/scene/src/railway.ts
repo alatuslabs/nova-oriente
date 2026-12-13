@@ -33,7 +33,6 @@ const onDeck = (s: number) => s > ZONE_C_END && s < ZONE_B_END
 
 const gridX = tracks().map((t) => t.x)
 
-/** A line that starts or ends at ±TRACK_JOIN meets its grid track there exactly. */
 const onGrid = (line: PlanPoint[]): PlanPoint[] =>
   line.map(([x, s]) =>
     Math.abs(Math.abs(s) - TRACK_JOIN) < 0.01
@@ -41,16 +40,8 @@ const onGrid = (line: PlanPoint[]): PlanPoint[] =>
       : [x, s]
   )
 
-/**
- * The fill behind wall M10, level with the ballast, from the wall east to the existing
- * embankment, every FILL_STEP metres along the wall. In the LiDAR the top of that embankment lies
- * up to half a metre below the ballast, under the existing tracks. No drawing gives the
- * formation level of the fill.
- */
 const FILL_STEP = 2
-/** Within this depth below the ballast, the terrain counts as the existing embankment. */
 const EMBANKMENT_TOP = 1
-/** How far east of the wall the fill may reach before the terrain meets it. */
 const FILL_REACH = 40
 
 const wall = (stems: number[], fill: number[]) => {
@@ -63,7 +54,6 @@ const wall = (stems: number[], fill: number[]) => {
   )
   for (const [a, b] of segments(WALL_M10.line)) {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1])
-    // East of a line running north.
     const east: PlanPoint = [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]
     const n = Math.ceil(d / FILL_STEP)
     for (let k = 0; k < n; k++) {
@@ -76,7 +66,6 @@ const wall = (stems: number[], fill: number[]) => {
         length - (along + (d * k) / n) <= WALL_M10.lengthB
           ? WALL_M10.footingB
           : WALL_M10.footingA
-      // The outer face stands plumb on the crown line; the inner face leans out to the base.
       for (const offset of [0, null] as const) {
         const top = offset ?? WALL_M10.stemTop
         const base = offset ?? WALL_M10.stemBase
@@ -137,15 +126,9 @@ const wall = (stems: number[], fill: number[]) => {
   }
 }
 
-/** Metres between samples along the edge of the cut. */
 const EDGE_STEP = 2
-/** A smaller step between the cut and the ground beside it is the grid rounding the edge. */
 const LEAST_STEP = 0.3
 
-/**
- * The face that closes the cut on its west side, from the cut ground up to the surveyed ground
- * beside it: along the edge of the deck, then along WALL_NORTH.
- */
 const cutFaces = (out: number[]) => {
   const edge: PlanPoint[] = [[DECK_WEST, ZONE_C_END], ...WALL_NORTH]
   const [start] = WALL_NORTH
@@ -153,7 +136,6 @@ const cutFaces = (out: number[]) => {
   for (const [a, b] of segments(edge)) {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1])
     if (d === 0) continue
-    // West of a line running north.
     const west: PlanPoint = [-(b[1] - a[1]) / d, (b[0] - a[0]) / d]
     const n = Math.ceil(d / EDGE_STEP)
     const at = (t: number): PlanPoint => [
@@ -190,12 +172,11 @@ export const buildRailway = (): THREE.Group => {
   const rails = new InstanceBatch(unitBox, materials.rail)
 
   APPROACH_TRACKS.map(onGrid).forEach((points, index) => {
-    // Steps of 3 mm, which repeat every seven lines, stop the flicker where ballast overlaps.
+    // Avoid z-fighting on overlapping ballast strips
     const lift = (index % 7) * 0.003
     for (const [[ax, as], [bx, bs]] of segments(points)) {
       const length = Math.hypot(bx - ax, bs - as)
       if (length === 0) continue
-      // Unit normal to the segment in plan, to the left of its direction.
       const nx = -(bs - as) / length
       const ns = (bx - ax) / length
       const at = (x: number, s: number, offset: number, z: number) =>
@@ -221,10 +202,6 @@ export const buildRailway = (): THREE.Group => {
         )
       }
       if (onDeck(as) && onDeck(bs)) continue
-      // The terrain grid rounds the crest of the embankment, so the ballast edge reaches down
-      // to it. Between wall M10 and the south abutment of the transition viaduct, no drawing
-      // gives the slope, so the ballast reaches down to the terrain there too. Sheets C240–C245
-      // of Anexo 9.1 C show the abutment.
       for (const side of [-1, 1]) {
         const edge = (x: number, s: number) => {
           const p = at(x, s, side * w, 0)

@@ -47,7 +47,6 @@ export class SectionDisplay {
     private readonly surroundings: THREE.Group,
     floors: THREE.Material[]
   ) {
-    // Moving the north or west boundary keeps the same shader in all four views.
     const bounds = [
       this.west,
       this.north,

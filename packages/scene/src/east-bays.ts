@@ -35,7 +35,7 @@ const underside = (d: number) =>
     (d / half) ** 2
   )
 
-// A300, east elevation. The lower curve belongs to the balcony, the upper one to the roof.
+// 2025 set, A300
 const balconyGeometry = extrudeSection(
   [
     [-half, CONCOURSE],
@@ -49,7 +49,6 @@ const balconyGeometry = extrudeSection(
   balcony
 )
 
-// A300, the concrete arch continues past the ends of the glass to the pier nodes.
 const span = (PIER_AXES[4] - PIER_AXES[3]) / 2
 const archGeometry = extrudeSection(
   [
@@ -128,7 +127,6 @@ export const buildEastBays = (rings: PlanPoint[][]) => {
         [EAST_BAY.balconyEnd, CONCOURSE]
       )
     )
-    // The horizontal strips on the balcony fascia end at the curved soffit (A300).
     for (let k = 1; k < 10; k++) {
       const span = half * Math.sqrt(k / 10)
       const z = underside(span)
@@ -136,7 +134,6 @@ export const buildEastBays = (rings: PlanPoint[][]) => {
         memberMatrix(at(balcony, -span, z), at(balcony, span, z), 0.12, 0.06)
       )
     }
-    // A110 shows the upper rooms set back from the rail.
     const gallery = face - EAST_BAY.gallerySetback
     quad(
       panes,
@@ -145,7 +142,6 @@ export const buildEastBays = (rings: PlanPoint[][]) => {
       at(gallery, half, EAST_BAY.roofCrown),
       at(gallery, -half, EAST_BAY.roofCrown)
     )
-    // Shopfronts at street level (A100, A300).
     quad(
       panes,
       at(shop, -front, GROUND),
@@ -189,7 +185,6 @@ export const buildEastBays = (rings: PlanPoint[][]) => {
       )
     )
 
-    // Stairs at the ends of the landing (A100, A110 and east elevation A300).
     for (const side of [-1, 1]) {
       const end = side * half
       const foot = end + side * EAST_BAY.stairRun

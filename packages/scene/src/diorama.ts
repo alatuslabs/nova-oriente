@@ -10,7 +10,6 @@ import { materials } from './materials'
 import { buildTerrain, RIVERBED, terrainAt, WATER } from './terrain'
 import { openingsAt } from './underground'
 
-/** The level of the earth under a plan point: the terrain, or the river bed under the water. */
 export const earthTop = (x: number, s: number): number =>
   terrainAt(x, s, RIVERBED)
 
@@ -67,7 +66,6 @@ const waterSections = (): THREE.Mesh => {
     for (const [a, b] of edges(points)) {
       for (const [axis, value, outward] of squareEdges) {
         if (!onEdge(a, axis, value) || !onEdge(b, axis, value)) continue
-        // 10 cm outside the earth layers, so the water face is in front of them.
         const push = (p: PlanPoint): PlanPoint =>
           axis === 0
             ? [p[0] + outward * 0.1, p[1]]
@@ -93,7 +91,6 @@ const contactShadow = (): THREE.Mesh => {
   canvas.height = size
   const g = canvas.getContext('2d')
   if (g) {
-    // A stack of translucent squares makes a soft edge without canvas filters.
     g.fillStyle = 'rgba(20, 28, 40, 0.035)'
     for (let k = 0; k < 24; k++) {
       const inset = size * 0.14 + k * 1.6
@@ -144,7 +141,6 @@ export const buildDiorama = (): {
     ground.add(water)
   }
 
-  // Keep the bottoms of buildings behind the terrain even with a distant depth buffer.
   const underside = new THREE.Mesh(terrain.geometry, materials.groundUnderside)
   underside.position.y = -1
   underside.name = 'underside'

@@ -39,7 +39,7 @@ import { materials } from './materials'
 
 const SEGMENTS = 220
 
-// C220, section 00. Each face has its own strip so the folds stay sharp along the curved rib.
+// 2025 set, C220
 const section = (width: number): PlanPoint[] => {
   const edge = width / 2
   const flat = ARCH_RIB_FLAT / 2

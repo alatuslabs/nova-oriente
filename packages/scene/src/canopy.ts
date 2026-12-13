@@ -41,8 +41,6 @@ const RIB_CLEARANCE = 0.35
 const BRANCH_SEGMENTS = 16
 
 const shaftGeometry = (() => {
-  // Radius against height above the platform: collar, slender shaft, flare into the fork,
-  // then a slim mast up to the node where the roof valleys meet.
   const fork = SHAFT_FORK - PLATFORM
   const top = ROOF_LOW - PLATFORM
   const profile: [number, number][] = [
@@ -82,7 +80,6 @@ const branchGeometries = new Map(
   })
 )
 
-// Both ends are buried in the steelwork.
 const strut = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true)
 const openBar = (() => {
   const geometry = new THREE.CylinderGeometry(
@@ -111,7 +108,6 @@ const branchClear = (at: (offset: number) => THREE.Vector3, reach: number) => {
   return true
 }
 
-// Each side of a square on C130 climbs from a valley to the diagonal of the facet.
 function* glazingBars(
   dx: number,
   ds: number,
@@ -181,7 +177,6 @@ const buildStructure = (
         ribs.add(memberMatrix(roof(0, 0, 0.28), end, 0.3, 0.56))
       }
 
-      // The glass overhang extends past the branch apex in section 00 (C220).
       const reach = Math.min(span, HALF_MODULE)
       const branch = branches.get(reach)
       if (!branch)
@@ -207,8 +202,6 @@ const buildStructure = (
         else quad(panes, roof(0, 0), b, corner, a)
 
         const ridge = roof(dx, ds, 0.2)
-        // On shared edges the western module and the module farther from axis 00
-        // carry the longer rib where the roof changes width.
         const mids = []
         if (dx !== -HALF_MODULE) mids.push(roof(dx, 0, 0.2))
         if (Math.abs(ds) !== HALF_MODULE || column.k * ds < 0)

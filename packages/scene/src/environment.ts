@@ -6,7 +6,6 @@ import { night } from './shading'
 import { SKY_COLORS, type SkyColor, SkyDome } from './sky'
 
 type Look = {
-  /** The sun or the moon, in degrees from true north and above the horizon. */
   light: {
     azimuth: number
     elevation: number
@@ -19,10 +18,7 @@ type Look = {
   exposure: number
 }
 
-/**
- * The sun over Lisbon at 17:45 on 15 October, from the NOAA solar position equations. It stands
- * low in the west-south-west, so its light reaches under the roof and across the tracks.
- */
+// Lisbon sun, 15 Oct 17:45 (NOAA)
 const DAY: Look = {
   light: { azimuth: 247.5, elevation: 12.8, color: '#ffdaae', intensity: 4.3 },
   fill: { sky: '#9abef7', ground: '#dfb991', intensity: 0.67 },
@@ -37,7 +33,6 @@ const DAY: Look = {
   exposure: 1.03
 }
 
-/** A moon high in the south-east. Its place follows no date. */
 const NIGHT: Look = {
   light: { azimuth: 140, elevation: 38, color: '#a8bdf0', intensity: 0.45 },
   fill: { sky: '#536fa0', ground: '#463933', intensity: 0.65 },
@@ -53,10 +48,8 @@ const NIGHT: Look = {
 }
 
 const LIGHT_DISTANCE = 2500
-/** Less than the far plane of the camera. */
 const SKY_RADIUS = 20_000
 
-/** Unit vector toward a light in world space (the station frame is turned by the track bearing). */
 const direction = ({ azimuth, elevation }: Look['light']): THREE.Vector3 => {
   const az = THREE.MathUtils.degToRad(azimuth - TRACK_BEARING_DEG)
   const el = THREE.MathUtils.degToRad(elevation)
@@ -67,7 +60,6 @@ const direction = ({ azimuth, elevation }: Look['light']): THREE.Vector3 => {
   )
 }
 
-/** A tight shadow camera keeps the shadow map's texels small over the diorama. */
 const fitShadowCamera = (sun: THREE.DirectionalLight, bounds: THREE.Box3) => {
   const view = new THREE.Matrix4()
     .lookAt(sun.position, sun.target.position, new THREE.Vector3(0, 1, 0))
@@ -84,12 +76,9 @@ const fitShadowCamera = (sun: THREE.DirectionalLight, bounds: THREE.Box3) => {
   cam.updateProjectionMatrix()
 }
 
-/** The sky dome is full at this camera height above the ground, in metres. */
 const SKY_FULL = 80
-/** The sky dome is gone at this height. Above it, the page background shows. */
 const SKY_NONE = 260
 
-/** Opacity of the sky dome for a camera this many metres above the ground. */
 export const skyOpacity = (height: number): number =>
   1 - THREE.MathUtils.smoothstep(height, SKY_FULL, SKY_NONE)
 
@@ -132,7 +121,6 @@ export class Lighting {
     this.updateShadows()
   }
 
-  /** Sets the light between day (0) and night (1). */
   set(level: number): void {
     if (level === this.level) return
     this.level = level
@@ -158,7 +146,6 @@ export class Lighting {
     this.sky.toward.copy(toward)
     this.sky.nightfall.value = level
     this.haze.color.copy(this.sky.colors.horizon)
-    // The blurred reflection map needs fewer samples than the visible sky during a fade.
     if (
       level === 0 ||
       level === 1 ||
@@ -169,14 +156,11 @@ export class Lighting {
     }
     this.scene.environmentIntensity = mix(DAY.environment, NIGHT.environment)
     this.renderer.toneMappingExposure = mix(DAY.exposure, NIGHT.exposure)
-    // The lamps come on in the second half of the change.
     night.value = THREE.MathUtils.smoothstep(level, 0.4, 1)
   }
 
-  /** Call once per frame, with the sky dome's opacity for the camera. */
   frame(camera: THREE.Camera, opacity: number, focusDistance: number): void {
     this.sky.follow(camera, opacity)
-    // Keep the focus plane clear when zooming out, and omit haze in the drawings.
     this.haze.near = Math.max(12, focusDistance - 95)
     this.haze.far = this.haze.near + 670 / Math.max(0.001, opacity)
   }

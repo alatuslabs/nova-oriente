@@ -1,9 +1,5 @@
 import * as THREE from 'three'
 
-/**
- * The colours of the sky. `ground` lies below the horizon, beyond the edge of the square.
- * `halo` is the light around the sun or the moon, and `disc` is its disc.
- */
 export const SKY_COLORS = [
   'zenith',
   'horizon',
@@ -39,7 +35,6 @@ const FRAGMENT = /* glsl */ `
     float longitude = fract( atan( d.z, d.x ) / 6.2831853 + 0.09 );
     float latitude = asin( clamp( d.y, 0.0, 1.0 ) ) / 1.5707963;
     vec3 cloud = texture2D( panorama, vec2( longitude, latitude ) ).rgb;
-    // By night the clouds show only faintly in the moonlight, over the drawn night sky.
     vec3 photo = mix( cloud * vec3( 1.18, 1.12, 1.05 ), sky + cloud * vec3( 0.02, 0.026, 0.045 ), nightfall );
     sky = mix( sky, photo, photographed * 0.72 );
     vec3 color = mix( sky, ground, smoothstep( 0.0, 0.12, - d.y ) );
@@ -51,7 +46,6 @@ const FRAGMENT = /* glsl */ `
   }
 `
 
-/** A dome of sky around the camera, and the reflection map that the materials take from it. */
 export class SkyDome {
   readonly colors: Record<SkyColor, THREE.Color> = {
     zenith: new THREE.Color(),
@@ -60,9 +54,7 @@ export class SkyDome {
     halo: new THREE.Color(),
     disc: new THREE.Color()
   }
-  /** Unit vector toward the sun or the moon. */
   readonly toward = new THREE.Vector3(0, 1, 0)
-  /** 0 by day and 1 at night, in step with the colours. */
   readonly nightfall = { value: 0 }
   readonly mesh: THREE.Mesh
   private readonly opacity = { value: 1 }
@@ -90,8 +82,7 @@ export class SkyDome {
     )
     panorama.colorSpace = THREE.SRGBColorSpace
     panorama.wrapS = THREE.RepeatWrapping
-    // The longitude jumps from 1 to 0 at the seam and changes fast near the zenith. Mipmaps
-    // would pick the smallest level there and draw a line and a grey spot.
+    // Disable mipmaps to avoid seam/pole artifacts at the longitude wrap.
     panorama.generateMipmaps = false
     panorama.minFilter = THREE.LinearFilter
     const material = (opacity: { value: number }) =>
@@ -118,13 +109,11 @@ export class SkyDome {
     this.mesh = new THREE.Mesh(sphere, material(this.opacity))
     this.mesh.scale.setScalar(radius)
     this.mesh.frustumCulled = false
-    // First among the transparent objects, so the glass blends over it.
     this.mesh.renderOrder = -1
     this.envScene.add(new THREE.Mesh(sphere, material({ value: 1 })))
     this.pmrem = new THREE.PMREMGenerator(renderer)
   }
 
-  /** Renders the dome again into the reflection map, after a change of its colours. */
   reflect(): THREE.Texture {
     this.cubeCamera.update(this.renderer, this.envScene)
     this.environment = this.pmrem.fromCubemap(
@@ -134,7 +123,6 @@ export class SkyDome {
     return this.environment.texture
   }
 
-  /** Keeps the dome centred on the camera, so it looks infinitely far away. */
   follow(camera: THREE.Camera, opacity: number): void {
     this.opacity.value = opacity
     this.mesh.visible = opacity > 0

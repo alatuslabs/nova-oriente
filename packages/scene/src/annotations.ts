@@ -16,7 +16,6 @@ import { world } from './frame'
 import { ACCENT } from './materials'
 
 type Label = { anchor: THREE.Vector3; el: HTMLElement; centred: boolean }
-/** Seen too end-on, a dimension is not legible. */
 type Span = {
   a: THREE.Vector3
   b: THREE.Vector3
@@ -27,12 +26,9 @@ type Span = {
 const NEW_END = roofEnd('O')
 const OLD_END = roofEnd('Q')
 
-// Off the south-west corner of the canopy the level ruler stands clear of the station in the
-// cross-section and the long section.
 const RULER_X = rowX('O') - OVERHANG_ACROSS - 12
 const RULER_S = -(NEW_END + 15)
 
-/** Dimension chains run above the crown, so in the drawings they cross nothing. */
 const CHAINS = [
   ARCH_CROWN_TOP + 8,
   ARCH_CROWN_TOP + 17,
@@ -40,7 +36,6 @@ const CHAINS = [
 ] as const
 export const CHAINS_TOP = CHAINS[2]
 
-/** Each length arrives formatted in metres, without the unit. */
 const TEXT: Record<
   Locale,
   {
@@ -79,7 +74,6 @@ const TEXT: Record<
   }
 }
 
-/** Level labels point away from here, out from the station. */
 const STATION_CENTRE = world((rowX('O') + rowX('U')) / 2, 0, PLATFORM)
 
 const lineMaterial = new THREE.LineBasicMaterial({
@@ -184,10 +178,6 @@ export class Annotations {
     return { anchor, el, centred: kind === 'dimension' }
   }
 
-  /**
-   * `at` is where along the line its label sits. The chains over the crown all centre on axis 00,
-   * so labels kept at their middles would stack on one another.
-   */
   private span(a: THREE.Vector3, b: THREE.Vector3, text: string, at = 0.5) {
     const points: number[] = []
     segment(points, a, b)
@@ -204,7 +194,6 @@ export class Annotations {
     })
   }
 
-  /** Level marks up the ruler, ticked both ways so they read in every view. */
   private ruler(
     marks: readonly (readonly [number, string])[],
     into: Label[]
@@ -237,13 +226,11 @@ export class Annotations {
     this.floorLines.visible = visible
   }
 
-  /** Cached, because a read of a label's size forces a layout. */
   private readonly sizes = new Map<HTMLElement, { w: number; h: number }>()
 
   private sizeOf(el: HTMLElement) {
     const known = this.sizes.get(el)
     if (known) return known
-    // A hidden label measures zero.
     el.hidden = false
     const size = { w: el.offsetWidth, h: el.offsetHeight }
     if (size.w > 0) this.sizes.set(el, size)
@@ -265,9 +252,6 @@ export class Annotations {
     }
   }
 
-  /**
-   * Labels defined earlier win: one that would overlap a label already placed stays hidden.
-   */
   update(camera: THREE.Camera, width: number, height: number): void {
     const centreX = this.toScreen(
       STATION_CENTRE,
@@ -284,7 +268,6 @@ export class Annotations {
       for (const { a, b, line, label } of this.spans) {
         const pa = this.toScreen(a, this.projected, camera, width, height)
         const pb = this.toScreen(b, this.projectedEnd, camera, width, height)
-        // Seen end-on, or from too far, a dimension shrinks under its own label.
         line.visible =
           Math.hypot(pb.x - pa.x, pb.y - pa.y) > this.sizeOf(label.el).w / 2
         if (line.visible) candidates.push(label)
@@ -324,7 +307,6 @@ export class Annotations {
       if (el.style.transform !== transform) el.style.transform = transform
       if (!centred && el.dataset.side !== side) el.dataset.side = side
     }
-    // A write of hidden to every label in every frame would restyle the full label layer.
     for (const { el } of [
       ...this.levelLabels,
       ...this.floorLabels,
