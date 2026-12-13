@@ -1,8 +1,6 @@
 # Sources
 
-This folder holds each file that the model uses as a source, and each file that we read to make the model. Git keeps a file only when its licence lets us republish it and it is small enough. For each other file, git ignores its folder, and this list tells you where to get the file again.
-
-Each code comment that cites a source uses the short name in the heading of its entry.
+Source files used to build the model. Only small, redistributable extracts (`osm/`) are tracked in git; all other folders are gitignored and documented below so they can be downloaded again.
 
 ## OSM: OpenStreetMap extracts
 
@@ -88,7 +86,7 @@ The model cites these pages. We keep no copies of them.
 - [Imaginoso](https://imaginoso.com/portugal/lisbon/lisbon-oriente-station-bus-terminal): photographs of the steel supports and glazing over the bus bays.
 - [Wikipedia: Gare do Oriente](https://en.wikipedia.org/wiki/Gare_do_Oriente): the 309 m length of the 1998 platforms.
 
-We read these pages too, but the model cites none of them:
+Additional references consulted (not cited directly in code):
 
 - [Renascença, 2026-10-16](https://rr.pt/noticia/amp/economia/2026/10/16/gare-do-oriente-ganha-arco-de-50-metros-de-altura-veja-as-imagens-das-novas-estacoes-de-lisboa/489374/): renders of the new stations of Lisbon, with the arch of the Gare do Oriente.
 - [Railway Gazette, 2026-10-14](https://www.railwaygazette.com/portugal/2026/10/14/portugal-begins-construction-of-its-first-high-speed-line/): the start of construction of the Lisbon–Porto high-speed line.

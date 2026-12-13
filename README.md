@@ -20,9 +20,12 @@ Cloudflare Pages deploys `main`. The `alatus` repository's proxy serves it at ht
 - `packages/model`: dimensions, layout, tracks, walls and earthworks.
 - `packages/context`: builds `context.json` from OpenStreetMap and LiDAR (`bun run context`).
 - `packages/scene`: three.js builders and camera rig.
-- `apps/web`: the Astro site, with Portuguese under `/pt`.
+- `apps/web`: Astro site (`src/story/{en,pt}.mdx` for the page copy, `src/i18n/ui.ts` for UI strings, Portuguese under `/pt`).
 
-Sources are listed in [`sources/README.md`](sources/README.md).
+## Conventions
+
+- Keep English and Portuguese in sync across `apps/web/src/story/`, `apps/web/src/i18n/ui.ts`, `packages/model/src/main-dimensions.ts` and `packages/scene/src/annotations.ts`.
+- Cite the drawing sheet or data source in a short comment next to measured values in code; see [`sources/README.md`](sources/README.md) for the source list and licences.
 
 ## Licence
 

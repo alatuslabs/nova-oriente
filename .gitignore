@@ -34,8 +34,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Finder (MacOS) folder config
 .DS_Store
 
-# Source files that we may not republish or that are too large for git. sources/README.md says
-# where each one comes from and how to get it again.
+# Ignored source files (see sources/README.md)
 sources/eia/
 sources/guide/
 sources/images/
