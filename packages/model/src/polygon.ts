@@ -1,8 +1,5 @@
-// Point and ring tests in any planar frame measured in metres.
-
 type Point = readonly [number, number]
 
-/** Each pair of consecutive points along a polyline. */
 export const segments = <T>(line: readonly T[]): [T, T][] => {
   const out: [T, T][] = []
   let previous: T | undefined
@@ -13,7 +10,6 @@ export const segments = <T>(line: readonly T[]): [T, T][] => {
   return out
 }
 
-/** Each edge of a closed ring, the closing edge from the last point to the first included. */
 export const edges = <T>(ring: readonly T[]): [T, T][] =>
   segments([...ring, ...ring.slice(0, 1)])
 
@@ -52,7 +48,6 @@ export const distanceToRing = (p: Point, ring: readonly Point[]): number => {
 export const crossingX = (y: number, [ax, ay]: Point, [bx, by]: Point) =>
   ay > y !== by > y ? ax + ((bx - ax) * (y - ay)) / (by - ay) : null
 
-/** Even–odd rule, so a point exactly on an edge can fall either way. */
 export const inside = ([px, py]: Point, ring: readonly Point[]): boolean => {
   let result = false
   let a = ring.at(-1)

@@ -9,17 +9,13 @@ const isPoint = (p: unknown): p is PlanPoint =>
   p.length === 2 &&
   p.every((v) => typeof v === 'number' && Number.isFinite(v))
 
-/**
- * Track centre lines from TRACK_JOIN to the edge of the square at both ends of the station,
- * each one running north (Anexo 9.1 A, sheets 019 and 020; sources/README.md tells how).
- */
+// Anexo 9.1 A, sheets 019–020
 export const APPROACH_TRACKS: PlanPoint[][] = data.lines.map((line, i) => {
   if (!line.every(isPoint) || line.length < 2)
     throw new Error(`approach track ${i} is not a list of [x, s] points`)
   return line
 })
 
-/** Distance below which two lines count as one track at a junction. */
 const JUNCTION = 0.5
 
 type Hit = {
@@ -27,14 +23,9 @@ type Hit = {
   index: number
   point: PlanPoint
   d: number
-  /** Cosine between the segment, oriented by `dir`, and the heading asked for. */
   along: number
 }
 
-/**
- * The segment of a line other than `skip` that passes nearest to `p`. Within JUNCTION of `p`,
- * the segment that best keeps `heading`, the direction of travel, wins. `dir` 1 travels north.
- */
 const nearest = (
   p: PlanPoint,
   dir: 1 | -1,
@@ -64,10 +55,6 @@ const nearest = (
   return hits.sort((a, b) => a.d - b.d)[0] ?? null
 }
 
-/**
- * The route of a train on the grid track at `x`, from the south edge of the square to the north
- * edge. At the end of a line the route goes on along the line that it joins.
- */
 export const trackRoute = (x: number): PlanPoint[] => {
   const outward = (dir: 1 | -1): PlanPoint[] => {
     const route: PlanPoint[] = []
@@ -75,9 +62,7 @@ export const trackRoute = (x: number): PlanPoint[] => {
     const edge = dir === 1 ? DIORAMA.north : DIORAMA.south
     while (hit && hit.d < JUNCTION && hit.along > 0.9) {
       const { line, index, point } = hit
-      // At a junction the point on the next line lies a hair off the end of the last one.
       if (route.length === 0) route.push(point)
-      // Lines run north, so heading south walks them backwards.
       const rest =
         dir === 1 ? line.slice(index) : line.slice(0, index).reverse()
       route.push(...rest)

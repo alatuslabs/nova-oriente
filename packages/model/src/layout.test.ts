@@ -12,8 +12,6 @@ import {
 } from './layout'
 
 describe('roof module surface', () => {
-  // +36.9 at the column (section 00), +43.5 at the module corners (the roof level of the 2025
-  // set), and halfway between at the middle of each edge.
   test.each([
     [0, 0, 36.9],
     [8.485, 0, 40.2],
@@ -30,7 +28,6 @@ describe('arch', () => {
   test('springs from platform level at axes 01 and 08 and tops out at +73.8', () => {
     expect(archCentre(-110.305)).toBeCloseTo(20.25, 6)
     expect(archCentre(110.305)).toBeCloseTo(20.25, 6)
-    // Centreline at the crown sits half the 1.8 m rib depth below the top.
     expect(archCentre(0) + 0.9).toBeCloseTo(73.8, 6)
   })
 
@@ -41,8 +38,6 @@ describe('arch', () => {
     }
   )
 
-  // In section 00 the rib width decreases linearly with height, so halfway up the width is
-  // halfway between the 5.0 m crown and the 1.1 m base.
   test.each([
     ['the crown', 0, 5],
     ['half the rise', 110.305 / Math.SQRT2, 3.05],
@@ -71,7 +66,6 @@ describe('column layout', () => {
   })
 
   test('rows sit on the existing islands, 16.97 m apart', () => {
-    // OSM island centres for rows Q, R, T and U: -14.6, 2.4, 19.35, 36.3.
     expect(rowX('Q')).toBeCloseTo(-14.6, 6)
     expect(rowX('U')).toBeCloseTo(36.31, 6)
     expect(rowX('O')).toBeCloseTo(-48.54, 6)
