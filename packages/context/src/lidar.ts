@@ -1,14 +1,11 @@
-// Building heights from the DGT LiDAR survey of mainland Portugal, flown in 2024: the surface
-// model (MDS) minus the terrain model (MDT), GeoTIFF tiles of 0.5 m cells in PT-TM06/ETRS89
-// (EPSG:3763). Data © Direção-Geral do Território, CC BY 4.0.
+// DGT 2024 LiDAR (MDS-50cm / MDT-50cm, EPSG:3763). © Direção-Geral do Território, CC BY 4.0.
 
 import { distanceToRing, inside } from '@nova-oriente/model/polygon'
 import { fromArrayBuffer } from 'geotiff'
 
 type Point = [number, number]
 
-// GRS80 ellipsoid and the PT-TM06 Transverse Mercator: origin 39°40'05.73" N 8°07'59.19" W,
-// scale 1, no false easting or northing.
+// GRS80 / PT-TM06 (EPSG:3763)
 const A = 6_378_137
 const F = 1 / 298.257222101
 const E2 = F * (2 - F)
@@ -19,7 +16,7 @@ const PT_TM06 = 3763
 
 const radians = (deg: number) => (deg * Math.PI) / 180
 
-/** Distance along the meridian from the equator (Snyder 1987, eq. 3-21). */
+// Snyder 1987, eq. 3-21
 const meridianArc = (phi: number) =>
   A *
   ((1 - E2 / 4 - (3 * E2 ** 2) / 64 - (5 * E2 ** 3) / 256) * phi -
@@ -30,11 +27,7 @@ const meridianArc = (phi: number) =>
 
 const ARC0 = meridianArc(radians(LAT0))
 
-/**
- * ETRS89 latitude and longitude in degrees to PT-TM06 easting M and northing P in metres
- * (Snyder 1987, eqs. 8-9 and 8-10). At Lisbon it matches the DGT tile corners to within their
- * rounding (lidar.test.ts).
- */
+// Snyder 1987, eqs. 8-9, 8-10
 export const toTm06 = (lat: number, lon: number): Point => {
   const phi = radians(lat)
   const sin = Math.sin(phi)
@@ -84,7 +77,6 @@ const readRaster = async (path: string): Promise<Raster> => {
     negativeCell !== -cell
   )
     throw new Error(`${path}: expected square cells in rows from the north`)
-  // Cell centres lie on one grid across all tiles only if every origin is a whole cell.
   if (west % cell !== 0 || north % cell !== 0)
     throw new Error(
       `${path}: origin ${west}, ${north} is off the ${cell} m grid`
@@ -102,7 +94,6 @@ const readRaster = async (path: string): Promise<Raster> => {
   }
 }
 
-/** Surface and terrain tiles, all on one grid of square cells. */
 export type Lidar = { cell: number; surface: Raster[]; terrain: Raster[] }
 
 const readModel = async (dir: string, model: 'MDS' | 'MDT') => {
@@ -116,7 +107,6 @@ const readModel = async (dir: string, model: 'MDS' | 'MDT') => {
   return Promise.all(paths.sort().map(readRaster))
 }
 
-/** Reads the MDS-50cm and MDT-50cm tiles in a folder. */
 export const readLidar = async (dir: string): Promise<Lidar> => {
   const surface = await readModel(dir, 'MDS')
   const terrain = await readModel(dir, 'MDT')
@@ -140,43 +130,20 @@ const valueAt = (tiles: Raster[], [m, p]: Point): number | null => {
   throw new Error(`no LiDAR tile covers PT-TM06 ${m}, ${p}`)
 }
 
-/**
- * A cell whose centre lies this far inside the outline lies wholly inside it, so no cell mixes
- * roof and street. OSM outlines and the LiDAR agree to within one cell.
- */
 const INSET = 0.5
-/** Fewest cells (0.25 m² each) that give a height. */
 const MIN_CELLS = 4
-/**
- * A building stands when over half its cells rise this far above the terrain, which is less
- * than a storey.
- */
 const STANDING = 2
-/**
- * The 3D BAG extrudes its LoD1.2 blocks to the 70th percentile of the roof
- * (https://docs.3dbag.nl/en/schema/layers/).
- */
+// 3D BAG LoD1.2
 const ROOF_PERCENTILE = 0.7
 
 const percentile = (sorted: number[], q: number): number =>
   sorted[Math.floor(q * (sorted.length - 1))] ?? Number.NaN
 
-/**
- * Level of the terrain model at a PT-TM06 point. Null over the Tagus and its docks, where the
- * terrain model reads exactly 0, and where it has no data. Throws outside the tiles.
- */
 export const terrainLevel = (lidar: Lidar, point: Point): number | null => {
   const v = valueAt(lidar.terrain, point)
   return v === 0 ? null : v
 }
 
-/**
- * Absolute levels of a building from a footprint ring in PT-TM06: `ground` is the lowest terrain
- * inside it and `top` the ROOF_PERCENTILE of its surface. 'absent' when over half the footprint
- * lies within STANDING of the terrain, which is a site built on after the survey or a structure
- * below ground. Null when fewer than MIN_CELLS cells with data lie inside it. Throws when the
- * tiles do not cover the footprint.
- */
 export const measuredLevels = (
   lidar: Lidar,
   ring: Point[]
@@ -202,8 +169,7 @@ export const measuredLevels = (
         continue
       const top = valueAt(lidar.surface, centre)
       const terrain = valueAt(lidar.terrain, centre)
-      // Both models read exactly 0 over the Tagus and its docks, the Oceanário on its pier
-      // included. A measured surface is never exactly 0, so these cells count as no data.
+      // DGT tiles encode water as 0 in both MDS and MDT.
       if (top === null || terrain === null || (top === 0 && terrain === 0))
         continue
       heights.push(top - terrain)

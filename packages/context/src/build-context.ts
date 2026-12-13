@@ -1,23 +1,16 @@
-// Converts the OpenStreetMap extracts in sources/osm/ and the LiDAR tiles in sources/lidar/
-// into packages/context/context.json, the compact context file the viewer loads.
-// Usage: bun run context
+// Builds packages/context/context.json from sources/osm/ and sources/lidar/.
 //
-// sources/osm/buildings.json.gz is an Overpass API answer ("out geom") to:
+// Overpass query (sources/osm/buildings.json.gz):
 //   [out:json];(way["building"](38.7610,-9.1075,38.7745,-9.0905);
 //   relation["building"](38.7610,-9.1075,38.7745,-9.0905);
 //   way["building:part"](38.7610,-9.1075,38.7745,-9.0905););out geom;
-// The other files are OSM API map calls (api/0.6/map.json?bbox=...), read in this order:
-//   shore.json.gz      -9.0930,38.7600,-9.0880,38.7760, the Tagus coastline and the Doca dos
-//                      Olivais basin;
-//   strips/s1.json.gz  -9.1050,38.7450,-9.0930,38.7565, and s2 to s4 the strips of the same
-//                      width up to latitude 38.7910;
-//   map.json.gz        -9.1005,38.7665,-9.0980,38.7690, around the station.
-// A change of order changes the output.
 //
-// A building without a height tag in OSM takes its height from the DGT LiDAR tiles
-// (lidar.ts). sources/README.md tells how to get them.
+// OSM API map bboxes (api/0.6/map.json?bbox=..., read in this order):
+//   shore.json.gz      -9.0930,38.7600,-9.0880,38.7760
+//   strips/s1–s4       -9.1050,38.7450,-9.0930,38.7910 (4 equal latitude strips)
+//   map.json.gz        -9.1005,38.7665,-9.0980,38.7690
 //
-// Data © OpenStreetMap contributors, ODbL. LiDAR © Direção-Geral do Território, CC BY 4.0.
+// OSM © OpenStreetMap contributors (ODbL); LiDAR © Direção-Geral do Território (CC BY 4.0).
 
 import { join } from 'node:path'
 import {
@@ -69,7 +62,6 @@ const theta = (TRACK_BEARING_DEG * Math.PI) / 180
 const metresPerDegLat = (Math.PI / 180) * EARTH_RADIUS
 const metresPerDegLon = metresPerDegLat * Math.cos((ORIGIN_LAT * Math.PI) / 180)
 
-/** Projects to the plan frame: x east across the tracks, s north along them from axis 00. */
 const project = ({ lat, lon }: LatLon): Point => {
   const east = (lon - ORIGIN_LON) * metresPerDegLon
   const north = (lat - ORIGIN_LAT) * metresPerDegLat
@@ -78,7 +70,6 @@ const project = ({ lat, lon }: LatLon): Point => {
   return [Math.round(x * 10) / 10, Math.round(s * 10) / 10]
 }
 
-/** The inverse of project, so a footprint finds its LiDAR cells where OSM put it. */
 const unproject = ([x, s]: Point): LatLon => {
   const north0 = s + AXIS_00_NORTH
   const east = x * Math.cos(theta) + north0 * Math.sin(theta)
@@ -99,7 +90,6 @@ const readElements = async <T>(path: string): Promise<T[]> => {
   if (!isObject(json) || !Array.isArray(json.elements)) {
     throw new Error(`${path}: expected an object with an "elements" array`)
   }
-  // Both OSM endpoints return this shape. The code checks each field where it reads it.
   return json.elements as T[]
 }
 
@@ -117,7 +107,6 @@ const centroid = (ring: Point[]): Point => {
   ]
 }
 
-/** Open ring: drops the closing point that repeats the first. */
 const openRing = (points: Point[]): Point[] => {
   const first = points[0]
   const last = points[points.length - 1]
@@ -126,7 +115,6 @@ const openRing = (points: Point[]): Point[] => {
     : points
 }
 
-/** Joins the outer member ways of a multipolygon into one ring, or null if they do not close. */
 const stitchOuter = (members: Member[]): Point[] | null => {
   const parts = members
     .filter((m) => m.role === 'outer' && m.geometry)
@@ -156,17 +144,14 @@ const metres = (value: string | undefined): number | null => {
 
 const DEFAULT_HEIGHT = 12
 
-/** Metres past the deck edges within which a building's centre counts as part of the station. */
 const STATION_MARGIN = 2
 
-// The model draws the station itself.
 const onStation = ([x, s]: Point) =>
   x > DECK_WEST - STATION_MARGIN &&
   x < EXISTING_DECK_EAST + STATION_MARGIN &&
   s > ZONE_C_END &&
   s < ZONE_B_END
 
-// Bun runs workspace scripts from the package folder, so paths start from this file.
 const SOURCES = join(import.meta.dir, '../../../sources')
 const OUTPUT = join(import.meta.dir, '../context.json')
 
@@ -189,11 +174,6 @@ const tm06 = (p: Point): Point => {
 }
 const round = (n: number) => Math.round(n * 10) / 10
 
-/**
- * Absolute levels of a building: the ground and the top measured in the LiDAR, or the top from
- * an OSM height tag where a mapper gave one, otherwise guessed. Null for a footprint where the
- * LiDAR finds no building standing.
- */
 const levelsOf = (tags: Tags, footprint: Point[], centre: Point) => {
   const measured = measuredLevels(lidar, footprint.map(tm06))
   if (measured === 'absent') return null
@@ -207,7 +187,6 @@ const levelsOf = (tags: Tags, footprint: Point[], centre: Point) => {
       heightSource: 'guess'
     }
   const top = tagged === null ? (measured?.top ?? ground) : ground + tagged
-  // A raised part gives its base only in storeys, so the storeys take their height from its top.
   const levels = metres(tags['building:levels'])
   const minLevel = metres(tags['building:min_level'])
   const raised =
@@ -241,7 +220,6 @@ const raw = buildingElements.flatMap((el) => {
   ]
 })
 
-/** Counter-clockwise rings extrude and triangulate with upward, outward faces. */
 const counterClockwise = (ring: Point[]): Point[] =>
   area(ring) > 0 ? ring : [...ring].reverse()
 
@@ -249,9 +227,7 @@ const partCentres = raw.filter((b) => b.isPart).map((b) => centroid(b.ring))
 const absent: string[] = []
 const buildings = raw
   .filter((b) => !onStation(centroid(b.ring)))
-  // The model cuts no building open at the edge of the diorama.
   .filter((b) => b.ring.every(([x, s]) => insideDiorama(x, s)))
-  // The building:part pieces inside an outline replace it.
   .filter((b) => b.isPart || !partCentres.some((c) => inside(c, b.ring)))
   .flatMap(({ id, ring, tags }) => {
     const footprint = counterClockwise(ring)
@@ -261,7 +237,6 @@ const buildings = raw
     return []
   })
 
-/** The part of a ring on one side of a vertical or horizontal line (Sutherland–Hodgman). */
 const clipHalf = (
   ring: Point[],
   axis: 0 | 1,
@@ -297,7 +272,6 @@ const clipToDiorama = (ring: Point[]): Point[] =>
     'below'
   )
 
-/** Pieces of a polyline inside the diorama, cut exactly at its edges (Liang–Barsky). */
 const clipLineToDiorama = (line: Point[]): Point[][] => {
   const pieces: Point[][] = []
   let piece: Point[] = []
@@ -338,7 +312,6 @@ const clipLineToDiorama = (line: Point[]): Point[][] => {
   return pieces.map((p) => p.map(([x, s]) => [round(x), round(s)]))
 }
 
-/** Drops points that move a line by less than a tolerance (Douglas–Peucker). */
 const simplify = (line: Point[], tolerance = 0.4): Point[] => {
   const first = line[0]
   const last = line.at(-1)
@@ -380,7 +353,6 @@ const stationRoofs = {
   eastCanopies: OSM_EAST_CANOPIES.map(wayRing)
 }
 
-// OSM API map extracts: nodes and ways merged across files, each way once.
 const nodes = new Map<number, LatLon>()
 const treeNodes = new Set<number>()
 const ways = new Map<number, ApiElement>()
@@ -404,14 +376,13 @@ const wayPoints = (el: ApiElement): Point[] =>
     return p ? [p] : []
   })
 
-// Water: closed water areas, plus the river east of the coastline closed off far out.
 const REACH = 2500
 const water: Point[][] = []
 for (const el of ways.values()) {
   const tags = el.tags ?? {}
   const points = wayPoints(el)
   if (tags.natural === 'coastline') {
-    // Land lies left of the way's direction, so the river is to the east of a northbound line.
+    // OSM coastlines have land on the left, water on the right.
     const inReach = points.filter(
       ([x, s]) => Math.abs(x) < REACH && Math.abs(s) < REACH
     )
@@ -533,10 +504,6 @@ const metroPlatforms = OSM_METRO_PLATFORMS.map((id) => {
   )
 })
 
-/**
- * Across-track position where a polyline reaches s. When the line passes s more than once, the
- * crossing nearest to a reference x wins. Null if the line never reaches s.
- */
 const xAtS = (line: Point[], s: number, near: number): number | null => {
   let best: number | null = null
   for (const [a, b] of segments(line)) {
@@ -548,10 +515,6 @@ const xAtS = (line: Point[], s: number, near: number): number | null => {
   return best
 }
 
-/**
- * The Red Line runs as two tracks in one bore. Each tunnel centre line is the mean of its two
- * OSM tracks, from the station box out past the edge of the diorama.
- */
 const redLine = [...ways.values()]
   .filter(
     (w) => w.tags?.railway === 'subway' && w.tags.name === 'Linha Vermelha'
@@ -559,7 +522,6 @@ const redLine = [...ways.values()]
   .map(wayPoints)
 const tunnel = (from: number, to: number): Point[] => {
   const step = Math.sign(to - from) * 4
-  // Start between the two platform tracks and follow each track from point to point.
   let x = (METRO_TRACKS_X[0] + METRO_TRACKS_X[1]) / 2
   const lines = redLine.filter(
     (l) => xAtS(l, from, x) !== null && xAtS(l, to, x) !== null
@@ -582,10 +544,6 @@ const metroTunnels = {
   north: tunnel(TUNNEL_START_NORTH, DIORAMA.north + 20)
 }
 
-/**
- * Terrain levels in decimetres every TERRAIN_STEP metres over the square, row by row from the
- * south-west corner, from the DGT terrain model. Null over the Tagus and its docks.
- */
 const TERRAIN_STEP = 4
 const terrainColumns =
   Math.round((DIORAMA.east - DIORAMA.west) / TERRAIN_STEP) + 1
